@@ -641,7 +641,7 @@ Questions that came up while writing the tests, and the decisions settled then, 
 - [ ] **Route name scope.** Names unique per router, or per template plus method?
 - [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
 - [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
-- [ ] **Form nesting.** Support `Address.Street`-style names, or flat DTOs only for now?
+- [x] **Form nesting.** Dotted names (`address.street`) bind nested objects; lists of objects (`items[0].name`) not yet (settled 2026-11-28, see `decisions.md`).
 - [x] **Unhandled exceptions.** Not caught: a handler returns `Result<Reply>`, so under Wrap's contract it has already turned its exceptions into Failures (settled 2026-11-28, see `decisions.md`).
 
 ## Build order and test plan

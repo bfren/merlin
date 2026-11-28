@@ -27,6 +27,27 @@ public sealed class PostInitDto
 }
 
 /// <summary>
+/// Nested two deep inside <see cref="OrderDto"/>, with numbers.
+/// </summary>
+public sealed record class GeoDto(double Lat, double Lng);
+
+/// <summary>
+/// Nested inside <see cref="OrderDto"/>; <see cref="Postcode"/> has an explicit JSON name.
+/// </summary>
+public sealed record class AddressDto(
+	string? Street,
+	[property: JsonPropertyName("post_code")] string? Postcode,
+	bool Verified,
+	string[]? Lines,
+	GeoDto? Geo
+);
+
+/// <summary>
+/// Bound from dotted form names (<c>address.street</c>).
+/// </summary>
+public sealed record class OrderDto(string? Name, AddressDto? Address);
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -36,4 +57,5 @@ public sealed record class Unregistered(string Value);
 /// </summary>
 [JsonSerializable(typeof(PostDto))]
 [JsonSerializable(typeof(PostInitDto))]
+[JsonSerializable(typeof(OrderDto))]
 public partial class BinderJson : JsonSerializerContext;
