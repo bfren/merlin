@@ -28,6 +28,6 @@ public static partial class ReqExtensions
 				RouteValueIsIncorrectType(name, typeof(T))
 		};
 
-	[Failure("Route value {Name} is not a {Type}.")]
+	[Failure("Route value {Name} is not a {Type}.", Kind = nameof(FailureKind.Unexpected))]
 	private static partial Failure RouteValueIsIncorrectType(string name, Type type);
 }

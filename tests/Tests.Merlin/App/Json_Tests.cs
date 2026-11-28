@@ -2,11 +2,12 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Merlin.Replies;
 
 namespace Merlin.App_Tests;
 
-public class Json_Tests
+public partial class Json_Tests
 {
 	[Fact]
 	public void Resolves_Merlin_Types()
@@ -33,5 +34,56 @@ public class Json_Tests
 
 		// Assert
 		Assert.Equal(/*lang=json,strict*/ """{"title":"Not Found","status":404}""", result);
+	}
+
+	public sealed record class OptionsDto(string? FirstName, int Count);
+
+	// lists the type only: the options under test are App.Json's
+	[JsonSerializable(typeof(OptionsDto))]
+	public partial class OptionsJson : JsonSerializerContext;
+
+	public class Options
+	{
+		private static JsonSerializerOptions Json =>
+			new App([], OptionsJson.Default).Json;
+
+		[Fact]
+		public void Writes_CamelCase_Names_And_Nulls()
+		{
+			// Arrange
+			var count = Rnd.Int;
+
+			// Act
+			var result = JsonSerializer.Serialize(new OptionsDto(null, count), Json.GetTypeInfo<OptionsDto>());
+
+			// Assert
+			Assert.Equal($$"""{"firstName":null,"count":{{count}}}""", result);
+		}
+
+		[Fact]
+		public void Reads_Names_Ignoring_Case()
+		{
+			// Arrange
+			var name = Rnd.Str;
+
+			// Act
+			var result = JsonSerializer.Deserialize($$"""{"FIRSTNAME":"{{name}}"}""", Json.GetTypeInfo<OptionsDto>());
+
+			// Assert
+			Assert.Equal(name, result?.FirstName);
+		}
+
+		[Fact]
+		public void Reads_Numbers_From_Strings()
+		{
+			// Arrange
+			var count = Rnd.Int;
+
+			// Act
+			var result = JsonSerializer.Deserialize($$"""{"count":"{{count}}"}""", Json.GetTypeInfo<OptionsDto>());
+
+			// Assert
+			Assert.Equal(count, result?.Count);
+		}
 	}
 }

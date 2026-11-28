@@ -35,7 +35,7 @@ public partial class Form_Tests
 		}
 
 		[Fact]
-		public async Task Uses_Naming_Policy()
+		public async Task Ignores_Field_Name_Case()
 		{
 			// Arrange
 			var title = Rnd.Str;
@@ -44,8 +44,8 @@ public partial class Form_Tests
 			var result = await Bind($"Title={title}");
 
 			// Assert
-			// the JSON name is "title" (camelCase), so "Title" is not that field
-			Assert.Null(result.AssertOk().Title);
+			// App.Json reads names case-insensitively, so "Title" is the "title" field
+			Assert.Equal(title, result.AssertOk().Title);
 		}
 
 		[Fact]

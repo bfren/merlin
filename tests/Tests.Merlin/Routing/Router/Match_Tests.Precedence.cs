@@ -62,18 +62,22 @@ public partial class Match_Tests
 			// Arrange
 			var router = new Router();
 			var literal = NewHandler();
+			var param = NewHandler();
 			var catchAll = NewHandler();
 			router.Map("/files/{path:*}").Get(catchAll);
 			router.Map("/files/readme").Get(literal);
+			router.Map("/files/{id:int}").Get(param);
 
 			router.Lock(Sp, new ServiceCollection());
 
 			// Act
 			var readme = router.Match(Method.Get, "/files/readme");
+			var number = router.Match(Method.Get, "/files/42");
 			var other = router.Match(Method.Get, "/files/other");
 
 			// Assert
 			Assert.Same(literal, Assert.IsType<Matched>(readme).Handler);
+			Assert.Same(param, Assert.IsType<Matched>(number).Handler);
 			Assert.Same(catchAll, Assert.IsType<Matched>(other).Handler);
 		}
 

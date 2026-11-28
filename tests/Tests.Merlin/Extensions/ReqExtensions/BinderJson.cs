@@ -32,7 +32,7 @@ public sealed class PostInitDto
 public sealed record class Unregistered(string Value);
 
 /// <summary>
-/// Lists types only: options come from the request (see <c>Helpers.NewReq</c>), as they do from <c>App.Json</c>.
+/// Lists types only: options come from the request, which by default has <c>App.Json</c> (see <c>Helpers.AppJson</c>).
 /// </summary>
 [JsonSerializable(typeof(PostDto))]
 [JsonSerializable(typeof(PostInitDto))]

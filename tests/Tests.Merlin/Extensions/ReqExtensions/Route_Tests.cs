@@ -127,7 +127,7 @@ public class Route_Tests
 		}
 
 		[Fact]
-		public void Missing_Value_Has_Kind_Unspecified()
+		public void Missing_Value_Has_Kind_Unexpected()
 		{
 			// Arrange
 			var req = NewReq();
@@ -136,12 +136,12 @@ public class Route_Tests
 			var result = req.Route<int>(Rnd.Str);
 
 			// Assert
-			// the generator sets no kind; Reply.Error still treats Unspecified as 500
-			Assert.Equal(Wrap.FailureKind.Unspecified, result.AssertFailure().Kind);
+			// the handler and its template disagree: a programming error, so a 500
+			Assert.Equal(Wrap.FailureKind.Unexpected, result.AssertFailure().Kind);
 		}
 
 		[Fact]
-		public void Wrong_Type_Has_Kind_Unspecified()
+		public void Wrong_Type_Has_Kind_Unexpected()
 		{
 			// Arrange
 			var req = NewReq(RouteValuesDictionary.Empty.Add("id", Rnd.Int));
@@ -150,7 +150,7 @@ public class Route_Tests
 			var result = req.Route<long>("id");
 
 			// Assert
-			Assert.Equal(Wrap.FailureKind.Unspecified, result.AssertFailure().Kind);
+			Assert.Equal(Wrap.FailureKind.Unexpected, result.AssertFailure().Kind);
 		}
 	}
 }

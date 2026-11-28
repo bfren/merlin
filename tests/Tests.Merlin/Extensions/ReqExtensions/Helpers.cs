@@ -21,8 +21,14 @@ internal static class Helpers
 	}
 
 	/// <summary>
+	/// The options a real app has when it is given <see cref="BinderJson"/>.
+	/// </summary>
+	public static JsonSerializerOptions AppJson { get; } =
+		new App([], BinderJson.Default).Json;
+
+	/// <summary>
 	/// Build a request with a body, its content type (null for none) and JSON options
-	/// (by default the same as <c>App.Json</c>, resolving types from <see cref="BinderJson"/>).
+	/// (by default <see cref="AppJson"/>).
 	/// </summary>
 	public static Req NewReq(string? contentType, string body, JsonSerializerOptions? options = null, bool cancelled = false)
 	{
@@ -35,13 +41,7 @@ internal static class Helpers
 			http,
 			null!,
 			RouteValuesDictionary.Empty,
-			options ?? new JsonSerializerOptions
-			{
-				NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
-				PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-				PropertyNameCaseInsensitive = true,
-				TypeInfoResolver = BinderJson.Default
-			}
+			options ?? AppJson
 		);
 	}
 

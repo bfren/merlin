@@ -1,8 +1,10 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Globalization;
 using Merlin.Domain;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routing.Router_Tests;
 
@@ -110,6 +112,28 @@ public partial class Match_Tests
 
 				// Assert
 				_ = Assert.IsType<NotFound>(result);
+			}
+		}
+
+		public class DateOnly
+		{
+			[Fact]
+			public void Uses_Default_Culture()
+			{
+				// Arrange
+				// a route segment can't hold "/", so use the dashed form en-GB also reads
+				var value = "25-11-2026";
+				using var culture = TestCulture.SetCurrent("en-US");
+				// only the default culture can read it
+				Assert.True(System.DateOnly.TryParse(value, F.DefaultCulture, out _));
+				Assert.False(System.DateOnly.TryParse(value, CultureInfo.InvariantCulture, out _));
+				Assert.False(System.DateOnly.TryParse(value, CultureInfo.CurrentCulture, out _));
+
+				// Act
+				var result = MatchOne("/events/{day:dateonly}", $"/events/{value}");
+
+				// Assert
+				Assert.Equal(new System.DateOnly(2026, 11, 25), Value<System.DateOnly>(result, "day"));
 			}
 		}
 

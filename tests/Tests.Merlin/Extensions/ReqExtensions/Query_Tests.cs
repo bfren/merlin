@@ -1,6 +1,8 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Globalization;
+using Wrap;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -70,18 +72,22 @@ public class Query_Tests
 		}
 
 		[Fact]
-		public void Uses_Invariant_Culture()
+		public void Uses_Default_Culture()
 		{
 			// Arrange
-			var req = NewReq(query: "?price=1.5&from=2026-11-25");
+			var date = new DateOnly(2026, 11, 25);
+			var input = date.ToString(F.DefaultCulture);
+			var req = NewReq(query: $"?from={Uri.EscapeDataString(input)}");
+			using var culture = TestCulture.SetCurrent("en-US");
+			// only the default culture can read it (en-GB writes 25/11/2026)
+			Assert.False(DateOnly.TryParse(input, CultureInfo.InvariantCulture, out _));
+			Assert.False(DateOnly.TryParse(input, CultureInfo.CurrentCulture, out _));
 
 			// Act
-			var price = req.Query<decimal>("price");
-			var from = req.Query<DateOnly>("from");
+			var result = req.Query<DateOnly>("from");
 
 			// Assert
-			price.AssertOk(1.5m);
-			from.AssertOk(new DateOnly(2026, 11, 25));
+			result.AssertOk(date);
 		}
 
 		[Fact]

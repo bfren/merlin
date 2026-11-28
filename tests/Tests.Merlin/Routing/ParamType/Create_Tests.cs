@@ -1,6 +1,9 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Globalization;
+using Wrap;
+
 namespace Merlin.Routing.ParamType_Tests;
 
 public class Create_Tests
@@ -51,16 +54,22 @@ public class Create_Tests
 	}
 
 	[Fact]
-	public void TryParse_Uses_Invariant_Number_Format()
+	public void TryParse_Uses_Default_Culture()
 	{
 		// Arrange
-		var type = ParamType.Create<decimal>(Rnd.Str, Rnd.Int);
+		var type = ParamType.Create<DateOnly>(Rnd.Str, Rnd.Int);
+		var date = new DateOnly(2026, 11, 25);
+		var input = date.ToString(F.DefaultCulture);
+		using var culture = TestCulture.SetCurrent("en-US");
+		// only the default culture can read it (en-GB writes 25/11/2026)
+		Assert.False(DateOnly.TryParse(input, CultureInfo.InvariantCulture, out _));
+		Assert.False(DateOnly.TryParse(input, CultureInfo.CurrentCulture, out _));
 
 		// Act
-		var result = type.TryParse("1.5", out var parsed);
+		var result = type.TryParse(input, out var parsed);
 
 		// Assert
 		Assert.True(result);
-		Assert.Equal(1.5m, parsed);
+		Assert.Equal(date, parsed);
 	}
 }
