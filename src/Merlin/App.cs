@@ -55,7 +55,7 @@ public sealed class App
 			NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
 			PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
 			PropertyNameCaseInsensitive = true,
-			TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, MerlinJson.Default])
+			TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, Merlin.Json.Default])
 		};
 		Router = new();
 	}
