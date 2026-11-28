@@ -21,9 +21,8 @@ public static partial class ReqExtensions
 	/// <returns>The parsed value, or a failure if the key is missing or its value cannot be parsed.</returns>
 	public static Result<T> Query<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		QueryOrNone<T>(@this, name).Match(
-			fNone: () => QueryValueMissingOrInvalidType(name, typeof(T)),
-			fSome: R.Wrap
+		QueryOrNone<T>(@this, name).ToResult(
+			() => QueryValueMissingOrInvalidType(name, typeof(T))
 		);
 
 	[Failure("Query value {Name} is missing or not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]

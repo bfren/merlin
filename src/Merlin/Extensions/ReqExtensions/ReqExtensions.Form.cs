@@ -165,12 +165,14 @@ public static partial class ReqExtensions
 	/// <summary>
 	/// Checkbox values that mean checked.
 	/// </summary>
-	private static readonly string[] Checked = ["on", "true", "1"];
+	private static readonly string[] Checked =
+		["on", "true", "1"];
 
 	/// <summary>
 	/// Checkbox values that mean unchecked.
 	/// </summary>
-	private static readonly string[] Unchecked = ["off", "false", "0"];
+	private static readonly string[] Unchecked =
+		["off", "false", "0"];
 
 	[Failure("Request body is not a form.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure RequestIsNotAForm();
