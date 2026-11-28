@@ -22,7 +22,7 @@ internal static class Helpers
 
 	/// <summary>
 	/// Build a request with a body, its content type (null for none) and JSON options
-	/// (by default resolving types from <see cref="BinderJson"/>).
+	/// (by default the same as <c>App.Json</c>, resolving types from <see cref="BinderJson"/>).
 	/// </summary>
 	public static Req NewReq(string? contentType, string body, JsonSerializerOptions? options = null, bool cancelled = false)
 	{
@@ -35,7 +35,13 @@ internal static class Helpers
 			http,
 			null!,
 			RouteValuesDictionary.Empty,
-			options ?? new JsonSerializerOptions { TypeInfoResolver = BinderJson.Default, PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+			options ?? new JsonSerializerOptions
+			{
+				NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
+				PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+				PropertyNameCaseInsensitive = true,
+				TypeInfoResolver = BinderJson.Default
+			}
 		);
 	}
 

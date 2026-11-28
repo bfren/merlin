@@ -3,6 +3,7 @@
 
 using System;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Extensions;
 
@@ -20,14 +21,10 @@ public static partial class ReqExtensions
 	/// <returns>The parsed value, or a failure if the key is missing or its value cannot be parsed.</returns>
 	public static Result<T> Query<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		@this.Query.TryGetValue(name, out var x) switch
-		{
-			true when T.TryParse(x[0]?.ToString(), F.DefaultCulture, out var y) =>
-				y,
-
-			_ =>
-				QueryValueMissingOrInvalidType(name, typeof(T))
-		};
+		QueryOrNone<T>(@this, name).Match(
+			fNone: () => QueryValueMissingOrInvalidType(name, typeof(T)),
+			fSome: R.Wrap
+		);
 
 	[Failure("Query value {Name} is missing or not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure QueryValueMissingOrInvalidType(string name, Type type);

@@ -40,6 +40,14 @@ public abstract partial record class Reply
 	}
 
 	/// <summary>
+	/// Create an HTML reply. The content is written as it is, so it must already be encoded.
+	/// </summary>
+	/// <param name="content">HTML to write.</param>
+	/// <returns>An HTML reply.</returns>
+	public static Result<Reply> Html(string content) =>
+		new HtmlReply(content);
+
+	/// <summary>
 	/// Create a JSON reply, serialised when it is written using the application's JSON options.
 	/// </summary>
 	/// <typeparam name="T">Value type - must be registered with one of the application's JSON resolvers.</typeparam>

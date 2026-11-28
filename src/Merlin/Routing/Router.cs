@@ -52,9 +52,10 @@ public sealed partial class Router
 	{
 		EnsureUnlocked();
 
+		var provider = new SingletonProvider(sp, services);
 		foreach (var (method, root) in tries)
 		{
-			Resolve(method, root, new(sp, services));
+			Resolve(method, root, provider);
 		}
 
 		locked = true;
@@ -80,13 +81,20 @@ public sealed partial class Router
 		/// <returns>The service, or null if it is not registered.</returns>
 		/// <exception cref="InvalidOperationException">The service is registered as scoped or transient.</exception>
 		public object? GetService(Type type) =>
-			services.LastOrDefault(d => d.ServiceType == type) switch
+			(type == typeof(IServiceProvider)) switch
 			{
-				{ Lifetime: not ServiceLifetime.Singleton } d =>
-					throw new InvalidOperationException($"{type.Name} is {d.Lifetime}: handler factories can only resolve singletons."),
+				true =>
+					this,
 
-				_ =>
-					sp.GetService(type)
+				false =>
+					services.LastOrDefault(d => d.ServiceType == type) switch
+					{
+						{ Lifetime: not ServiceLifetime.Singleton } d =>
+							throw new InvalidOperationException($"{type.Name} is {d.Lifetime}: handler factories can only resolve singletons."),
+
+						_ =>
+							sp.GetService(type)
+					}
 			};
 	}
 }

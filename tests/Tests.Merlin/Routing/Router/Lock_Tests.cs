@@ -126,7 +126,46 @@ public class Lock_Tests
 			// Assert
 			Assert.Empty(sp.ReceivedCalls());
 		}
+
+		[Fact]
+		public void Provider_Resolves_Itself_Not_Root_Provider()
+		{
+			// Arrange
+			var router = new Router();
+			var sp = NewProvider();
+			_ = sp.GetService(typeof(IServiceProvider)).Returns(sp);
+			object? resolved = null;
+			router.Map("/things").Get(p => { resolved = p.GetService(typeof(IServiceProvider)); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			router.Lock(sp, new ServiceCollection());
+
+			// Assert
+			Assert.NotSame(sp, resolved);
+			_ = Assert.IsType<Router.SingletonProvider>(resolved);
+		}
+
+		[Fact]
+		public void Transient_Through_Resolved_Provider_Throws()
+		{
+			// Arrange
+			var router = new Router();
+			var sp = NewProvider();
+			_ = sp.GetService(typeof(IServiceProvider)).Returns(sp);
+			_ = sp.GetService(typeof(Thing)).Returns(new Thing());
+			var services = new ServiceCollection().AddTransient<Thing>();
+			router.Map("/things").Get(p => { _ = p.GetRequiredService<IServiceProvider>().GetService(typeof(Thing)); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			var result = Record.Exception(() => router.Lock(sp, services));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(Thing), inner.Message);
+		}
 	}
+
 	public class Factories
 	{
 		private static readonly string[] All =

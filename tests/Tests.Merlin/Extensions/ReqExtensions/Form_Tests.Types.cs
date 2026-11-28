@@ -18,7 +18,7 @@ public partial class Form_Tests
 			var req = NewReq(Form, $"title={title}&views=3");
 
 			// Act
-			var result = await req.Form(BinderJson.Default.PostInitDto);
+			var result = await req.Form<PostInitDto>();
 
 			// Assert
 			var post = result.AssertOk();

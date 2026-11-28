@@ -25,7 +25,7 @@ public partial class Form_Tests
 			var req = NewReq($"multipart/form-data; boundary={boundary}", body);
 
 			// Act
-			var result = await req.Form(BinderJson.Default.PostDto);
+			var result = await req.Form<PostDto>();
 
 			// Assert
 			Assert.Equal("x", result.AssertOk().Title);
@@ -41,7 +41,7 @@ public partial class Form_Tests
 			var req = NewReq(contentType, "title=x");
 
 			// Act
-			var result = await req.Form(BinderJson.Default.PostDto);
+			var result = await req.Form<PostDto>();
 
 			// Assert
 			AssertFailure(result, Wrap.FailureKind.Invalid, NotForm);
@@ -54,7 +54,7 @@ public partial class Form_Tests
 			var req = NewReq(Form, "title=x", cancelled: true);
 
 			// Act
-			var result = await req.Form(BinderJson.Default.PostDto);
+			var result = await req.Form<PostDto>();
 
 			// Assert
 			Assert.Equal(Wrap.FailureKind.Cancelled, result.AssertFailure().Kind);

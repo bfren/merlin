@@ -19,8 +19,8 @@ public sealed partial class Router
 	/// <returns>The match result.</returns>
 	public RouteMatch Match(Method method, string path)
 	{
-		// split like templates, but don't decode (Kestrel already has, except %2F)
-		var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		// split but don't decode (Kestrel already has, except %2F for security reasons)
+		var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
 		var found = Find(method, parts).Match(

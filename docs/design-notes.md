@@ -642,7 +642,7 @@ Questions that came up while writing the tests, and the decisions settled then, 
 - [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
 - [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
 - [ ] **Form nesting.** Support `Address.Street`-style names, or flat DTOs only for now?
-- [ ] **Unhandled exceptions.** Catch at the adapter and turn them into a logged 500 Failure, or leave them to ASP.NET? Today Kestrel logs them and sends a 500 with no body.
+- [x] **Unhandled exceptions.** Not caught: a handler returns `Result<Reply>`, so under Wrap's contract it has already turned its exceptions into Failures (settled 2026-11-28, see `decisions.md`).
 
 ## Build order and test plan
 

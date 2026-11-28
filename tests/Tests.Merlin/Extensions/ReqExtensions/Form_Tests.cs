@@ -15,7 +15,7 @@ public partial class Form_Tests
 	private const string InvalidField = "Form field {Name} is not valid.";
 
 	private static Task<Wrap.Result<PostDto>> Bind(string body) =>
-		NewReq(Form, body).Form(BinderJson.Default.PostDto);
+		NewReq(Form, body).Form<PostDto>();
 
 	private static void AssertFailure<T>(Wrap.Result<T> result, Wrap.FailureKind kind, string message, params object[] args)
 	{

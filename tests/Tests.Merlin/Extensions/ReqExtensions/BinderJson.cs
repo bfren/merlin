@@ -32,9 +32,8 @@ public sealed class PostInitDto
 public sealed record class Unregistered(string Value);
 
 /// <summary>
-/// Default options apart from camelCase names - in particular numbers are not read from strings.
+/// Lists types only: options come from the request (see <c>Helpers.NewReq</c>), as they do from <c>App.Json</c>.
 /// </summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(PostDto))]
 [JsonSerializable(typeof(PostInitDto))]
 public partial class BinderJson : JsonSerializerContext;

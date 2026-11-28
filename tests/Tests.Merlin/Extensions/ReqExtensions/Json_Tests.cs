@@ -11,7 +11,7 @@ public class Json_Tests
 {
 	private const string Json = "application/json";
 
-	public class With_Info
+	public class Valid
 	{
 		[Fact]
 		public async Task Returns_Deserialised_Value()
@@ -25,7 +25,7 @@ public class Json_Tests
 				""");
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			var post = result.AssertOk();
@@ -44,7 +44,7 @@ public class Json_Tests
 			var req = NewReq(Json, $$"""{"title":"{{title}}","views":3}""");
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostInitDto);
+			var result = await req.Json<PostInitDto>();
 
 			// Assert
 			var post = result.AssertOk();
@@ -62,7 +62,7 @@ public class Json_Tests
 			var req = NewReq(contentType, /*lang=json,strict*/ """{"title":"x"}""");
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			Assert.Equal("x", result.AssertOk().Title);
@@ -75,10 +75,26 @@ public class Json_Tests
 			var req = NewReq(Json, /*lang=json,strict*/ """{"title":"x","other":1}""");
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			Assert.Equal("x", result.AssertOk().Title);
+		}
+
+		[Fact]
+		public async Task Reads_Body_Without_Content_Length()
+		{
+			// Arrange
+			// a chunked request has no Content-Length
+			var title = Rnd.Str;
+			var req = NewReq(Json, $$"""{"title":"{{title}}"}""");
+			req.Http.Request.ContentLength = null;
+
+			// Act
+			var result = await req.Json<PostDto>();
+
+			// Assert
+			Assert.Equal(title, result.AssertOk().Title);
 		}
 	}
 
@@ -108,7 +124,7 @@ public class Json_Tests
 			var req = NewReq(contentType, /*lang=json,strict*/ """{"title":"x"}""");
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			AssertFailure(result, Wrap.FailureKind.Invalid, NotJson);
@@ -123,7 +139,22 @@ public class Json_Tests
 			var req = NewReq(Json, body);
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
+
+			// Assert
+			AssertFailure(result, Wrap.FailureKind.Invalid, Empty);
+		}
+
+		[Fact]
+		public async Task Empty_Body_Without_Content_Length_Is_Invalid()
+		{
+			// Arrange
+			// a chunked request has no Content-Length
+			var req = NewReq(Json, "");
+			req.Http.Request.ContentLength = null;
+
+			// Act
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			AssertFailure(result, Wrap.FailureKind.Invalid, Empty);
@@ -140,7 +171,7 @@ public class Json_Tests
 			var req = NewReq(Json, body);
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, path);
@@ -148,7 +179,6 @@ public class Json_Tests
 
 		[Theory]
 		[InlineData(/*lang=json,strict*/ """{"views":"abc"}""", "$.views")]
-		[InlineData(/*lang=json,strict*/ """{"views":"3"}""", "$.views")]
 		[InlineData(/*lang=json,strict*/ """{"draft":"yes"}""", "$.draft")]
 		[InlineData("""[1,2]""", "$")]
 		public async Task Wrong_Shape_Is_Invalid_With_Path(string body, string path)
@@ -157,7 +187,7 @@ public class Json_Tests
 			var req = NewReq(Json, body);
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, path);
@@ -170,46 +200,10 @@ public class Json_Tests
 			var req = NewReq(Json, /*lang=json,strict*/ """{"title":"x"}""", cancelled: true);
 
 			// Act
-			var result = await req.Json(BinderJson.Default.PostDto);
+			var result = await req.Json<PostDto>();
 
 			// Assert
 			Assert.Equal(Wrap.FailureKind.Cancelled, result.AssertFailure().Kind);
-		}
-	}
-
-	public class Without_Info
-	{
-		[Fact]
-		public async Task Resolves_Type_From_Request_Options()
-		{
-			// Arrange
-			var title = Rnd.Str;
-			var req = NewReq(Json, $$"""{"title":"{{title}}"}""");
-
-			// Act
-			var result = await req.Json<PostDto>();
-
-			// Assert
-			Assert.Equal(title, result.AssertOk().Title);
-		}
-
-		[Fact]
-		public async Task Uses_Request_Options()
-		{
-			// Arrange
-			var options = new JsonSerializerOptions
-			{
-				TypeInfoResolver = BinderJson.Default,
-				PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-				NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
-			};
-			var req = NewReq(Json, /*lang=json,strict*/ """{"views":"3"}""", options);
-
-			// Act
-			var result = await req.Json<PostDto>();
-
-			// Assert
-			Assert.Equal(3, result.AssertOk().Views);
 		}
 
 		[Fact]
@@ -225,44 +219,41 @@ public class Json_Tests
 			// the type was never registered: the server's fault, not the client's
 			AssertFailure(result, Wrap.FailureKind.Unexpected, Unregistered, typeof(Unregistered));
 		}
+	}
 
+	public class Options
+	{
 		[Fact]
-		public async Task Wrong_Content_Type_Is_Invalid()
+		public async Task Reads_Numbers_From_Strings_With_App_Options()
 		{
 			// Arrange
-			var req = NewReq("text/plain", /*lang=json,strict*/ """{"title":"x"}""");
+			var req = NewReq(Json, /*lang=json,strict*/ """{"views":"3"}""");
 
 			// Act
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotJson);
+			Assert.Equal(3, result.AssertOk().Views);
 		}
 
 		[Fact]
-		public async Task Invalid_Json_Is_Invalid_With_Path()
+		public async Task Uses_Request_Options()
 		{
 			// Arrange
-			var req = NewReq(Json, "{");
+			// same as App.Json but without reading numbers from strings
+			var options = new JsonSerializerOptions
+			{
+				TypeInfoResolver = BinderJson.Default,
+				PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+				PropertyNameCaseInsensitive = true
+			};
+			var req = NewReq(Json, /*lang=json,strict*/ """{"views":"3"}""", options);
 
 			// Act
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, "$");
-		}
-
-		[Fact]
-		public async Task Cancelled_Read_Has_Kind_Cancelled()
-		{
-			// Arrange
-			var req = NewReq(Json, /*lang=json,strict*/ """{"title":"x"}""", cancelled: true);
-
-			// Act
-			var result = await req.Json<PostDto>();
-
-			// Assert
-			Assert.Equal(Wrap.FailureKind.Cancelled, result.AssertFailure().Kind);
+			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, "$.views");
 		}
 	}
 }

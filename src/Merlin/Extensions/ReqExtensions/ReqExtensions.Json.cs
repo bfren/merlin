@@ -39,23 +39,31 @@ public static partial class ReqExtensions
 	/// <returns>
 	/// The deserialised value, or a failure if the body is not JSON, is empty, or cannot be deserialised.
 	/// </returns>
-	public static async Task<Result<T>> Json<T>(this Req @this, JsonTypeInfo<T> info)
+	private static async Task<Result<T>> Json<T>(this Req @this, JsonTypeInfo<T> info)
 	{
+		// alias HttpRequest
 		var request = @this.Http.Request;
 
+		// check content type using extension method to support various valid options for JSON content
 		if (!request.HasJsonContentType())
 		{
 			return RequestIsNotJson();
 		}
 
-		if (request.ContentLength == 0)
-		{
-			return RequestIsEmpty();
-		}
-
 		try
 		{
-			return await JsonSerializer.DeserializeAsync(request.Body, info, @this.Cancellation) switch
+			// works with or without Content-Length (chunked requests have none)
+			var reader = request.BodyReader;
+			var peek = await reader.ReadAsync(@this.Cancellation);
+			var isEmpty = peek.IsCompleted && peek.Buffer.IsEmpty;
+			reader.AdvanceTo(peek.Buffer.Start);
+			if (isEmpty)
+			{
+				return RequestIsEmpty();
+			}
+
+			// should be valid JSON by now so we can deserialise
+			return await JsonSerializer.DeserializeAsync(reader, info, @this.Cancellation) switch
 			{
 				T value =>
 					value,
