@@ -2,7 +2,7 @@
 
 Merlin is a small, AOT-safe, Hono-like web framework for .NET, built on Ben's Wrap library. A handler is a function from a request to `Task<Result<Reply>>`; Kestrel handles HTTP underneath, and Merlin owns routing, binding, replies and failure handling.
 
-The full design, with code shapes and open decisions, is in `docs/design-notes.md`. Read it before making design suggestions. Where it differs from the code, the code is current.
+The full design, with code shapes, the decisions settled so far (with the tests that pin them) and the open questions, is in `docs/design-notes.md`, the only doc. Read it before making design suggestions. Where it differs from the code, the code is current.
 
 ## How we work
 
@@ -40,11 +40,11 @@ The full design, with code shapes and open decisions, is in `docs/design-notes.m
 
 ## Current state
 
-Done: templates and parsing, typed param types, registration into the tries, matching (`Router.Match`: recursive walk with backtracking, HEAD falls back to GET, sorted `Allow` methods), fluent mapping, replies (including the `Error`, `NotFound` and `MethodNotAllowed` problem replies: `FailureKind` maps to a status, `title` is the standard reason phrase), `Reply.Html`, logging extension, route, query, JSON and form binders (`req.Json<T>()` peeks the body pipe, so chunked requests work; `req.Form<T>()` turns the form into a `JsonObject` shaped by `T`'s JSON metadata, with dotted names for nested objects, and deserialises it with `App.Json`), handler factories (resolved once at `Lock`, singletons only), and the adapter in `App` (writes replies with `App.Json`, HEAD without a body, Failures logged and replaced with an error reply, cancelled requests not logged and given no reply). Every item in `docs/audit-plan.md` is done.
+Done: templates and parsing, typed param types, registration into the tries, matching (`Router.Match`: recursive walk with backtracking, HEAD falls back to GET, sorted `Allow` methods), fluent mapping, replies (including the `Error`, `NotFound` and `MethodNotAllowed` problem replies: `FailureKind` maps to a status, `title` is the standard reason phrase), `Reply.Html`, logging extension, route, query, JSON and form binders (`req.Json<T>()` peeks the body pipe, so chunked requests work; `req.Form<T>()` turns the form into a `JsonObject` shaped by `T`'s JSON metadata, with dotted names for nested objects, and deserialises it with `App.Json`), handler factories (resolved once at `Lock`, singletons only), and the adapter in `App` (writes replies with `App.Json`, HEAD without a body, Failures logged and replaced with an error reply, cancelled requests not logged and given no reply). The 2026-11-28 audit is complete (recorded at the end of `docs/design-notes.md`).
 
 Not started: the "later" list in `docs/design-notes.md` (route groups, URL generation from route names, `FileReply` and `RedirectReply`, middleware or hooks).
 
-Open questions are listed at the end of `docs/design-notes.md` and in `docs/decisions.md`, which also records the decisions settled while writing tests.
+Open questions are in `docs/design-notes.md`, in each topic's section and under "Other open questions".
 
 ## Test conventions
 
@@ -56,4 +56,4 @@ Follow the style of Ben's Wrap tests:
 - Prefer testing through the public API. Internals are visible to `Tests.Merlin` when needed.
 - File header: `// Merlin: Unit Tests` and `// Copyright (c) bfren - licensed under https://mit.bfren.dev/2022`.
 
-Tests for unwritten code are written first: they build and fail until the code is written. Decisions that came up while writing tests, settled and open, are in `docs/decisions.md`.
+Tests for unwritten code are written first: they build and fail until the code is written. Record a decision that comes up while writing tests under that topic's "Decisions" in `docs/design-notes.md`, naming the tests that pin it; put open ones in the topic's open questions.

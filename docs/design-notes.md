@@ -1,6 +1,10 @@
-# Merlin — design notes
+# Merlin — design
 
 Nov 23, 2026 · @Ben Green
+
+One document for Merlin's design, the decisions settled while building and testing it, and the questions still open. Each topic has its design first, then its **Decisions** (settled, with dates and the tests that pin them) and any open questions. Code sketches show shapes: where a sketch differs from the code, the code is current.
+
+Merged on 2026-11-28 from `design-notes.md`, `decisions.md` (decisions from writing the tests) and `audit-plan.md` (the 2026-11-28 audit, now complete; see "Audit (2026-11-28)" at the end).
 
 ## Goals and principles
 
@@ -15,7 +19,7 @@ Merlin is a small, Hono-like web framework for .NET where a handler is a functio
 
 ## Architecture overview
 
-A request passes through one adapter, which matches a route, builds a `Req`, runs the handler and writes the `Reply`. `HttpContext` never reaches handler code except through `Req`'s escape hatch.
+A request passes through one adapter, which matches a route, builds a `Req`, runs the handler and writes the `Reply`. `HttpContext` never reaches handler code: `Req.Http` is internal, and handlers use `Req`'s members and binders.
 
 &#91;embedded content: request flow · Kestrel to reply\]
 
@@ -45,29 +49,33 @@ public sealed class App
         Builder = WebApplication.CreateSlimBuilder(args);
         Json = new()
         {
-            TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, MerlinJson.Default]),
-            NumberHandling = JsonNumberHandling.AllowReadingFromString   // for form binding
+            NumberHandling = JsonNumberHandling.AllowReadingFromString,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true,
+            TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, MerlinJson.Default])
         };
     }
 
     public Task StartAsync()
     {
         var app = Builder.Build();
-        Router.Lock();                                   // no Map after start
-        app.Run(ctx => Adapter(ctx, app));
+        Router.Lock(app.Services, Builder.Services);     // resolve handler factories; no Map after this
+        app.Run(ctx => Adapter(logger, ctx));
         return app.RunAsync();
     }
 
-    private async Task Adapter(HttpContext ctx, WebApplication app)
+    private async Task Adapter(ILogger logger, HttpContext ctx)
     {
-        var reply = Router.Match(ctx.Request.Method, ctx.Request.Path.Value ?? "/") switch
+        var method = Method.Wrap(ctx.Request.Method);
+        var reply = Router.Match(method, ctx.Request.Path.Value ?? "/") switch
         {
-            Matched m          => await Run(m, ctx),
+            Matched m          => await m.Handler(new(ctx, logger, m.Values, Json)),
             MethodNotAllowed n => Reply.MethodNotAllowed(n.Allowed),
-            _                  => Reply.NotFound()
+            NotFound           => Reply.NotFound()
         };
-        // write reply with Json (no body for HEAD); on Failure: log, and write an error reply if !ctx.Response.HasStarted
-        // a Cancelled failure or an aborted request: no error log, no reply
+        // a Cancelled failure or an aborted request: stop here (not logged as an error, no reply)
+        // HEAD: the body goes to Stream.Null
+        // write the reply with Json; on a Failure: log it, and write Reply.Error(f) unless the response has started
     }
 }
 ```
@@ -82,11 +90,17 @@ internal partial class AppJson : JsonSerializerContext;
 var app = new Merlin.App(args, AppJson.Default);
 ```
 
+### Decisions
+
+- **A cancelled request is not an error** (2026-11-26). A write to a cancelled token returns a Failure at level Error holding a `TaskCanceledException` (checked on 2026-11-26), so a client that disconnects would otherwise be logged as an error. The adapter stops if the reply is a `Cancelled` Failure or `ctx.RequestAborted.IsCancellationRequested` is set: nothing is logged as an error and no error reply is written. This covers a cancelled write and a handler whose work is cancelled. Tests: `App/StartAsync_Tests.Cancellation` (`Cancelled_Kind_Is_Not_Logged_As_Error_And_Writes_No_Reply`, `Aborted_Request_Is_Not_Logged_As_Error`).
+- **Handlers don't throw, so the adapter doesn't catch** (2026-11-28). A handler returns `Result<Reply>`, and under Wrap's contract anything that returns a `Result<T>` has already handled its exceptions and turned them into Failures (e.g. with `R.Try` / `R.TryAsync`). The adapter awaits the handler without a `try`. A handler that throws anyway has a bug: Kestrel logs the exception and sends a 500 with no body.
+- **Tests reach the adapter through the public API, with no change to `App`.** `App_Tests.TestHost` runs a real `App` on Kestrel at `127.0.0.1:0`. Before `StartAsync` it adds a hosted service (reads the bound address once the app has started, and keeps `IHostApplicationLifetime` to stop it), an `IStartupFilter` (counts the body bytes the adapter writes, and reports each request when the adapter returns or throws) and a logger provider. No new packages. `TestHost.StartAsync` takes an optional `Action<IServiceCollection>`, run before `map`, so tests can register services. Tests: `App/StartAsync_Tests`.
+
 ## Replies
 
-A `Reply` is an immutable record holding a status code and headers; the base class sets them and subclasses only write the body, straight to the response stream.
+A `Reply` is an immutable record holding a status and headers; the base class sets them and subclasses only write the body, straight to the response stream.
 
-- Status and headers change with `with`: `reply with { StatusCode = 201 }`.
+- Status and headers change with `with`: `reply with { Status = Status.Created }`. `Status` and `Method` are Wrap `Monad`s over the status code and method string, with named values (`Status.NotFound`, `Method.Get`).
 - Headers are an `ImmutableDictionary`, set (not appended) onto the response, so nothing duplicates.
 - No `byte[]` buffering: each reply streams.
 - "Result" always means Wrap's type; Merlin's type is `Reply`, in `Merlin.Replies`.
@@ -94,7 +108,7 @@ A `Reply` is an immutable record holding a status code and headers; the base cla
 ```csharp
 public abstract record class Reply
 {
-    public int StatusCode { get; init; } = StatusCodes.Status200OK;
+    public Status Status { get; init; } = Status.Ok;
     public ImmutableDictionary<string, string> Headers { get; init; }
 
     protected Reply(string contentType) =>
@@ -110,11 +124,7 @@ public abstract record class Reply
         return R.TryAsync(async () => { await WriteBodyAsync(response.Body, json, ct); return true; });
     }
 
-    protected virtual void SetHeaders(HttpResponse response)
-    {
-        response.StatusCode = StatusCode;
-        foreach (var (key, value) in Headers) response.Headers[key] = value;
-    }
+    protected virtual void SetHeaders(HttpResponse response) { /* status, then each header */ }
 
     protected abstract Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken ct);
 }
@@ -133,9 +143,11 @@ public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 }
 ```
 
-**Static helpers**, all returning `Result<Reply>` so every helper is a step in a Result chain: `Reply.Text(…)`, `Reply.Json(value)`, `Reply.Problem(problem)`, `Reply.NotFound()`, `Reply.MethodNotAllowed(allowed)`, `Reply.Error(failure)`. Use them with `from reply in Reply.Text(…) select reply` or `Bind`. `Text`, `Json` and `Problem` are done; the rest are stubs.
+`HtmlReply` is `TextReply` with `text/html; charset=utf-8`; it writes its content as given, so the content must already be encoded.
 
-- **Problem details.** 404, 405 and error replies are RFC 9457 problems (`application/problem+json`), written from the `Problem` record. Its members fix their own JSON names with attributes, so the format is the same under any options. `MethodNotAllowed` also sets `Allow`, joining the methods with `", "` in the order given (`Router.Match` sorts them).
+**Static helpers**, all returning `Result<Reply>` so every helper is a step in a Result chain: `Reply.Text(…)`, `Reply.Html(…)`, `Reply.Json(value)`, `Reply.Problem(problem)`, `Reply.NotFound()`, `Reply.MethodNotAllowed(allowed)`, `Reply.Error(failure)`. Use them with `from reply in Reply.Text(…) select reply` or `Bind`.
+
+- **Problem details.** 404, 405 and error replies are RFC 9457 problems (`application/problem+json`), written from the `Problem` record. `title` is the standard reason phrase (`ReasonPhrases.GetReasonPhrase`). `MethodNotAllowed` also sets `Allow` and writes "Allowed methods: …" as `detail`.
 - **`HEAD`** has no reply of its own: the adapter writes the headers and leaves out the body.
 
 **Still to add**
@@ -143,14 +155,27 @@ public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 - An empty-body reply for 204.
 - Later: `FileReply`, `RedirectReply`.
 
+### Decisions
+
+- **`Allow` joins the methods with a comma and a space, in the order given** (`GET, HEAD, PUT`; 2026-11-26). `Router.Match` sorts the methods it returns, so the header is the same on every request; the tries are a `Dictionary`, whose order isn't guaranteed. Tests: `Reply/MethodNotAllowed_Tests`; `App/StartAsync_Tests.Unmatched.Method_Not_Allowed_Writes_405_Problem_With_Allow_Header` checks the order end to end (the `Match_Tests` compare `Allowed` after sorting).
+- **404, 405 and error replies are RFC 9457 problems** (`application/problem+json`), each with its status in `status`. Tests: `Reply/NotFound_Tests`, `MethodNotAllowed_Tests`, `Error_Tests`; `App/StartAsync_Tests.Unmatched`, `Failures`.
+- **`Problem` fixes its own JSON format, and `MerlinJson` is part of `App.Json`** (2026-11-26). Each member has `[JsonPropertyName]` (`title`, `status`, `type`, `detail`, `instance`), and the optional ones have `[JsonIgnore(Condition = WhenWritingNull)]`, so the format is the same whatever options are used (checked under Web defaults, no naming policy and snake_case). `MerlinJson` has no options of its own and is added to `App.Json`'s resolver (`Combine([.. json, MerlinJson.Default])`). `Reply.Problem` takes its status from `Problem.Status`, sets the problem content type and keeps the default headers; unset members are left out. Tests: `Reply/Problem_Tests`, `App/Json_Tests`.
+- **`Reply.Error` takes its status from the failure's `FailureKind`** (Wrap 2.0.0-beta.5). `Invalid` 400, `Unauthenticated` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `Cancelled` 499 (2026-11-27), `Unavailable` 503, `Timeout` 504; `Unexpected`, `Unspecified` and any custom kind 500. A Failure created from an exception gets its kind from it (`Timeout` for a `TimeoutException`, `Cancelled` for any other `OperationCanceledException`, `Unexpected` otherwise). `Cancelled` writes no reply (see "A cancelled request is not an error" in Hosting), so 499 is only seen when `Reply.Error` is called directly. It has no `detail` although it is a 4xx: nobody is there to read it, and its message may be an exception's. Tests: `Reply/Error_Tests.Status` (`Maps_Kind_To_Status`, `Defaults_To_500`, `Custom_Kind_Is_500`, `Uses_Kind_Chosen_From_Exception`, `Writes_Status`).
+- **A 4xx error reply's `detail` is the failure's message with its args filled in; a 5xx has no `detail`** (2026-11-26). 4xx kinds (`Invalid`, `Unauthenticated`, `Forbidden`, `NotFound`, `Conflict`) carry messages written for the client, such as "Form field views is not valid.". A 5xx's message (including an exception's) may hold internal details, so it is left out. Wrap's messages are logging templates with named placeholders filled from `Args` in order (`"Value {Name} is not {Number}."`), so `string.Format` can't render them. The failure's context is never written. Tests: `Reply/Error_Tests.Body` (`Client_Error_Writes_Message_As_Detail`, `Client_Error_Detail_Fills_Named_Placeholders_From_Args_In_Order`, `Server_Error_Leaves_Out_Detail`, `Cancelled_Leaves_Out_Detail`, `Custom_Kind_Leaves_Out_Detail`, `Exception_Failure_Leaves_Out_Exception_Message`, `Does_Not_Write_Context`); `App/StartAsync_Tests.Failures` (`Client_Error_Reply_Includes_Failure_Message_As_Detail`, `Server_Error_Reply_Does_Not_Include_Failure_Message`).
+- **Replies get the JSON options when they are written, not when they are created** (2026-11-26). `App.Json` is not static (each `App` has its own resolvers), so the adapter passes it in: `reply.WriteAsync(ctx.Response, Json, ctx.RequestAborted)`, which passes it on to `WriteBodyAsync`. `JsonReply<T>` holds only the value, and a reply stays a plain value that can be built anywhere. Every reply takes the options and the others ignore them (an unused parameter on an override is normal). If a second need appears (e.g. a `FileReply` wanting a file provider), replace the parameter with a small record such as `WriteContext(JsonSerializerOptions Json, ...)`. Tests: `Reply/*/WriteBodyAsync_Tests`, `JsonReply/WriteBodyAsync_Tests.Uses_The_Options_Passed_In`.
+
+### Open questions
+
+- [ ] **Extra problem members.** Anything beyond `title`, `status`, `type`, `detail` and `instance` (e.g. a trace id)?
+- [ ] **`title` is untested.** No test checks that 404, 405 and error replies use the standard reason phrase as `title`.
+
 ## Failures and logging
 
 Expected outcomes are replies; a `Failure` means something went wrong. Every Failure is logged, and if the response hasn't started, it becomes an error reply.
 
 - **Not found / method not allowed** are produced by the router as replies (404 / 405 with `Allow`), never Failures.
-- **Default mapping:** `Reply.Error` takes the status from the failure's `FailureKind` (Wrap 2.0.0-beta.5): `Invalid` 400, `Unauthenticated` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `Unavailable` 503, `Timeout` 504, anything else 500. A 4xx problem's `detail` is the failure's message with its args filled in (binder messages are written for the client); a 5xx has no `detail`. Context and exceptions go to the log, never to the client. Apps could later override the mapping with a `Func<Failure, Reply>` on `App`.
-- **Cancellation is not an error.** A `Cancelled` failure, or any failure once `ctx.RequestAborted` is set, is not logged as an error and gets no reply.
-- **Exceptions** thrown outside `R.TryAsync` (e.g. inside a handler) are still open: see the open questions.
+- **Status from kind:** `Reply.Error` takes the status from the failure's `FailureKind`, and a 4xx problem's `detail` is the failure's message (see Replies). Context and exceptions go to the log, never to the client. Apps could later override the mapping with a `Func<Failure, Reply>` on `App`.
+- **Cancellation is not an error**, and **handlers don't throw** (see Hosting).
 - **`result is Failure f`** works: Wrap v2 hooks into C# union pattern matching through `HasValue` / `Value` / `TryGetValue`.
 
 **Logging extension.** It goes on `ILogger`, not `Failure`, so it works as a method group: `result.Audit(fFail: logger.Log)`.
@@ -232,7 +257,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
     public static ParamType Create<T>(string name, int priority) where T : IParsable<T> =>
         new(name, typeof(T), priority, (string s, out object? v) =>
         {
-            if (T.TryParse(s, CultureInfo.InvariantCulture, out var t)) { v = t; return true; }
+            if (T.TryParse(s, F.DefaultCulture, out var t)) { v = t; return true; }
             v = null; return false;
         });
 }
@@ -246,6 +271,8 @@ public sealed class ParamTypes
         ["guid"]     = ParamType.Create<Guid>("guid", 10),
         ["bool"]     = ParamType.Create<bool>("bool", 10),
         ["dateonly"] = ParamType.Create<DateOnly>("dateonly", 10),
+        ["timeonly"] = ParamType.Create<TimeOnly>("timeonly", 10),
+        ["datetime"] = /* DateTimeOffset, priority 20: no offset means UTC (AssumeUniversal) */,
         ["string"]   = ParamType.Create<string>("string", 100),   // the default for {name}
     };
 
@@ -269,39 +296,39 @@ Matching `/posts/42/comments` takes the literal `posts`, finds no literal `42` s
 internal sealed class Node
 {
     public Dictionary<string, Node> Literals { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<(string Name, ParamType Type, Node Node)> Params { get; } = [];   // sorted by Type.Priority
-    public (string Name, Handler Handler)? CatchAll { get; set; }
-    public Handler? Handler { get; set; }                                       // a route ends here
+    public List<NodeParam> Params { get; } = [];      // NodeParam(Name, Type, Order, Node), sorted by priority then Order
+    public NodeCatchAll? CatchAll { get; set; }       // NodeCatchAll(Name, Route)
+    public NodeRoute? Route { get; set; }             // NodeRoute(Source, Handler): a route ends here
 }
 ```
 
 **Router and builder**
 
 ```csharp
-public delegate Task<Result<Reply>> Handler(Req req);
-
+// a RequestHandler is a union of Handler (sync), HandlerAsync and HandlerFactory (see Dependencies)
 public sealed class Router
 {
-    private readonly Dictionary<string, Node> tries = [with(StringComparer.OrdinalIgnoreCase)];   // method -> root node
+    private readonly Dictionary<Method, Node> tries = ...;                                // method -> root node
     private readonly Dictionary<string, Template> names = [with(StringComparer.Ordinal)];
 
     public ParamTypes Types { get; } = new();
 
     public RouteBuilder Map(string source, string? name = null) { ... }   // Template.Parse(source, Types), register name
-    internal void Add(string method, Template template, Handler handler) { ... }   // called only by RouteBuilder
-    public RouteMatch Match(string method, string path) { ... }
-    internal void Lock() { ... }
+    internal void Add(Method method, Template template, RequestHandler handler) { ... }   // called only by RouteBuilder
+    public RouteMatch Match(Method method, string path) { ... }
+    internal void Lock(IServiceProvider sp, IServiceCollection services) { ... }   // resolves factories; no Map after
 }
 
 public sealed class RouteBuilder(Router router, Template template)
 {
-    public RouteBuilder Get(Handler h) => On(HttpMethods.Get, h);                         // async handler
-    public RouteBuilder Get(Func<Req, Result<Reply>> h) => Get(req => Task.FromResult(h(req)));   // sync handler
-    // Post, Put, Patch, Delete: the same pair of overloads
+    public RouteBuilder Get(Handler h) => On(Method.Get, h);             // sync handler
+    public RouteBuilder Get(HandlerAsync h) => On(Method.Get, h);        // async handler
+    public RouteBuilder Get(HandlerFactory f) => On(Method.Get, f);      // resolved once, at Lock
+    // Head, Post, Put, Patch, Delete: the same three overloads
 
     public RouteBuilder Map(string source, string? name = null) => router.Map(source, name);   // chain the next route
 
-    private RouteBuilder On(string method, Handler h) { router.Add(method, template, h); return this; }
+    private RouteBuilder On(Method method, RequestHandler h) { router.Add(method, template, h); return this; }
 }
 ```
 
@@ -319,7 +346,7 @@ app.Router
 
 **Matching**
 
-1. Split the path on `/`, dropping empty segments (so `//posts/` matches `/posts`). Don't decode: Kestrel's `Request.Path` is already decoded except `%2F`, so decoding again would decode twice, and keeping `%2F` encoded stops `..%2F..%2Fsecret` from splitting a segment or escaping a catch-all.
+1. Split the path on `/`, dropping empty segments (so `//posts/` matches `/posts`) but not trimming them (a space is part of a value). Don't decode: Kestrel's `Request.Path` is already decoded except `%2F`, so decoding again would decode twice, and keeping `%2F` encoded stops `..%2F..%2Fsecret` from splitting a segment or escaping a catch-all.
 2. In the method's trie, at each node try the literal child first, then each parameter child in priority order: a parameter child matches only if its `TryParse` succeeds, and the parsed value is what's captured. Then try the catch-all (capture the rest, at least one segment, as a string). Backtrack to the next candidate if a branch dead-ends.
 3. Path consumed at a node with a handler → `Matched(handler, values)`, with the values keyed case-insensitively.
 4. Otherwise try the same path in the other methods' tries (on the miss path only): any hit → `MethodNotAllowed(allowed)`, with `allowed` sorted; none → `NotFound`.
@@ -327,8 +354,8 @@ app.Router
 
 ```csharp
 public closed record class RouteMatch;
-public sealed record class Matched(Handler Handler, ImmutableDictionary<string, object> Values) : RouteMatch;   // typed values
-public sealed record class MethodNotAllowed(ImmutableArray<string> Allowed) : RouteMatch;
+public sealed record class Matched(HandlerAsync Handler, RouteValuesDictionary Values) : RouteMatch;   // typed values
+public sealed record class MethodNotAllowed(ImmutableArray<Method> Allowed) : RouteMatch;
 public sealed record class NotFound : RouteMatch;
 ```
 
@@ -339,26 +366,52 @@ public sealed record class NotFound : RouteMatch;
 - A value that doesn't parse means the route doesn't match: `/posts/abc` against `{id:int}` is a 404, not a 400. A path that doesn't parse isn't a resource.
 - Parameters of different types can be siblings at one node (`{id:int}` beside `{slug}`); the same type with different names at one node is a conflict.
 - Registration errors throw at startup: unbalanced braces, an unknown type, duplicate param names, a catch-all that isn't last, a duplicate method on a template, a sibling conflict, a reused route name, `Map` after `Lock`.
-- Literal matching is case-insensitive; captured values are parsed with the invariant culture.
+- Literal matching is case-insensitive; captured values are parsed with `F.DefaultCulture` (see Culture).
 - Route names are kept with their parsed `Template` for URL generation later: `router.Url("post", ("id", 42))` → `/posts/42`.
+
+### Decisions
+
+- **Trailing slashes are ignored** (2026-11-26). `/posts/` matches `/posts`, as templates already treat them as the same route. Tests: `Match_Tests.Literals.Ignores_Trailing_Slash`, `Add_Tests.Duplicates`.
+- **Empty path parts are dropped** (2026-11-26), so `//posts` matches `/posts`. Tests: `Match_Tests.Literals.Ignores_Empty_Segments`.
+- **Request paths are not trimmed** (2026-11-28). Kestrel has already decoded `%20`, so a space is part of the value: `/hello/ben%20` gives `ben `, `/files/notes%20/a.txt` keeps `notes /a.txt`, and `/posts/%20` does not match `/posts`. Templates are still trimmed. Tests: `Match_Tests.Whitespace`.
+- **`Match` does not decode** (2026-11-26). Kestrel's `Request.Path` is already decoded except `%2F` (checked against Kestrel), so `Match` matches the path as given. Decoding again would decode twice (`100%2525` would become `100%`). `%2F` stays encoded in every value, so it never splits a segment, and a catch-all can't be turned into `../../secret` by `..%2F..%2Fsecret`, which would get past Kestrel's own `..` handling. Tests: `Match_Tests.Params.Does_Not_Decode_Value`, `Encoded_Slash_Does_Not_Split_Segment`, `Catch_All.Keeps_Encoded_Slash`.
+- **Route value names are case-insensitive** (2026-11-26). The values dictionary uses `StringComparer.OrdinalIgnoreCase`; templates already reject names that differ only in case. Tests: `Match_Tests.Params.Values_Are_Found_By_Name_Ignoring_Case`.
+- **Methods are case-sensitive** (2026-11-27). RFC 9110 §9.1 says the method token is case-sensitive, so `get` is a different, unmapped method, not GET. Methods are `Merlin.Domain.Method`, compared ordinally; it isn't called `HttpMethod` because `System.Net.Http.HttpMethod` comes in with the SDK's implicit usings, which would make the name ambiguous in apps and tests. A path mapped for GET answers `get` with 405 and `Allow: GET, HEAD`. This replaces an earlier rule that methods were case-insensitive. Tests: `Match_Tests.Methods.Method_Is_Case_Sensitive`, `Add_Tests.Duplicates.Method_Is_Case_Sensitive`.
+- **Ties in param priority go to the param added first** (2026-11-26). `NodeParam` carries an `Order`, and `Router.Add` sorts by priority, then by order. This is the one case where registration order matters. Tests: `Match_Tests.Precedence.Equal_Priority_Tie_Goes_To_Param_Added_First`.
+- **HEAD** (2026-11-26). A route with GET answers HEAD automatically, by running the GET handler (the adapter then leaves out the body). An explicit HEAD mapping wins over the fallback, so a route can answer HEAD without doing the GET work (`RouteBuilder.Head`). A route without GET or HEAD gives 405 for HEAD, and an explicit HEAD alone does not make GET allowed. `Allow` lists HEAD once whenever GET or HEAD is mapped. Tests: `Match_Tests.Methods` (`Head_*`, `Explicit_Head_Beats_Get_Fallback`, `Returns_MethodNotAllowed_With_Allowed_Methods`, `Allowed_Methods_*`); `RouteBuilder/Head_Tests`.
+- **A catch-all needs at least one segment** (2026-11-26). `/files/{path:*}` does not match `/files`, and a root catch-all `/{path:*}` does not match `/`, so a site that wants both maps `/` itself. Tests: `Match_Tests.Catch_All` (`Requires_At_Least_One_Segment`, `Root_Catch_All_Does_Not_Match_Root`, `Root_Catch_All_Matches_Any_Other_Path`, `Root_Route_Can_Sit_Beside_Root_Catch_All`).
+
+### Open questions
+
+- [ ] **Overlapping param types.** `42` parses as `int`, `long` and `string`. Reject overlapping numeric types at one node (suggested), or allow them with priority winning? Anything alongside `string` is allowed, as the deliberate fallback.
+- [ ] **Default param types.** Is `int`, `long`, `guid`, `bool`, `dateonly`, `timeonly`, `datetime`, `string` the right built-in set? Add `decimal`, `double`?
+- [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
+- [ ] **Route name scope.** Names unique per router, or per template plus method?
+- [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
+- [ ] **Compile-time typed handlers.** Handler and template agree only at runtime. A typed `Map`, e.g. `.Get<int>((req, id) => …)`, would let the compiler check it, at the cost of more API. Stage 2 of handler dependencies (attribute routes) would also answer this.
+- [ ] **Lower-case methods through Kestrel.** Not yet checked: whether Kestrel passes a lower-case method (`get`) through unchanged.
+- [ ] **Worst-case backtracking.** Not checked in the audit: how slow `Walk` gets with many sibling param types (no realistic slow route set was found).
 
 ## Req and binders
 
 `Req` is plain immutable data: what a handler is allowed to see. Binders are extension methods that each return a `Result` (or a `Maybe` when absence is normal), so they compose with Wrap's async LINQ.
 
 ```csharp
-public sealed record class Req(
-    HttpContext Http,                                  // escape hatch
-    ImmutableDictionary<string, object> RouteValues,   // already parsed and typed by the router
-    JsonSerializerOptions JsonOptions                  // App.Json
-)
+public sealed record class Req
 {
-    public string Method => Http.Request.Method;
+    internal HttpContext Http { get; }                  // not visible to apps
+    public ILogger Logger { get; }
+    public RouteValuesDictionary RouteValues { get; }   // already parsed and typed by the router
+    public JsonSerializerOptions JsonOptions { get; }   // App.Json
+
+    public Method Method => Method.Wrap(Http.Request.Method);
     public string Path => Http.Request.Path.Value ?? "/";
     public IQueryCollection Query => Http.Request.Query;
     public CancellationToken Cancellation => Http.RequestAborted;
 }
 ```
+
+`Http` is internal, so handlers only see `HttpContext` through binders and the members above (tests reach it through `InternalsVisibleTo`).
 
 **Route values** are already typed, so the binder only checks the type. A failure here means the handler and its template disagree (asking for `long` when the template says `int`): a programming error, not bad input. **Query values** are still strings, so they parse through `IParsable<T>` (static abstract, no reflection) and bad input is a client error.
 
@@ -366,61 +419,29 @@ public sealed record class Req(
 public static Result<T> Route<T>(this Req req, string name) =>
     req.RouteValues.TryGetValue(name, out var v) && v is T value
         ? value
-        : R.Fail("Route value {Name} is not a {Type}.", name, typeof(T).Name).Knd(FailureKind.Unexpected);
+        : RouteValueIsIncorrectType(name, typeof(T));       // "Route value {Name} is not a {Type}.", Unexpected
 
-// a repeated key uses the first value (v.ToString() would join them with commas)
-public static Result<T> Query<T>(this Req req, string name) where T : IParsable<T> =>
-    req.Query.TryGetValue(name, out var v) && T.TryParse(v[0], CultureInfo.InvariantCulture, out var x)
-        ? x : R.Fail("Query value {Name} is missing or invalid.", name).Knd(FailureKind.Invalid);
-
+// a repeated key uses the first value; parsed with F.DefaultCulture
 public static Maybe<T> QueryOrNone<T>(this Req req, string name) where T : IParsable<T> => ...;
+
+public static Result<T> Query<T>(this Req req, string name) where T : IParsable<T> =>
+    req.QueryOrNone<T>(name).Match(
+        fNone: () => QueryValueMissingOrInvalidType(name, typeof(T)),   // "Query value {Name} is missing or not a valid {Type}.", Invalid
+        fSome: R.Wrap
+    );
 ```
 
-**JSON bodies** have one path: the type is looked up in `req.JsonOptions` (`App.Json`), so `req.Json<T>()`, `req.Form<T>()` and `Reply.Json(value)` all read and write a type the same way. There is no `JsonTypeInfo<T>` overload: an `info` taken straight from an app context carries that context's plain defaults, not `App.Json`'s. Looking a type up is AOT-safe because it only searches registered resolvers; a missing registration surfaces as an `Unexpected` Failure (a logged 500) at runtime. Bad input is `Invalid` (400). `R.TryAsync` rather than catching `JsonException` alone means a cancelled read becomes a `Cancelled` Failure.
+**JSON bodies** have one path: the type is looked up in `req.JsonOptions` (`App.Json`) with `TryGetTypeInfo<T>`, so `req.Json<T>()`, `req.Form<T>()` and `Reply.Json(value)` all read and write a type the same way. There is no public `JsonTypeInfo<T>` overload: an `info` taken straight from an app context carries that context's plain defaults, not `App.Json`'s. Looking a type up is AOT-safe because it only searches registered resolvers; a missing registration is an `Unexpected` Failure (a logged 500) at runtime. Bad input is `Invalid` (400).
 
-```csharp
-public static Task<Result<T>> Json<T>(this Req req)
-{
-    if (!req.Http.Request.HasJsonContentType()) return R.Fail("Request body is not JSON.").Knd(FailureKind.Invalid);
-    // info = (JsonTypeInfo<T>)req.JsonOptions.GetTypeInfo(typeof(T)); NotSupportedException ->
-    //     "Type {Type} is not registered for JSON." (Unexpected)
-    // deserialise with info inside R.TryAsync:
-    //     null (empty body or `null`) -> "Request body is empty." (Invalid)
-    //     JsonException -> "Request body is not valid JSON at {Path}." (Invalid)
-}
-```
+- The binder peeks the body pipe to tell an empty body from a full one, so a chunked request (no `Content-Length`) works, then deserialises from the same pipe.
+- An empty body or a body of `null` is "Request body is empty."; a `JsonException` is "Request body is not valid JSON at {Path}.".
+- Any other exception goes to Wrap's default exception handler, so a cancelled read becomes a `Cancelled` Failure.
 
-**Forms** are mapped onto JSON, shaped by the type's own metadata (`info.Properties`, with `info` from `req.JsonOptions`), then deserialised with the same `JsonTypeInfo<T>`. Naming policy, `[JsonPropertyName]`, init-only properties and constructors all behave as for JSON, and a field that is left out keeps the property's default.
+**Forms** are turned into a `JsonObject` shaped by the type's own metadata (`info.Properties`, with `info` from `req.JsonOptions`), then deserialised with the same `JsonTypeInfo<T>`. Naming policy, `[JsonPropertyName]`, init-only properties and constructors all behave as for JSON, and a field that is left out keeps the property's default. Dotted names (`address.street`) build nested objects. See `ReqExtensions.Form.cs`; a source-generated alternative is in "Form binding with a source generator" below.
 
-```csharp
-public static async Task<Result<T>> Form<T>(this Req req)
-{
-    if (!req.Http.Request.HasFormContentType) return R.Fail("Request body is not a form.").Knd(FailureKind.Invalid);
-    var info = /* looked up in req.JsonOptions, as for JSON */;
-    var form = await req.Http.Request.ReadFormAsync(req.Cancellation);
-
-    var buffer = new ArrayBufferWriter<byte>();
-    using (var w = new Utf8JsonWriter(buffer))
-    {
-        w.WriteStartObject();
-        foreach (var p in info.Properties)
-        {
-            if (form.TryGetValue(p.Name, out var values))
-            {
-                w.WritePropertyName(p.Name);
-                WriteValue(w, info.Options, p.PropertyType, values);
-            }
-        }
-        w.WriteEndObject();
-    }
-    // deserialise buffer.WrittenSpan with info; JsonException -> "Form field {Name} is not valid." (Invalid),
-    // with the name from the JSON path ($.views -> views)
-}
-
-// bool, ignoring case: "on"/"true"/"1" -> true, "off"/"false"/"0" -> false, anything else Invalid (checkbox);
-// Enumerable kind -> array of strings; anything else -> a JSON string (numbers read via AllowReadingFromString).
-// Never WriteRawValue user input.
-```
+- A bool (checkbox) is `true` for `on`/`true`/`1` and `false` for `off`/`false`/`0`, ignoring case. Anything else is left as a string, so deserialising fails and names the field.
+- A collection becomes an array of strings (one per repeated key); anything else is a JSON string, so numbers are read through `AllowReadingFromString` and a value can never add JSON of its own.
+- A `JsonException`'s path names the failed field: `$.address.geo.lat` gives "Form field address.geo.lat is not valid." (`Invalid`).
 
 **A handler, end to end**
 
@@ -434,6 +455,29 @@ static Task<Result<Reply>> UpdatePost(Req req) =>
 ```
 
 Later binders follow the same pattern: `req.Header<T>`, `req.Cookie`, `req.Claim(...)`.
+
+### Decisions: JSON options (2026-11-26)
+
+Checked on 2026-11-26: when a source-generated context is used as the resolver for other options (as `App.Json` does), those options apply and the context's own `[JsonSourceGenerationOptions]` are ignored. A camelCase, ignore-nulls context wrote `{"firstName":"Ben"}` through its own type info, but `{"FirstName":"Ben","Age":null}` through App-style options. So two routes to the same type could read and write it differently.
+
+- **`App.Json` holds the only options.** camelCase names, case-insensitive reads and numbers read from strings (the same as `JsonSerializerDefaults.Web`). Nulls are written; add `DefaultIgnoreCondition = WhenWritingNull` to leave them out. App contexts and `MerlinJson` only list types, with no `[JsonSourceGenerationOptions]`. Tests: `App/Json_Tests.Options`.
+- **One path: all JSON goes through `App.Json`.** Type information is registered once, at startup, by the contexts passed to `new App(args, AppJson.Default)`. Binders and replies look types up there instead of taking a `JsonTypeInfo<T>`. An unregistered type can only be found when the body is read or written (handlers are plain functions, so Merlin can't know their types at startup): "Type {Type} is not registered for JSON." (`Unexpected`). The `info` overloads are private (2026-11-28). Tests: `Json_Tests` and `Form_Tests` use a real `App.Json` (`Helpers.AppJson`); `Json_Tests.Options`, `Json_Tests.Failures.Unregistered_Type_Is_Unexpected`.
+
+### Decisions: binders (2026-11-26, unless dated)
+
+- **Binder failures have a `FailureKind`.** Bad client input is `Invalid` (400): a query value that is missing or doesn't parse, the wrong content type, an empty body, invalid JSON, or a form field that can't be converted. `Invalid` is used for the wrong content type too, rather than 415, because Wrap has no kind for it and custom kinds map to 500. A `Route<T>` failure means the handler and its template disagree, which is a programming error, so it is `Unexpected` (500; set in code 2026-11-28); so is an unregistered type. Tests: `Route_Tests`, `Query_Tests`, `Json_Tests`, `Form_Tests` (`*_Has_Kind_*`).
+- **Failure messages.** Route: "Route value {Name} is not a {Type}.". Query: "Query value {Name} is missing or not a valid {Type}.". JSON: "Request body is not JSON.", "Request body is empty." (also for a body of `null`, and for an empty body with no `Content-Length`), "Request body is not valid JSON at {Path}." and "Type {Type} is not registered for JSON.". Form: "Request body is not a form." and "Form field {Name} is not valid.", where the name comes from the JSON path (`$.views` gives `views`). Tests: `Route_Tests`, `Query_Tests`, `Json_Tests`, `Form_Tests`.
+- **A repeated query key uses the first value**, as ASP.NET's own binding does: `?page=1&page=2` gives 1, and `?tag=a&tag=b` gives `"a"` for `Query<string>`. A `QueryAll<T>` returning every value can come later. Tests: `Query_Tests.Valid.Repeated_Key_Uses_First_Value`, `QueryOrNone_Tests.Repeated_Key_Uses_First_Value`.
+- **A form field that is left out keeps the property's default**, as in JSON: `null` for an array unless the type sets one (e.g. `= []`), `false` for a checkbox. Tests: `Form_Tests.Arrays.Absent_Is_Default`, `Checkboxes.Absent_Is_False`.
+- **Checkboxes:** `on`, `true` and `1` are true; `off`, `false` and `0` are false; case is ignored. Anything else is an `Invalid` failure rather than false. Tests: `Form_Tests.Checkboxes`.
+- **Numbers in forms come from `App.Json`**, which reads numbers from strings (part of the one-path decision). Tests: `Form_Tests.Numbers`.
+- **Form field names follow `App.Json`**, so they ignore case (`Title=x` binds `title`). Tests: `Form_Tests.Strings.Ignores_Field_Name_Case`, `Uses_JsonPropertyName`.
+- **Dotted form names bind nested objects** (2026-11-28). `address.street` and `address.geo.lat` bind onto nested objects at any depth, each part matched like a top-level name (JSON name, case ignored when `App.Json` ignores it). Repeated keys still give simple arrays, also when nested (`address.lines=a&address.lines=b`). A nested object with no fields stays at its default (`null`). Unknown nested fields and dots on a plain field (`name.first`) are ignored, like unknown fields. A failure names the full dotted field (`address.geo.lat`), and a plain value for an object field (`address=x`) is an `Invalid` field. Lists of objects (`items[0].name`) are not supported yet. Tests: `Form_Tests.Nested`.
+- **Cancellation while reading a body becomes a `Cancelled` Failure**, so the adapter's cancellation rule applies (no error log, no reply). Tests: `Json_Tests.Failures.Cancelled_Read_Has_Kind_Cancelled`, `Form_Tests.Content_Types.Cancelled_Read_Has_Kind_Cancelled`.
+
+## Culture
+
+**All parsing and formatting uses Wrap's `F.DefaultCulture`** (settled 2026-11-28): en-GB unless an app changes it, never `CultureInfo.InvariantCulture` or the server's current culture. This covers route param types (including `datetime`), query values, and the args filled into a 4xx `detail`. Tests: `Reply/Error_Tests.Body.Client_Error_Detail_Formats_Args_With_Default_Culture`, `Router/Match_Tests.Types.DateOnly.Uses_Default_Culture`, `ParamType/Create_Tests.TryParse_Uses_Default_Culture`, `ReqExtensions/Query_Tests.Valid.Uses_Default_Culture`. Each sets the current culture to en-US (via `TestCulture.SetCurrent`) and uses a value only en-GB can read, such as `25/11/2026`, or `25-11-2026` in a route segment.
 
 ## Handler dependencies (decided: stage 1; stage 2 later)
 
@@ -536,6 +580,17 @@ app.Router
 
 `RouteBuilder` takes a `Handler` (sync), a `HandlerAsync` or a `HandlerFactory`, and stores the `RequestHandler` union in the trie. `Router.Lock(app.Services)` runs after `Builder.Build()` and before Kestrel starts. It calls each factory once, wraps sync handlers, and leaves only `HandlerAsync`s to match. A missing service fails `StartAsync`, not the first request. Factories can only resolve singletons: `Lock` gives them a provider that throws for a scoped or transient registration, so the mistake fails `StartAsync`. Per-request things such as a DB connection are injected as a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`) and opened inside the handler.
 
+### Decisions (2026-11-28, unless dated)
+
+- **Handlers take one argument, `Req`** (2026-11-26). The separate `CancellationToken` parameter was dropped: cancellation is `req.Cancellation`.
+- **Three handler shapes, one union.** `Handler` is sync (`Req` → `Result<Reply>`), `HandlerAsync` is async (→ `Task<Result<Reply>>`) and `HandlerFactory` takes an `IServiceProvider` and returns a `HandlerAsync`. `RequestHandler` is a union of the three. Each `RouteBuilder` method has one public overload per shape, because lambdas and method groups don't convert to a union (checked on 2026-11-28). With the three overloads, every lambda shape picks the right one: `req => Reply.Text(…)` is `Handler`, `async req => …` is `HandlerAsync`, and `sp => req => …` is `HandlerFactory`. `Router.Add` takes the union. Tests: `RouteBuilder/*_Tests` (`Adds_Factory_For_*`, `Factory_Overload_Returns_Same_Builder`, `Does_Not_Call_Factory`, `Lambda_Taking_Provider_Is_Added_As_Factory`).
+- **Factories are stored in the nodes and resolved at `Lock`.** Duplicate, conflict and catch-all errors still throw at `Map` time. `App.StartAsync` calls `Builder.Build()`, then `Router.Lock(app.Services, Builder.Services)`, then `Run`. `Lock` calls each factory once and wraps each sync `Handler` in a completed task, so `Matched.Handler` is always a `HandlerAsync`; an async handler is returned unchanged. `Match` only sees resolved handlers, so `Match_Tests` lock first. Tests: `Router/Lock_Tests.Factories`, `Lock_Tests.Resolved`, `App/StartAsync_Tests.Dependencies.Factory_Runs_Once_Across_Requests`.
+- **Async factories only.** No sync factory overloads for now.
+- **A factory that throws makes `Lock`, and so `StartAsync`, throw an `InvalidOperationException`** naming the method and template, with the original exception as `InnerException`. Tests: `Lock_Tests.Errors.Factory_Throwing_*`, `Catch_All_Factory_Throwing_Names_Route`, `StartAsync_Tests.Dependencies.Missing_Service_Fails_StartAsync`.
+- **Locking twice throws** and does not call the factories again. Tests: `Lock_Tests.Errors.Locking_Twice_*`.
+- **`App` turns on `ValidateScopes` and `ValidateOnBuild`** (`Builder.Host.UseDefaultServiceProvider`). A registration with a missing dependency fails `StartAsync`. Tests: `StartAsync_Tests.Dependencies.Scoped_Service_From_Factory_Fails_StartAsync`, `Registration_With_Missing_Dependency_Fails_StartAsync`.
+- **Handler factories can only resolve singletons.** `Lock` passes factories a `SingletonProvider` instead of the root provider (one for all tries). A type whose last registration in `Builder.Services` is scoped or transient throws, so `StartAsync` fails with the route named and the inner message naming the type and lifetime. This catches transients too, which would otherwise resolve once and live for good, and registrations made by library `AddX()` methods. Types with no registration of their own (open generics such as `ILogger<T>`, `IEnumerable<T>`) are passed to the root provider unchecked; keyed services are not supported. Asking for `IServiceProvider` returns the `SingletonProvider` itself, not the root provider, so the check can't be got around. `Builder` stays public, there is no singleton-only `App.Register`, and per-request things are injected as a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`). Tests: `Lock_Tests.Singletons` (including `Provider_Resolves_Itself_Not_Root_Provider`, `Transient_Through_Resolved_Provider_Throws`), `Lock_Tests.Factories.Factory_Resolves_Services_From_Given_Provider`, `StartAsync_Tests.Dependencies` (`Transient_Service_From_Factory_Fails_StartAsync`, `Singleton_Registered_By_Extension_Method_Reaches_Factory`).
+
 ## Static files and later work
 
 Static files come from Kestrel's middleware or from Caddy, not from Merlin. A hand-written file server has to get path traversal, MIME types, `ETag` / `304`, `Range` / `206` and `HEAD` right, and none of that is the learning goal.
@@ -551,6 +606,73 @@ Static files come from Kestrel's middleware or from Caddy, not from Merlin. A ha
 - `FileReply` and `RedirectReply`.
 - Middleware or hooks around handlers (auth, timing); the old `Lifecycle` stubs are deleted until this is designed.
 - `Wrap.Extensions.Logging` as its own package.
+- Form binding with a source generator (see below).
+
+## Form binding with a source generator (under consideration)
+
+`req.Form<T>()` works today by turning the form into a `JsonObject` and deserialising it (see "Req and binders"). It's correct and fast enough, but the mapping is runtime metadata walking that is hard to read or step through. A source generator could emit plain, typed mapping code for each form type instead.
+
+**Why, and why not speed.** Timed on a 13-field form with two levels of nesting (Release, `Stopwatch`, 200,000 runs; 2026-11-28), per request including ASP.NET's own `ReadFormAsync`:
+
+| | Mapping only | With `ReadFormAsync` |
+| --- | --- | --- |
+| `ReadFormAsync` alone | – | 4.0 µs |
+| `JsonObject` (current) | 11.2 µs | 10.3 µs |
+| `Utf8JsonWriter` | 5.7 µs | 9.4 µs |
+| Hand-written (stands in for generated code) | 0.5 µs | 4.0 µs |
+
+The current binder costs about 6 µs per form post over the minimum: about 0.6% of a core at 1,000 posts a second. So speed is not the reason. The reasons are readable, debuggable mapping and compile-time errors for types that can't be bound. (Both JSON versions also search the form's keys once per property, which grows with properties × fields; a dictionary of keys would fix that if a form ever got large.)
+
+### What the generator can see
+
+- **Yes:** every `JsonSerializerContext` in the app and its `[JsonSerializable(typeof(T))]` attributes; each type's properties, constructors and attributes such as `[JsonPropertyName]`; calls to `req.Form<T>()`.
+- **No:** the output of the `System.Text.Json` generator (generators all run on the same source and can't see each other's output), and `App.Json`'s options, which only exist at runtime (contexts list types only, with no `[JsonSourceGenerationOptions]`; see "Decisions: JSON options" in Req and binders).
+
+So names are worked out at runtime from the request's options, and the generated code needs no options of its own:
+
+```csharp
+// generated for OrderDto (sketch)
+internal static Result<OrderDto> FromForm(IFormCollection form, string prefix, JsonSerializerOptions options) =>
+    from name in FormField.Value<string>(form, prefix + FormField.Name(options, "Name"), options)
+    from address in FormField.Object(form, prefix + FormField.Name(options, "Address") + ".", options, AddressDtoForm.FromForm)
+    select new OrderDto(name, address);
+
+// AddressDto.Postcode has [JsonPropertyName("post_code")], known at compile time:
+//     from postcode in FormField.Value<string>(form, prefix + "post_code", options)
+
+// runtime helpers in Merlin
+// Name: options.PropertyNamingPolicy?.ConvertName(clrName) ?? clrName
+// matching ignores case when options.PropertyNameCaseInsensitive is set
+```
+
+### Its own rules, not a copy of System.Text.Json
+
+The generator would not try to bind exactly as `System.Text.Json` does; that is what would make it costly to keep up to date. It has a small, fixed set of rules, and anything outside them is a compile error, never a quiet difference at runtime:
+
+- **Names:** as JSON. `[JsonPropertyName]` if set, otherwise the app's naming policy at runtime.
+- **Values:** as the query string. `IParsable<T>` with `F.DefaultCulture` (form values are strings, like query values); `string` as it is; checkboxes and repeated keys as decided for the current binder.
+- **Shapes:** a primary or single public constructor, or settable and init-only properties; nested types that are bindable themselves (dotted names); arrays of values.
+- **Not supported (compile error):** custom `JsonConverter`s, polymorphism, extension data, lists of objects (`items[0].name`).
+
+This changes the "one path" decision for forms: names would still match JSON, but values would parse like the query string rather than through JSON. That should be recorded under "Decisions: JSON options" if the generator goes ahead.
+
+### Which types get binders
+
+No new attribute is needed in either option.
+
+1. **Every type registered in a JSON context.** Simplest to build. It also makes binders for types only ever used as replies; unused ones are trimmed. A registered type with an unsupported shape can't be a compile error (it may never be a form), so it just gets no binder and `req.Form<T>()` fails at runtime.
+2. **Every `T` in a `req.Form<T>()` call (leaning).** The generator finds the calls and emits binders for exactly those types, so an unsupported shape is a compile error at the call. Microsoft's configuration binding generator works the same way with `Bind`/`Get<T>`. The generic `Form<T>()` has to reach the generated code, either through C# interceptors (as the configuration binder does; check their status in .NET 11 first) or through a generated table that `Form<T>()` looks up.
+
+### Cost
+
+Mostly once: a `netstandard2.0` incremental generator project packaged inside Merlin's NuGet package, snapshot tests of the generated code, and the `Form_Tests` (32 tests, 48 cases) run against generated binders as its specification. Upkeep is similar to Wrap's `[Failure]` generator: changes when a supported shape is added. Stage 2 of handler dependencies (attribute routes) would need a generator project too, so the two could share one.
+
+### Open questions
+
+- [ ] Option 1 or option 2 for choosing types? If option 2, interceptors or a generated table?
+- [ ] Keep the `JsonObject` binder as a fallback for types without a generated binder, or replace it?
+- [ ] Values parsed like the query string (`IParsable<T>`) rather than JSON: accept the change to the one-path decision?
+- [ ] One generator project for forms and attribute routes (stage 2), or one each?
 
 ## HTML rendering (under consideration)
 
@@ -625,24 +747,12 @@ Notes:
 - [ ] Render to a string, or stream to the response (e.g. via `IBufferWriter<byte>`) for large pages?
 - [ ] Where do `Html`, `HtmlHandler` and `H` live: in Merlin, or in a separate package?
 
-## Open questions and decisions
+## Other open questions
 
-Questions that came up while writing the tests, and the decisions settled then, are in `decisions.md`.
+Questions about one topic are listed in that topic's section (Replies, Routing, Handler dependencies, the form binding generator, HTML rendering). These are the rest.
 
-- [x] **Failure kinds.** Wrap 2.0.0-beta.5's `Failure` has a `FailureKind`, and `Reply.Error` maps it to a status (see Failures and logging).
-- [x] **Error body format.** RFC 9457 problem details (`application/problem+json`). A 4xx includes the failure's message as `detail`; a 5xx doesn't.
-- [ ] **Overlapping param types.** `42` parses as `int`, `long` and `string`. Reject overlapping numeric types at one node (suggested), or allow them with priority winning? Anything alongside `string` is allowed, as the deliberate fallback.
-- [ ] **Default param types.** Is `int`, `long`, `guid`, `bool`, `dateonly`, `string` the right built-in set? Add `decimal`, `double`, `datetime`?
-- [ ] **Compile-time typed handlers.** Handler and template agree only at runtime. A typed `Map`, e.g. `.Get<int>((req, id, ct) => …)`, would let the compiler check it, at the cost of more API. Revisit once the basics work.
-- [x] **Handler signature.** The separate `CancellationToken` parameter is dropped: handlers take only `Req`, and use `req.Cancellation`.
-- [ ] **`Req.Http` visibility.** Public escape hatch for now; make it internal once header, cookie and claim binders exist?
-- [x] **Trailing slashes.** `/posts/` is the same as `/posts` (settled 2026-11-26).
-- [x] **Catch-all with zero segments.** Does `/files/{path:*}` match `/files`, with `path` empty? No: a catch-all needs at least one segment, and `/{path:*}` does not match `/` (settled 2026-11-26, see `decisions.md`).
-- [ ] **Route name scope.** Names unique per router, or per template plus method?
-- [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
-- [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
-- [x] **Form nesting.** Dotted names (`address.street`) bind nested objects; lists of objects (`items[0].name`) not yet (settled 2026-11-28, see `decisions.md`).
-- [x] **Unhandled exceptions.** Not caught: a handler returns `Result<Reply>`, so under Wrap's contract it has already turned its exceptions into Failures (settled 2026-11-28, see `decisions.md`).
+- [ ] **Kestrel's `Server` header.** Not checked in the audit: whether Kestrel's own `Server: Kestrel` is sent beside Merlin's `Server: Merlin`, or replaced by it (`WriteAsync_Tests.Headers.Replaces_Existing_Header_Value` covers a header already on the response, not one Kestrel adds later).
+- [ ] **A real AOT-published run.** Only the publish warnings have been checked; AppBasic has not been run as a native AOT binary.
 
 ## Build order and test plan
 
@@ -653,7 +763,7 @@ Build from the inside out: pure pieces first, so each can be tested without a se
 | 1 | Tidy-up: delete `HttpServer.cs` and the `Lifecycle` stubs; `App` builds and runs | Smoke test: app starts, responds |
 | 2 | `Reply`, `TextReply`, `JsonReply<T>`, static helpers | Status, headers set once, body bytes, JSON shape, `with` doesn't share headers |
 | 3 | `LoggerExtensions` + level mapping | Every Wrap level maps correctly; exception and args passed; disabled levels skipped |
-| 4 | `ParamType` + `ParamTypes` | Each built-in type parses valid and rejects invalid input; invariant culture; custom `Add<T>`; duplicate names throw; unknown type throws |
+| 4 | `ParamType` + `ParamTypes` | Each built-in type parses valid and rejects invalid input; default culture; custom `Add<T>`; duplicate names throw; unknown type throws |
 | 5 | `Template.Parse` | Literals, typed and untyped params, catch-all; every invalid template throws |
 | 6 | `Node` + `Router.Add` | Tries built per method; params sorted by priority; each duplicate/conflict case throws; `Lock` blocks `Map` |
 | 7 | `Router.Match` | Literal beats param; typed beats `string`; failed parse falls through or 404s; backtracking; typed captures; no second decoding; empty and trailing segments; 404 vs 405 + `Allow`; `HEAD` falls back to `GET` |
@@ -667,5 +777,36 @@ Build from the inside out: pure pieces first, so each can be tested without a se
 
 - Steps 2 to 9 need no server: replies write to a `DefaultHttpContext` with a `MemoryStream` body; `Req` is built from a `DefaultHttpContext` too.
 - Router tests are table-driven (`[Theory]` with `[InlineData]` rows of method, path, expected match), so new edge cases are one line each.
-- Failures are checked with Wrap's `Result.Testing` helpers (`AssertMessage` and friends).
+- Results are checked with Wrap.Testing (`AssertOk`, `AssertFailure` and friends; see "Decisions: testing").
 - After each step, run `dotnet publish` on AppBasic so AOT warnings surface while the change is small.
+
+### Decisions: testing
+
+- **Wrap.Testing is used for assertions.** It is in `Directory.Packages.props` and `tests/Directory.Build.props`. Tests use `AssertOk`, `AssertTrue`, `AssertFailure`, `AssertSome` and `AssertNone`.
+- **Logging tests use a fake `ILogger`, not NSubstitute.** `ILogger.Log<TState>` is called with an internal state type that is awkward to match with NSubstitute. The fake (`Log_Tests.TestLogger`) records each entry's level, exception, message, structured values and open scopes.
+- **Tests use the real `App.Json`.** Reply tests (`Replies/Helpers.Json`) and binder tests (`ReqExtensions/Helpers.AppJson`) take the options from `new App([], …).Json`, so a change to `App.Json` is seen everywhere.
+- **Culture tests set the current culture** with `TestCulture.SetCurrent(...)` and use values only `F.DefaultCulture` can read, so they fail if the code uses the invariant or current culture.
+- **Adapter tests run a real app** on Kestrel (`App_Tests.TestHost`; see Hosting).
+
+## Audit (2026-11-28)
+
+A whole-repo audit of `src/Merlin` and `apps/AppBasic`, assuming a web server's load: many requests at once, against routes set up at startup that never change. All nine findings are closed; each outcome is recorded in its topic above.
+
+| # | Finding | Outcome |
+| --- | --- | --- |
+| 1 | Every request got an empty 200: the adapter dropped the reply | Fixed: the adapter writes the reply, error replies and HEAD (Hosting) |
+| 2 | Request paths were trimmed, which could change a value | Fixed: request paths are not trimmed (Routing) |
+| 3 | The sample's POST route used an anonymous type, which a source-generated context can't hold | Fixed in AppBasic: a `Greeting` record in `AppJson` |
+| 4 | A handler that throws skipped Merlin's error handling | Not a bug: handlers don't throw (Hosting) |
+| 5 | The `JsonTypeInfo` overloads went against the one-path decision | Fixed: the overloads are private (Req and binders) |
+| 6 | `HtmlReply` wasn't used anywhere | Fixed: `Reply.Html(string)` added, with tests (Replies) |
+| 7 | `Query` and `QueryOrNone` repeated the same parsing | Fixed: `Query` is written from `QueryOrNone` |
+| 8 | An empty chunked body got the wrong message | Fixed: the JSON binder peeks the body pipe (Req and binders) |
+| 9 | Handler factories could get around the singleton check | Fixed: `IServiceProvider` resolves to the `SingletonProvider` (Dependencies) |
+
+**Not checked in the audit, and what happened since:**
+
+- Whether the tests assert what their names say: checked on 2026-11-28. Five tests were tightened (culture, catch-all precedence, `App.Json` options) and a route failure kind was corrected (`Unexpected`).
+- `docs/`: merged into this file on 2026-11-28.
+- Kestrel's own `Server` header, a real AOT-published run, and worst-case backtracking in `Walk`: still open (see the open questions).
+
