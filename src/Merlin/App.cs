@@ -11,6 +11,7 @@ using Merlin.Extensions;
 using Merlin.Replies;
 using Merlin.Routing;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -50,6 +51,8 @@ public sealed class App
 	public App(string[] args, params IJsonTypeInfoResolver[] json)
 	{
 		Builder = WebApplication.CreateSlimBuilder(args);
+		// replies set Server: Merlin; this stops Kestrel's own rejections (e.g. 400 with no Host) sending Server: Kestrel
+		_ = Builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 		Json = new()
 		{
 			NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,

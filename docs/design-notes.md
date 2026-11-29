@@ -751,7 +751,7 @@ Notes:
 
 Questions about one topic are listed in that topic's section (Replies, Routing, Handler dependencies, the form binding generator, HTML rendering). These are the rest.
 
-- [ ] **Kestrel's `Server` header.** Not checked in the audit: whether Kestrel's own `Server: Kestrel` is sent beside Merlin's `Server: Merlin`, or replaced by it (`WriteAsync_Tests.Headers.Replaces_Existing_Header_Value` covers a header already on the response, not one Kestrel adds later).
+- [x] **Kestrel's `Server` header.** Settled 2026-11-29: `App` sets `KestrelServerOptions.AddServerHeader = false`. Every reply Merlin writes (matched, 404, 405, Failure) carries only `Server: Merlin`. Kestrel's own rejections never reach Merlin (for example a 400 for a request with no `Host`, or a 405 with `Allow: CONNECT` for a bad request target), and they now send no `Server` header at all. Before the change they sent `Server: Kestrel`. Tests: `StartAsync_Tests.Headers` (`Kestrel_Rejection_Has_No_Server_Header` fails without the change).
 - [ ] **A real AOT-published run.** Only the publish warnings have been checked; AppBasic has not been run as a native AOT binary.
 
 ## Build order and test plan
