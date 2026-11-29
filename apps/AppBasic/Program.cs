@@ -58,4 +58,4 @@ internal sealed class Speak : ISpeak
 internal readonly record struct Greeting(string Hello);
 
 [JsonSerializable(typeof(Greeting))]
-internal partial class AppJson : JsonSerializerContext;
+internal sealed partial class AppJson : JsonSerializerContext;

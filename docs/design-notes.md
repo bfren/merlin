@@ -752,7 +752,7 @@ Notes:
 Questions about one topic are listed in that topic's section (Replies, Routing, Handler dependencies, the form binding generator, HTML rendering). These are the rest.
 
 - [x] **Kestrel's `Server` header.** Settled 2026-11-29: `App` sets `KestrelServerOptions.AddServerHeader = false`. Every reply Merlin writes (matched, 404, 405, Failure) carries only `Server: Merlin`. Kestrel's own rejections never reach Merlin (for example a 400 for a request with no `Host`, or a 405 with `Allow: CONNECT` for a bad request target), and they now send no `Server` header at all. Before the change they sent `Server: Kestrel`. Tests: `StartAsync_Tests.Headers` (`Kestrel_Rejection_Has_No_Server_Header` fails without the change).
-- [ ] **A real AOT-published run.** Only the publish warnings have been checked; AppBasic has not been run as a native AOT binary.
+- [x] **A real AOT-published run.** Checked 2026-11-29: AppBasic published for `osx-arm64` as a native binary (Mach-O, 8.1 MB, no managed DLLs). `/`, `/hello/Ben`, `/age/25-11-2026`, a 404 and a POST all answer correctly. Publish warnings: `IL2104` from Wrap.Common. A `CA1852` on the sample's `AppJson` was fixed by sealing it. With `TrimmerSingleWarn=false`, the IL2104 is a single `IL2090` in Wrap's `F.Format` (`PropertyCache<T>` calls `Type.GetProperty` without trimming annotations). Merlin never calls `F.Format` (it fills 4xx details with its own `Fill`), so this is a Wrap issue, not a Merlin one.
 
 ## Build order and test plan
 
