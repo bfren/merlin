@@ -36,7 +36,7 @@ public sealed partial class RouteBuilder(Router router, Template template)
 	/// Start mapping another route template, so routes can be chained.
 	/// </summary>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
-	/// <param name="name">[Optional] Unique route name, for generating URLs.</param>
+	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder for the new route template.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
 	public RouteBuilder Map(string source, Maybe<string> name = default) =>

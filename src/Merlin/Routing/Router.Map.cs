@@ -13,7 +13,7 @@ public sealed partial class Router
 	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
 	/// </summary>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
-	/// <param name="name">Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
+	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
 	public RouteBuilder Map(string source, Maybe<string> name = default)
