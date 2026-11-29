@@ -13,25 +13,25 @@ public sealed partial class Router
 	/// </summary>
 	/// <param name="method">HTTP method of the trie, for error messages.</param>
 	/// <param name="node">Node to start from.</param>
-	/// <param name="sp">Singleton-only service provider, passed to handler factories.</param>
+	/// <param name="container">Singleton-only services, passed to handler factories.</param>
 	/// <exception cref="InvalidOperationException">A handler factory failed.</exception>
-	private static void Resolve(Method method, Node node, SingletonProvider sp)
+	private static void Resolve(Method method, Node node, Container container)
 	{
-		node.Route = node.Route?.Resolve(method, sp);
+		node.Route = node.Route?.Resolve(method, container);
 
 		if (node.CatchAll is NodeCatchAll c)
 		{
-			node.CatchAll = c with { Route = c.Route.Resolve(method, sp) };
+			node.CatchAll = c with { Route = c.Route.Resolve(method, container) };
 		}
 
 		foreach (var child in node.Literals.Values)
 		{
-			Resolve(method, child, sp);
+			Resolve(method, child, container);
 		}
 
 		foreach (var p in node.Params)
 		{
-			Resolve(method, p.Node, sp);
+			Resolve(method, p.Node, container);
 		}
 	}
 }

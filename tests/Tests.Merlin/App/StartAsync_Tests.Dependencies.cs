@@ -4,6 +4,7 @@
 using Merlin.Domain;
 using Merlin.Replies;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Merlin.App_Tests;
 
@@ -27,7 +28,7 @@ public partial class StartAsync_Tests
 			// Arrange
 			var text = Rnd.Str;
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp => Greet(sp.GetRequiredService<Greeting>())),
+				r => r.Map("/").Get(c => Greet(c.Get<Greeting>())),
 				s => s.AddSingleton(new Greeting(text))
 			);
 
@@ -45,10 +46,10 @@ public partial class StartAsync_Tests
 			// Arrange
 			var calls = 0;
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp =>
+				r => r.Map("/").Get(c =>
 				{
 					calls++;
-					return Greet(sp.GetRequiredService<Greeting>());
+					return Greet(c.Get<Greeting>());
 				}),
 				s => s.AddSingleton(new Greeting(Rnd.Str))
 			);
@@ -66,7 +67,7 @@ public partial class StartAsync_Tests
 		public async Task Missing_Service_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(r => r.Map("/greet").Get(sp => Greet(sp.GetRequiredService<Greeting>())));
+			var start = () => TestHost.StartAsync(r => r.Map("/greet").Get(c => Greet(c.Get<Greeting>())));
 
 			// Act
 			var result = await Record.ExceptionAsync(start);
@@ -83,9 +84,9 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			var start = () => TestHost.StartAsync(
-				r => r.Map("/").Get(sp =>
+				r => r.Map("/").Get(c =>
 				{
-					_ = sp.GetRequiredService<Scoped>();
+					_ = c.Get<Scoped>();
 					return Greet(new(Rnd.Str));
 				}),
 				s => s.AddScoped<Scoped>()
@@ -101,11 +102,72 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
+		public async Task Scope_Factory_From_Factory_Fails_StartAsync()
+		{
+			// Arrange: a scope from the app's scope factory would hand out scoped services
+			Scoped? leaked = null;
+			var start = () => TestHost.StartAsync(
+				r => r.Map("/").Get(c =>
+				{
+					leaked = c.Get<IServiceScopeFactory>().CreateScope().ServiceProvider.GetRequiredService<Scoped>();
+					return Greet(new(Rnd.Str));
+				}),
+				s => s.AddScoped<Scoped>()
+			);
+
+			// Act
+			var result = await Record.ExceptionAsync(start);
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(IServiceScopeFactory), inner.Message);
+			Assert.Null(leaked);
+		}
+
+		[Fact]
+		public async Task Service_Provider_From_Factory_Fails_StartAsync()
+		{
+			// Arrange
+			var start = () => TestHost.StartAsync(r => r.Map("/").Get(c =>
+			{
+				_ = c.Get<IServiceProvider>();
+				return Greet(new(Rnd.Str));
+			}));
+
+			// Act
+			var result = await Record.ExceptionAsync(start);
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(IServiceProvider), inner.Message);
+		}
+
+		[Fact]
+		public async Task Logger_Reaches_Factory()
+		{
+			// Arrange: ILogger<T> is registered by its open definition, ILogger<>
+			object? logger = null;
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(c =>
+			{
+				logger = c.Get<ILogger<Scoped>>();
+				return Greet(new(Rnd.Str));
+			}));
+
+			// Act
+			_ = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			_ = Assert.IsAssignableFrom<ILogger<Scoped>>(logger);
+		}
+
+		[Fact]
 		public async Task Transient_Service_From_Factory_Fails_StartAsync()
 		{
 			// Arrange
 			var start = () => TestHost.StartAsync(
-				r => r.Map("/").Get(sp => Greet(sp.GetRequiredService<Greeting>())),
+				r => r.Map("/").Get(c => Greet(c.Get<Greeting>())),
 				s => s.AddTransient(_ => new Greeting(Rnd.Str))
 			);
 
@@ -127,9 +189,9 @@ public partial class StartAsync_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp =>
+				r => r.Map("/").Get(c =>
 				{
-					resolved = sp.GetRequiredService<Greeting>();
+					resolved = c.Get<Greeting>();
 					return Greet(resolved);
 				}),
 				s => s.AddGreeting(greeting)

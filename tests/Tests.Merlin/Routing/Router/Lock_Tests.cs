@@ -19,7 +19,7 @@ public class Lock_Tests
 	{
 		var handler = Substitute.For<HandlerAsync>();
 		var factory = Substitute.For<HandlerFactory>();
-		_ = factory(Arg.Any<IServiceProvider>()).Returns(handler);
+		_ = factory(Arg.Any<Container>()).Returns(handler);
 		return (factory, handler);
 	}
 
@@ -30,7 +30,7 @@ public class Lock_Tests
 	{
 		var router = new Router();
 		object? resolved = null;
-		router.Map("/things").Get(sp => { resolved = sp.GetService(typeof(Thing)); return Substitute.For<HandlerAsync>(); });
+		router.Map("/things").Get(c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
 		return (router, () => resolved);
 	}
 
@@ -98,17 +98,22 @@ public class Lock_Tests
 		}
 
 		[Fact]
-		public void Unregistered_Type_Is_Passed_To_Given_Provider()
+		public void Unregistered_Type_Throws_Naming_Type_Without_Asking_Provider()
 		{
 			// Arrange
-			var (router, resolved) = MapResolvingThing();
-			var thing = new Thing();
+			var (router, _) = MapResolvingThing();
+			var sp = ProviderWith(new());
+			sp.ClearReceivedCalls();
 
 			// Act
-			router.Lock(ProviderWith(thing), new ServiceCollection());
+			var result = Record.Exception(() => router.Lock(sp, new ServiceCollection()));
 
 			// Assert
-			Assert.Same(thing, resolved());
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(Thing), inner.Message);
+			Assert.Contains("not registered", inner.Message);
+			Assert.Empty(sp.ReceivedCalls());
 		}
 
 		[Fact]
@@ -127,34 +132,27 @@ public class Lock_Tests
 			Assert.Empty(sp.ReceivedCalls());
 		}
 
-		[Fact]
-		public void Provider_Resolves_Itself_Not_Root_Provider()
+		// services the DI container provides for itself, which would get around the singleton check
+		private static readonly Dictionary<string, Func<Container, object>> ContainerServices = new()
 		{
-			// Arrange
-			var router = new Router();
-			var sp = NewProvider();
-			_ = sp.GetService(typeof(IServiceProvider)).Returns(sp);
-			object? resolved = null;
-			router.Map("/things").Get(p => { resolved = p.GetService(typeof(IServiceProvider)); return Substitute.For<HandlerAsync>(); });
+			[nameof(IServiceProvider)] = c => c.Get<IServiceProvider>(),
+			[nameof(IServiceScopeFactory)] = c => c.Get<IServiceScopeFactory>(),
+			[nameof(IKeyedServiceProvider)] = c => c.Get<IKeyedServiceProvider>(),
+			[nameof(IServiceProviderIsService)] = c => c.Get<IServiceProviderIsService>(),
+		};
 
-			// Act
-			router.Lock(sp, new ServiceCollection());
-
-			// Assert
-			Assert.NotSame(sp, resolved);
-			_ = Assert.IsType<Router.SingletonProvider>(resolved);
-		}
-
-		[Fact]
-		public void Transient_Through_Resolved_Provider_Throws()
+		[Theory]
+		[InlineData(nameof(IServiceProvider))]
+		[InlineData(nameof(IServiceScopeFactory))]
+		[InlineData(nameof(IKeyedServiceProvider))]
+		[InlineData(nameof(IServiceProviderIsService))]
+		public void Container_Service_Throws_Not_Registered(string name)
 		{
-			// Arrange
+			// Arrange: a real provider, which does provide these services
 			var router = new Router();
-			var sp = NewProvider();
-			_ = sp.GetService(typeof(IServiceProvider)).Returns(sp);
-			_ = sp.GetService(typeof(Thing)).Returns(new Thing());
-			var services = new ServiceCollection().AddTransient<Thing>();
-			router.Map("/things").Get(p => { _ = p.GetRequiredService<IServiceProvider>().GetService(typeof(Thing)); return Substitute.For<HandlerAsync>(); });
+			var services = new ServiceCollection().AddScoped<Thing>();
+			var sp = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+			router.Map("/things").Get(c => { _ = ContainerServices[name](c); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			var result = Record.Exception(() => router.Lock(sp, services));
@@ -162,7 +160,79 @@ public class Lock_Tests
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
 			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
-			Assert.Contains(nameof(Thing), inner.Message);
+			Assert.Contains(name, inner.Message);
+			Assert.Contains("not registered", inner.Message);
+		}
+
+		public interface IBox<T>;
+
+		public sealed class Box<T> : IBox<T>;
+
+		[Fact]
+		public void Open_Generic_Singleton_Is_Resolved()
+		{
+			// Arrange
+			var router = new Router();
+			var services = new ServiceCollection().AddSingleton(typeof(IBox<>), typeof(Box<>));
+			object? resolved = null;
+			router.Map("/things").Get(c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			router.Lock(services.BuildServiceProvider(), services);
+
+			// Assert
+			_ = Assert.IsType<Box<Thing>>(resolved);
+		}
+
+		[Fact]
+		public void Open_Generic_With_Other_Lifetime_Throws_Naming_Lifetime()
+		{
+			// Arrange
+			var router = new Router();
+			var services = new ServiceCollection().AddTransient(typeof(IBox<>), typeof(Box<>));
+			router.Map("/things").Get(c => { _ = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(ServiceLifetime.Transient), inner.Message);
+		}
+
+		[Fact]
+		public void Closed_Registration_Beats_Open_Generic()
+		{
+			// Arrange: the open generic is transient, but the closed type is a singleton
+			var router = new Router();
+			var box = new Box<Thing>();
+			var services = new ServiceCollection().AddTransient(typeof(IBox<>), typeof(Box<>)).AddSingleton<IBox<Thing>>(box);
+			object? resolved = null;
+			router.Map("/things").Get(c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			router.Lock(services.BuildServiceProvider(), services);
+
+			// Assert
+			Assert.Same(box, resolved);
+		}
+
+		[Fact]
+		public void Collection_Of_Singletons_Throws_Not_Registered()
+		{
+			// Arrange: IEnumerable<T> has no registration of its own (decided: not supported)
+			var router = new Router();
+			var services = new ServiceCollection().AddSingleton<Thing>();
+			router.Map("/things").Get(c => { _ = c.Get<IEnumerable<Thing>>(); return Substitute.For<HandlerAsync>(); });
+
+			// Act
+			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains("not registered", inner.Message);
 		}
 	}
 
@@ -192,9 +262,9 @@ public class Lock_Tests
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Assert
-			_ = literal.Received(1).Invoke(Arg.Any<IServiceProvider>());
-			_ = param.Received(1).Invoke(Arg.Any<IServiceProvider>());
-			_ = catchAll.Received(1).Invoke(Arg.Any<IServiceProvider>());
+			_ = literal.Received(1).Invoke(Arg.Any<Container>());
+			_ = param.Received(1).Invoke(Arg.Any<Container>());
+			_ = catchAll.Received(1).Invoke(Arg.Any<Container>());
 		}
 
 		[Fact]
@@ -212,7 +282,7 @@ public class Lock_Tests
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Assert
-			Assert.All(factories, x => x.Factory.Received(1).Invoke(Arg.Any<IServiceProvider>()));
+			Assert.All(factories, x => x.Factory.Received(1).Invoke(Arg.Any<Container>()));
 		}
 
 		[Fact]
@@ -224,10 +294,10 @@ public class Lock_Tests
 			var thing = new Thing();
 			_ = sp.GetService(typeof(Thing)).Returns(thing);
 			object? resolved = null;
-			router.Map("/posts").Get(f => { resolved = f.GetService(typeof(Thing)); return Substitute.For<HandlerAsync>(); });
+			router.Map("/posts").Get(c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
-			router.Lock(sp, new ServiceCollection());
+			router.Lock(sp, new ServiceCollection().AddSingleton(thing));
 
 			// Assert
 			Assert.Same(thing, resolved);
@@ -363,7 +433,7 @@ public class Lock_Tests
 			var router = new Router();
 			var inner = new InvalidOperationException(Rnd.Str);
 			var factory = Substitute.For<HandlerFactory>();
-			factory.When(x => x(Arg.Any<IServiceProvider>())).Do(_ => throw inner);
+			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw inner);
 			router.Map("/posts/{id:int}").Post(factory);
 
 			// Act
@@ -383,7 +453,7 @@ public class Lock_Tests
 			var router = new Router();
 			var inner = new InvalidOperationException(Rnd.Str);
 			var factory = Substitute.For<HandlerFactory>();
-			factory.When(x => x(Arg.Any<IServiceProvider>())).Do(_ => throw inner);
+			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw inner);
 			router.Map("/files/{path:*}").Get(factory);
 
 			// Act
@@ -438,7 +508,7 @@ public class Lock_Tests
 			_ = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
 
 			// Assert
-			_ = factory.Received(1).Invoke(Arg.Any<IServiceProvider>());
+			_ = factory.Received(1).Invoke(Arg.Any<Container>());
 		}
 	}
 }

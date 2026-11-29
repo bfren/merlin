@@ -132,15 +132,15 @@ public class Delete_Tests
 	}
 
 	[Fact]
-	public void Lambda_Taking_Provider_Is_Added_As_Factory()
+	public void Lambda_Taking_Container_Is_Added_As_Factory()
 	{
 		// Arrange
 		var router = new Router();
 		var sp = Substitute.For<IServiceProvider>();
-		IServiceProvider? received = null;
+		Container? received = null;
 
 		// Act
-		router.Map("/posts").Delete(sp => { received = sp; return Substitute.For<HandlerAsync>(); });
+		router.Map("/posts").Delete(c => { received = c; return Substitute.For<HandlerAsync>(); });
 		router.Lock(sp, new ServiceCollection());
 
 		// Assert

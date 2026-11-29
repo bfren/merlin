@@ -6,7 +6,6 @@ using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Replies;
-using Microsoft.Extensions.DependencyInjection;
 using Wrap;
 using Wrap.Linq;
 
@@ -33,7 +32,7 @@ app.Router
 	.Map("/")
 		.Get(Home)
 	.Map("/hello/{name}")
-		.Get(sp => SayHello(sp.GetRequiredService<ISpeak>()))
+		.Get(c => SayHello(c.Get<ISpeak>()))
 		.Post(req => from name in req.Route<string>("name")
 					 from json in R.Wrap(new Greeting(name))
 					 from reply in Reply.Json(json)

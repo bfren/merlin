@@ -69,7 +69,7 @@ public class Register_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp => { resolved = sp.GetRequiredService<Greeter>(); return Handler(); }),
+				r => r.Map("/").Get(c => { resolved = c.Get<Greeter>(); return Handler(); }),
 				setup: app => app.Register<Greeter>()
 			);
 
@@ -85,7 +85,7 @@ public class Register_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp => { resolved = sp.GetRequiredService<Welcomer>(); return Handler(); }),
+				r => r.Map("/").Get(c => { resolved = c.Get<Welcomer>(); return Handler(); }),
 				setup: app => app.Register<Greeter>().AddSingleton<Welcomer>()
 			);
 
@@ -103,8 +103,8 @@ public class Register_Tests
 			// Act
 			await using var host = await TestHost.StartAsync(
 				r => r
-					.Map("/a").Get(sp => { first = sp.GetRequiredService<Greeter>(); return Handler(); })
-					.Map("/b").Get(sp => { second = sp.GetRequiredService<Greeter>(); return Handler(); }),
+					.Map("/a").Get(c => { first = c.Get<Greeter>(); return Handler(); })
+					.Map("/b").Get(c => { second = c.Get<Greeter>(); return Handler(); }),
 				setup: app => app.Register<Greeter>()
 			);
 
@@ -152,7 +152,7 @@ public class Register_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(sp => { resolved = sp.GetRequiredService<IGreeter>(); return Handler(); }),
+				r => r.Map("/").Get(c => { resolved = c.Get<IGreeter>(); return Handler(); }),
 				setup: app => app.Register<IGreeter, Greeter>()
 			);
 

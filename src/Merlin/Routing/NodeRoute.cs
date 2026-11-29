@@ -18,21 +18,21 @@ internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
 	/// Resolve this route's handler to the <see cref="HandlerAsync"/> used for requests.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
-	/// <param name="sp">Root service provider, passed to a handler factory.</param>
+	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
 	/// <returns>This route with its resolved handler.</returns>
 	/// <exception cref="InvalidOperationException">The handler factory threw or returned null; the original exception is the inner exception.</exception>
-	public NodeRoute Resolve(Method method, IServiceProvider sp) =>
-		this with { Handler = ToAsync(method, sp) };
+	public NodeRoute Resolve(Method method, Container container) =>
+		this with { Handler = ToAsync(method, container) };
 
 	/// <summary>
 	/// Turn a handler as mapped into the asynchronous handler used for requests: wrap a synchronous handler
 	/// in a completed task, keep an asynchronous one, or call a factory.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
-	/// <param name="sp">Root service provider, passed to a handler factory.</param>
+	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
 	/// <returns>The asynchronous handler.</returns>
 	/// <exception cref="InvalidOperationException">The handler factory threw or returned null; the original exception is the inner exception.</exception>
-	private HandlerAsync ToAsync(Method method, IServiceProvider sp)
+	private HandlerAsync ToAsync(Method method, Container container)
 	{
 		try
 		{
@@ -45,7 +45,7 @@ internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
 					h,
 
 				HandlerFactory f =>
-					f(sp) switch
+					f(container) switch
 					{
 						HandlerAsync h =>
 							h,

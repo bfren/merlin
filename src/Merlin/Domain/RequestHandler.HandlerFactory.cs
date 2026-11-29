@@ -1,8 +1,6 @@
 // Merlin: .NET HTTP Server.
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System;
-
 namespace Merlin.Domain;
 
 /// <summary>
@@ -14,6 +12,6 @@ namespace Merlin.Domain;
 /// one instance for good. For per-request things, resolve a singleton that creates them, such as a
 /// <c>DbDataSource</c>, an <c>IDbContextFactory&lt;T&gt;</c> or a <c>Func&lt;T&gt;</c>.
 /// </remarks>
-/// <param name="sp">The application's services, limited to singletons.</param>
+/// <param name="c">The application's services, limited to singletons.</param>
 /// <returns>The asynchronous handler used for every request to the route.</returns>
-public delegate HandlerAsync HandlerFactory(IServiceProvider sp);
+public delegate HandlerAsync HandlerFactory(Container c);
