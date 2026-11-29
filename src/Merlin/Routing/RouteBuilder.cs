@@ -3,6 +3,7 @@
 
 using System;
 using Merlin.Domain;
+using Wrap;
 
 namespace Merlin.Routing;
 
@@ -38,6 +39,6 @@ public sealed partial class RouteBuilder(Router router, Template template)
 	/// <param name="name">[Optional] Unique route name, for generating URLs.</param>
 	/// <returns>A builder for the new route template.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, string? name = null) =>
+	public RouteBuilder Map(string source, Maybe<string> name = default) =>
 		router.Map(source, name);
 }

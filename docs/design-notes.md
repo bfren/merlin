@@ -297,8 +297,8 @@ internal sealed class Node
 {
     public Dictionary<string, Node> Literals { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<NodeParam> Params { get; } = [];      // NodeParam(Name, Type, Order, Node), sorted by priority then Order
-    public NodeCatchAll? CatchAll { get; set; }       // NodeCatchAll(Name, Route)
-    public NodeRoute? Route { get; set; }             // NodeRoute(Source, Handler): a route ends here
+    public Maybe<NodeCatchAll> CatchAll { get; set; } // NodeCatchAll(Name, Route); None by default
+    public Maybe<NodeRoute> Route { get; set; }       // NodeRoute(Source, Handler): a route ends here; None by default
 }
 ```
 
@@ -313,7 +313,7 @@ public sealed class Router
 
     public ParamTypes Types { get; } = new();
 
-    public RouteBuilder Map(string source, string? name = null) { ... }   // Template.Parse(source, Types), register name
+    public RouteBuilder Map(string source, Maybe<string> name = default) { ... }   // Template.Parse(source, Types), register name if Some
     internal void Add(Method method, Template template, RequestHandler handler) { ... }   // called only by RouteBuilder
     public RouteMatch Match(Method method, string path) { ... }
     internal void Lock(IServiceProvider sp, IServiceCollection services) { ... }   // resolves factories; no Map after
@@ -326,7 +326,7 @@ public sealed class RouteBuilder(Router router, Template template)
     public RouteBuilder Get(HandlerFactory f) => On(Method.Get, f);      // resolved once, at Lock
     // Head, Post, Put, Patch, Delete: the same three overloads
 
-    public RouteBuilder Map(string source, string? name = null) => router.Map(source, name);   // chain the next route
+    public RouteBuilder Map(string source, Maybe<string> name = default) => router.Map(source, name);   // chain the next route
 
     private RouteBuilder On(Method method, RequestHandler h) { router.Add(method, template, h); return this; }
 }
@@ -380,6 +380,7 @@ public sealed record class NotFound : RouteMatch;
 - **Ties in param priority go to the param added first** (2026-11-26). `NodeParam` carries an `Order`, and `Router.Add` sorts by priority, then by order. This is the one case where registration order matters. Tests: `Match_Tests.Precedence.Equal_Priority_Tie_Goes_To_Param_Added_First`.
 - **HEAD** (2026-11-26). A route with GET answers HEAD automatically, by running the GET handler (the adapter then leaves out the body). An explicit HEAD mapping wins over the fallback, so a route can answer HEAD without doing the GET work (`RouteBuilder.Head`). A route without GET or HEAD gives 405 for HEAD, and an explicit HEAD alone does not make GET allowed. `Allow` lists HEAD once whenever GET or HEAD is mapped. Tests: `Match_Tests.Methods` (`Head_*`, `Explicit_Head_Beats_Get_Fallback`, `Returns_MethodNotAllowed_With_Allowed_Methods`, `Allowed_Methods_*`); `RouteBuilder/Head_Tests`.
 - **A catch-all needs at least one segment** (2026-11-26). `/files/{path:*}` does not match `/files`, and a root catch-all `/{path:*}` does not match `/`, so a site that wants both maps `/` itself. Tests: `Match_Tests.Catch_All` (`Requires_At_Least_One_Segment`, `Root_Catch_All_Does_Not_Match_Root`, `Root_Catch_All_Matches_Any_Other_Path`, `Root_Route_Can_Sit_Beside_Root_Catch_All`).
+- **Absence is `Maybe<T>`, not null** (2026-11-29). A route name is a `Maybe<string>`: `None` means the route has no name, and only a `Some` name is registered and checked for duplicates. `Node.Route` and `Node.CatchAll` are `Maybe` too. `default(Maybe<T>)` is `None` and a null `string` converts to `None` (checked against Wrap 2.0.0-rc.2), so `Maybe<string> name = default` is a safe optional parameter. Tests: `Router/Map_Tests.Names` (`Duplicate_Name_Throws`, `Unnamed_Routes_Do_Not_Conflict`), `RouteBuilder/Map_Tests`.
 
 ### Open questions
 

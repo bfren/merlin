@@ -3,6 +3,7 @@
 
 using System;
 using Merlin.Domain;
+using Wrap.Extensions;
 
 namespace Merlin.Routing;
 
@@ -17,12 +18,12 @@ public sealed partial class Router
 	/// <exception cref="InvalidOperationException">A handler factory failed.</exception>
 	private static void Resolve(Method method, Node node, Container container)
 	{
-		node.Route = node.Route?.Resolve(method, container);
-
-		if (node.CatchAll is NodeCatchAll c)
-		{
-			node.CatchAll = c with { Route = c.Route.Resolve(method, container) };
-		}
+		node.Route = node.Route.Map(
+			r => r.Resolve(method, container)
+		);
+		node.CatchAll = node.CatchAll.Map(
+			c => c with { Route = c.Route.Resolve(method, container) }
+		);
 
 		foreach (var child in node.Literals.Values)
 		{

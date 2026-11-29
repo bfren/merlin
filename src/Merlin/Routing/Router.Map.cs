@@ -3,6 +3,7 @@
 
 using System;
 using Merlin.Domain;
+using Wrap;
 
 namespace Merlin.Routing;
 
@@ -12,10 +13,10 @@ public sealed partial class Router
 	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
 	/// </summary>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
-	/// <param name="name">[Optional] Unique route name, for generating URLs.</param>
+	/// <param name="name">Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, string? name = null)
+	public RouteBuilder Map(string source, Maybe<string> name = default)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
@@ -24,9 +25,9 @@ public sealed partial class Router
 		var template = Template.Parse(source, Types);
 
 		// template names must be unique
-		if (name is not null && !names.TryAdd(name, template))
+		if (name is Some<string>(var n) && !names.TryAdd(n, template))
 		{
-			throw new InvalidOperationException($"Route name '{name}' is already in use.");
+			throw new InvalidOperationException($"Route name '{n}' is already in use.");
 		}
 
 		// return RouteBuilder
@@ -71,7 +72,7 @@ public sealed partial class Router
 		// the last node reached is where this route ends (a catch-all sets its own handler)
 		if (template.Segments is not [.., CatchAll])
 		{
-			if (node.Route is not null)
+			if (node.Route is not None)
 			{
 				throw new InvalidOperationException($"{method} {template.Source} is already mapped.");
 			}
@@ -122,12 +123,12 @@ public sealed partial class Router
 	/// <exception cref="InvalidOperationException">A catch-all is already mapped here.</exception>
 	private static Node SetCatchAll(Node node, CatchAll c, RequestHandler handler, string source)
 	{
-		if (node.CatchAll is not null)
+		if (node.CatchAll is not None)
 		{
 			throw new InvalidOperationException($"'{source}': catch-all already mapped here.");
 		}
 
-		node.CatchAll = new(c.Name, new(source, handler));
+		node.CatchAll = new NodeCatchAll(c.Name, new(source, handler));
 		return node;
 	}
 }

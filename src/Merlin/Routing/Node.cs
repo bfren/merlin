@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using Wrap;
 
 namespace Merlin.Routing;
 
@@ -26,12 +27,12 @@ internal sealed class Node
 		[];
 
 	/// <summary>
-	/// Catch-all route at this point, which captures the rest of the path.
+	/// Catch-all route at this point, which captures the rest of the path - <c>None</c> if there is none.
 	/// </summary>
-	public NodeCatchAll? CatchAll { get; set; }
+	public Maybe<NodeCatchAll> CatchAll { get; set; }
 
 	/// <summary>
-	/// Route that ends at this node.
+	/// Route that ends at this node - <c>None</c> if no route ends here.
 	/// </summary>
-	public NodeRoute? Route { get; set; }
+	public Maybe<NodeRoute> Route { get; set; }
 }
