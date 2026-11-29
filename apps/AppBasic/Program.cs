@@ -32,7 +32,7 @@ app.Router
 	.Map("/")
 		.Get(Home)
 	.Map("/hello/{name}")
-		.Get(c => SayHello(c.Get<ISpeak>()))
+		.Get<Speak>(SayHello)
 		.Post(req => from name in req.Route<string>("name")
 					 from json in R.Wrap(new Greeting(name))
 					 from reply in Reply.Json(json)
