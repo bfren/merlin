@@ -10,8 +10,9 @@ namespace Merlin.Routing;
 /// Adds handlers for HTTP methods to a route template - returned by <see cref="Router.Map"/>.
 /// </summary>
 /// <remarks>
-/// Each method has three overloads: a synchronous <see cref="Handler"/>, an asynchronous <see cref="HandlerAsync"/>,
-/// and a <see cref="HandlerFactory"/>, which is called once with the app's services when the router is locked.
+/// Each method has four overloads: a synchronous <see cref="Handler"/>, an asynchronous <see cref="HandlerAsync"/>,
+/// a <see cref="HandlerFactory"/>, which is called once with the app's services when the router is locked, and a
+/// generic one that selects the handler from an endpoint class, a singleton also resolved when the router is locked.
 /// Every method returns this builder, and <see cref="Map"/> starts the next route, so routes can be chained.
 /// </remarks>
 /// <param name="router">Router the handlers are added to.</param>

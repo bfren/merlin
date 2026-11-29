@@ -479,13 +479,13 @@ Checked on 2026-11-26: when a source-generated context is used as the resolver f
 
 **All parsing and formatting uses Wrap's `F.DefaultCulture`** (settled 2026-11-28): en-GB unless an app changes it, never `CultureInfo.InvariantCulture` or the server's current culture. This covers route param types (including `datetime`), query values, and the args filled into a 4xx `detail`. Tests: `Reply/Error_Tests.Body.Client_Error_Detail_Formats_Args_With_Default_Culture`, `Router/Match_Tests.Types.DateOnly.Uses_Default_Culture`, `ParamType/Create_Tests.TryParse_Uses_Default_Culture`, `ReqExtensions/Query_Tests.Valid.Uses_Default_Culture`. Each sets the current culture to en-US (via `TestCulture.SetCurrent`) and uses a value only en-GB can read, such as `25/11/2026`, or `25-11-2026` in a route segment.
 
-## Handler dependencies (decided: stage 1; stage 2 later)
+## Handler dependencies (stage 1 decided; stage 2 later)
 
 Handlers that need several services shouldn't be littered with `sp.GetRequiredService<T>()` calls at route registration. Approach, in two stages:
 
-### Stage 1: endpoint classes (do first; tentative, option 1 below)
+### Stage 1: endpoint classes (decided 2026-11-29; tests written, overloads not yet)
 
-Related handlers live in a class whose constructor takes its dependencies. The class is resolved once per request (from the request's scope) and the chosen method handles the request.
+Related handlers live in a class whose constructor takes its dependencies. The class is a singleton, resolved once when the router is locked, and the selected method becomes the route's handler.
 
 ```csharp
 public sealed class PostEndpoints(IPostRepo posts, ILogger<PostEndpoints> log)
@@ -494,7 +494,7 @@ public sealed class PostEndpoints(IPostRepo posts, ILogger<PostEndpoints> log)
     public Task<Result<Reply>> Update(Req req) => ...;
 }
 
-builder.Services.AddScoped<PostEndpoints>();
+app.Register<PostEndpoints>();
 
 app.Router
     .Map("/posts/{id:int}")
@@ -502,21 +502,14 @@ app.Router
         .Put<PostEndpoints>(e => e.Update);
 ```
 
-Needs:
+#### Decisions (2026-11-29)
 
-- No change to `Req`: services never reach handler code.
-- Each route stores a resolver as well as its handler. For `Get<T>`, the resolver is `ctx => select(ctx.RequestServices.GetRequiredService<T>())`. The adapter runs it on the `HttpContext` and calls the returned handler with `Req`. This stays internal to Merlin.
-- A generic overload per method on `RouteBuilder`, e.g. `public RouteBuilder Get<T>(Func<T, Handler> select) where T : notnull`.
-- Endpoint classes registered in DI, scoped by default.
+- **Endpoint classes are singletons, resolved at `Lock`, not per request** (option 2 of the two considered). This reuses the handler factory design in "Dependencies" below: no resolver per route, no request scope, nothing new in the adapter. A missing registration, or a scoped or transient one, fails `StartAsync`, so `StartAsync` needs no separate check for endpoint registrations. Per-request needs follow the same rule as factories: inject a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`). Option 1 (resolve from `RequestServices` on every request) was dropped: it would bring back the scoped lifetimes the factories rule out, move registration errors to the first request, and cost a scope and a resolve on every request.
+- **One generic overload per method on `RouteBuilder`**, async only (matching "async factories only"): `public RouteBuilder Get<T>(Func<T, HandlerAsync> select) where T : notnull`, the same as `Get(c => select(c.Get<T>()))`. The type argument is explicit, so it does not clash with the `Handler`, `HandlerAsync` and `HandlerFactory` overloads. The selector is not called at `Map`, only at `Lock`.
+- **Endpoint classes need no new API to register.** `app.Register<T>()` or `Builder.Services.AddSingleton<T>()` will do.
+- **`RouteBuilder` is split into partial files**: `RouteBuilder.cs` (the class, `On` and `Map`) and one file per method (`RouteBuilder.Get.cs`, `RouteBuilder.Post.cs`, and so on).
 
-Notes: services are resolved in one place, the adapter. `GetRequiredService<T>` is generic, so it stays AOT-safe. Handlers still take only `Req`.
-
-Open: should `StartAsync` check registrations up front? Without a check, a missing endpoint registration fails on the first request, and failing at startup is a design principle here.
-
-**Options to revisit before the API is settled** (the aim is an API that is usable, elegant and as simple as possible):
-
-- Option 1 (above): resolve per request in the adapter. Tentative.
-- Option 2: close over `IServiceProvider` at registration and resolve at startup, as in "Dependencies" below. Endpoints would need to be singletons, or the app would manage their scopes.
+Tests: `RouteBuilder/*_Tests` (`Adds_Endpoint_Handler_For_*`, `Endpoint_Overload_Returns_Same_Builder`, `Does_Not_Call_Endpoint_Selector`, `Lock_Passes_Endpoint_From_Provider_To_Selector`, `Lock_Throws_When_Endpoint_Is_Not_Singleton`), `App/StartAsync_Tests.Dependencies` (`Singleton_Endpoint_Class_Methods_Reach_Routes_Through_Factories`, `…_Through_Generic_Overloads`, `Endpoint_Class_Is_Resolved_Once_Across_Routes_And_Requests`, `Unregistered_Endpoint_Class_Fails_StartAsync`, `Scoped_Endpoint_Class_Fails_StartAsync`). Each test file builds once the overloads exist.
 
 ### Stage 2: attribute routes with a source generator (later)
 
@@ -535,7 +528,7 @@ public static Router MapPostRoutes(this Router router)
     router.Map("/posts/{id:int}")
         .Get(req =>
             from id in req.Route<int>("id")
-            from reply in PostRoutes.GetPost(id, posts, req)      // posts resolved by the adapter, as in stage 1
+            from reply in PostRoutes.GetPost(id, posts, req)      // posts resolved once at Lock, as in stage 1
             select reply);
     return router;
 }
@@ -545,7 +538,7 @@ Parameter binding rules:
 
 - A parameter whose name matches a template parameter binds to that route value; its type must match the template's type (`{id:int}` → `int`), checked at compile time.
 - A `Req` parameter receives the request.
-- Any other parameter is resolved from the request's services by the adapter, as in stage 1.
+- Any other parameter is a singleton service, resolved once at `Lock`, as in stage 1.
 
 Benefits:
 
@@ -560,7 +553,7 @@ Costs:
 
 ### Open questions
 
-- [ ] Stage 1: resolve endpoint classes per request (scoped), or allow singletons for stateless ones?
+- [x] Stage 1: resolve endpoint classes per request (scoped), or allow singletons for stateless ones? Singletons, resolved at `Lock` (decided 2026-11-29, see Stage 1).
 - [ ] Stage 2: should the generator also bind query, JSON and form parameters (e.g. attributes like `[FromQuery]`), or only route values, `Req` and services?
 - [ ] Stage 2: one generated `MapRoutes(Router)` per assembly, or one per class?
 

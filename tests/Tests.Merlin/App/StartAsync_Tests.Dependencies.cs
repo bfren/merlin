@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Replies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Wrap;
 
 namespace Merlin.App_Tests;
 
@@ -17,6 +18,115 @@ public partial class StartAsync_Tests
 		public sealed record class Needy(Greeting Greeting);
 
 		public sealed class Scoped;
+
+		// related handlers in a class whose constructor takes their dependencies (stage 1 endpoint classes)
+		public sealed class GreetingEndpoints(Greeting greeting)
+		{
+			public Task<Result<Reply>> Get(Req req) =>
+				Task.FromResult(Reply.Text(greeting.Text));
+
+			public Task<Result<Reply>> Post(Req req) =>
+				Task.FromResult(Reply.Text(greeting.Text.ToUpperInvariant()));
+		}
+
+		[Fact]
+		public async Task Singleton_Endpoint_Class_Methods_Reach_Routes_Through_Factories()
+		{
+			// Arrange
+			var text = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/")
+					.Get(c => c.Get<GreetingEndpoints>().Get)
+					.Post(c => c.Get<GreetingEndpoints>().Post),
+				s => s.AddSingleton(new Greeting(text)).AddSingleton<GreetingEndpoints>()
+			);
+
+			// Act
+			var (_, get, _) = await host.SendAsync(Method.Get, "/");
+			var (_, post, _) = await host.SendAsync(Method.Post, "/");
+
+			// Assert
+			Assert.Equal(text, get);
+			Assert.Equal(text.ToUpperInvariant(), post);
+		}
+
+		[Fact]
+		public async Task Singleton_Endpoint_Class_Methods_Reach_Routes_Through_Generic_Overloads()
+		{
+			// Arrange
+			var text = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/")
+					.Get<GreetingEndpoints>(e => e.Get)
+					.Post<GreetingEndpoints>(e => e.Post),
+				s => s.AddSingleton(new Greeting(text)).AddSingleton<GreetingEndpoints>()
+			);
+
+			// Act
+			var (_, get, _) = await host.SendAsync(Method.Get, "/");
+			var (_, post, _) = await host.SendAsync(Method.Post, "/");
+
+			// Assert
+			Assert.Equal(text, get);
+			Assert.Equal(text.ToUpperInvariant(), post);
+		}
+
+		[Fact]
+		public async Task Endpoint_Class_Is_Resolved_Once_Across_Routes_And_Requests()
+		{
+			// Arrange
+			var created = 0;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/")
+					.Get<GreetingEndpoints>(e => e.Get)
+					.Post<GreetingEndpoints>(e => e.Post),
+				s => s.AddSingleton(new Greeting(Rnd.Str)).AddSingleton(sp =>
+				{
+					created++;
+					return new GreetingEndpoints(sp.GetRequiredService<Greeting>());
+				})
+			);
+
+			// Act
+			_ = await host.SendAsync(Method.Get, "/");
+			_ = await host.SendAsync(Method.Post, "/");
+			_ = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(1, created);
+		}
+
+		[Fact]
+		public async Task Unregistered_Endpoint_Class_Fails_StartAsync()
+		{
+			// Arrange
+			var start = () => TestHost.StartAsync(
+				r => r.Map("/").Get<GreetingEndpoints>(e => e.Get),
+				s => s.AddSingleton(new Greeting(Rnd.Str))
+			);
+
+			// Act
+			var ex = await Assert.ThrowsAsync<InvalidOperationException>(start);
+
+			// Assert
+			Assert.Contains(nameof(GreetingEndpoints), ex.InnerException?.Message);
+		}
+
+		[Fact]
+		public async Task Scoped_Endpoint_Class_Fails_StartAsync()
+		{
+			// Arrange
+			var start = () => TestHost.StartAsync(
+				r => r.Map("/").Get<GreetingEndpoints>(e => e.Get),
+				s => s.AddSingleton(new Greeting(Rnd.Str)).AddScoped<GreetingEndpoints>()
+			);
+
+			// Act
+			var ex = await Assert.ThrowsAsync<InvalidOperationException>(start);
+
+			// Assert
+			Assert.Contains(nameof(GreetingEndpoints), ex.InnerException?.Message);
+		}
 
 		// a handler whose dependency is visible in its signature, as the design intends
 		private static HandlerAsync Greet(Greeting greeting) =>
