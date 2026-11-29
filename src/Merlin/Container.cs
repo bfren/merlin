@@ -60,9 +60,10 @@ public sealed class Container
 			Some<ServiceDescriptor>(var d) =>
 				d,
 
+			_ when type.IsConstructedGenericType =>
+				services.Where(d => d.ServiceType == type.GetGenericTypeDefinition()).LastOrNone(),
+
 			_ =>
-				type.IsConstructedGenericType
-					? services.LastOrDefault(d => d.ServiceType == type.GetGenericTypeDefinition())
-					: M.None
+				M.None
 		};
 }
