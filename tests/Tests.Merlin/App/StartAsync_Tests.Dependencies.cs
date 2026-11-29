@@ -269,7 +269,7 @@ public partial class StartAsync_Tests
 			_ = await host.SendAsync(Method.Get, "/");
 
 			// Assert
-			_ = Assert.IsAssignableFrom<ILogger<Scoped>>(logger);
+			_ = Assert.IsType<ILogger<Scoped>>(logger, exactMatch: false);
 		}
 
 		[Fact]
