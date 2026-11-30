@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -74,7 +74,7 @@ public abstract partial record class Reply
 		{
 			SetHeaders(response);
 
-			var write = WriteBodyAsync(response.Body, json, cancellationToken);
+			var write = WriteBodyAsync(response, json, cancellationToken);
 			return write.IsCompletedSuccessfully ? Written : AwaitWrite(write);
 		}
 		catch (Exception ex)
@@ -117,11 +117,27 @@ public abstract partial record class Reply
 	}
 
 	/// <summary>
-	/// Write the reply body to the response stream.
+	/// Write the reply body to the response, after its status code and headers have been set.
 	/// </summary>
-	/// <param name="stream">Response body stream.</param>
+	/// <param name="response">HTTP response - write the body through <see cref="HttpResponse.BodyWriter"/> and flush it.</param>
 	/// <param name="json">The application's JSON options - replies without a JSON body ignore them.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
 	/// <returns>A task that completes when the body has been written.</returns>
-	protected abstract Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken);
+	protected abstract Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Write UTF-8 text to the response body and flush it, without allocating a byte array.
+	/// </summary>
+	/// <param name="response">HTTP response.</param>
+	/// <param name="text">Text to write (null writes an empty body).</param>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	/// <returns>A task that completes when the body has been flushed: <see cref="Task.CompletedTask"/> if the flush finished at once.</returns>
+	protected static Task WriteTextAsync(HttpResponse response, string? text, CancellationToken cancellationToken)
+	{
+		var writer = response.BodyWriter;
+		_ = EncodingExtensions.GetBytes(Encoding.UTF8, text, writer);
+
+		var flush = writer.FlushAsync(cancellationToken);
+		return flush.IsCompletedSuccessfully ? Task.CompletedTask : flush.AsTask();
+	}
 }

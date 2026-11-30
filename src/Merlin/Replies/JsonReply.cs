@@ -1,10 +1,10 @@
 // Merlin: .NET HTTP Server.
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 
 namespace Merlin.Replies;
 
@@ -16,6 +16,6 @@ namespace Merlin.Replies;
 public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 {
 	/// <inheritdoc/>
-	protected override Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken) =>
-		JsonSerializer.SerializeAsync(stream, Content, json.GetTypeInfo<T>(), cancellationToken);
+	protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+		JsonSerializer.SerializeAsync(response.BodyWriter, Content, json.GetTypeInfo<T>(), cancellationToken);
 }
