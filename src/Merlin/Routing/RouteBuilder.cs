@@ -12,8 +12,8 @@ namespace Merlin.Routing;
 /// </summary>
 /// <remarks>
 /// Each method has four overloads: a synchronous <see cref="Handler"/>, an asynchronous <see cref="HandlerAsync"/>,
-/// a <see cref="HandlerFactory"/>, which is called once with the app's services when the router is locked, and a
-/// generic one that selects the handler from an endpoint class, a singleton also resolved when the router is locked.
+/// and two generic ones that select a synchronous or asynchronous handler from an endpoint class, a singleton
+/// resolved when the router is locked.
 /// Every method returns this builder, and <see cref="Map"/> starts the next route, so routes can be chained.
 /// </remarks>
 /// <param name="router">Router the handlers are added to.</param>
@@ -31,6 +31,18 @@ public sealed partial class RouteBuilder(Router router, Template template)
 		router.Add(method, template, h);
 		return this;
 	}
+
+	/// <summary>
+	/// Handle requests to this route with the given HTTP method, using a handler resolved when the router is locked.
+	/// </summary>
+	/// <remarks>
+	/// A lambda can't convert to the <see cref="RequestHandler"/> union, so this gives <c>c => …</c> a delegate type.
+	/// </remarks>
+	/// <param name="method">HTTP method.</param>
+	/// <param name="f">Request handler factory.</param>
+	/// <returns>This builder, to add more methods.</returns>
+	private RouteBuilder On(Method method, HandlerFactory f) =>
+		On(method, h: f);
 
 	/// <summary>
 	/// Start mapping another route template, so routes can be chained.

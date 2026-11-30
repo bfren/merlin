@@ -20,7 +20,7 @@ namespace Merlin;
 /// <c>IServiceProvider</c> and <c>IServiceScopeFactory</c>), which would get around the check.
 /// <c>IEnumerable&lt;T&gt;</c> and keyed services are not supported.
 /// </remarks>
-public sealed class Container
+internal sealed class Container
 {
 	private readonly IServiceProvider provider;
 

@@ -25,23 +25,28 @@ public sealed partial class RouteBuilder
 		On(Method.Get, h);
 
 	/// <summary>
-	/// Handle GET requests to this route with a handler factory.
+	/// Handle GET requests to this route with a method of an endpoint class, resolved once when the router is locked.
 	/// </summary>
-	/// <param name="f">Request handler factory.</param>
+	/// <remarks>
+	/// <typeparamref name="T"/> is resolved from the app's services when the router is locked, so it must be registered as a singleton.
+	/// </remarks>
+	/// <typeparam name="T">Endpoint class, registered as a singleton.</typeparam>
+	/// <param name="select">Selects the handler from the endpoint class, e.g. <c>e => e.Get</c>.</param>
 	/// <returns>This builder, to add more methods.</returns>
-	public RouteBuilder Get(HandlerFactory f) =>
-		On(Method.Get, f);
+	public RouteBuilder Get<T>(Func<T, Handler> select)
+		where T : notnull =>
+		On(Method.Get, c => select(c.Get<T>()));
 
 	/// <summary>
 	/// Handle GET requests to this route with a method of an endpoint class, resolved once when the router is locked.
 	/// </summary>
 	/// <remarks>
-	/// The same as <c>Get(c => select(c.Get&lt;T&gt;()))</c>, so <typeparamref name="T"/> must be registered as a singleton.
+	/// <typeparamref name="T"/> is resolved from the app's services when the router is locked, so it must be registered as a singleton.
 	/// </remarks>
 	/// <typeparam name="T">Endpoint class, registered as a singleton.</typeparam>
 	/// <param name="select">Selects the handler from the endpoint class, e.g. <c>e => e.Get</c>.</param>
 	/// <returns>This builder, to add more methods.</returns>
 	public RouteBuilder Get<T>(Func<T, HandlerAsync> select)
 		where T : notnull =>
-		Get(c => select(c.Get<T>()));
+		On(Method.Get, c => select(c.Get<T>()));
 }

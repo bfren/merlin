@@ -4,7 +4,8 @@
 namespace Merlin.Domain;
 
 /// <summary>
-/// A route's handler as it was mapped: a synchronous <see cref="Handler"/>, an asynchronous <see cref="HandlerAsync"/>,
-/// or a <see cref="HandlerFactory"/> that creates one at startup.
+/// A route's handler: a synchronous <see cref="Handler"/> or an asynchronous <see cref="HandlerAsync"/>.
+/// Until the router is locked it can also be a <see cref="HandlerFactory"/>, which an endpoint class route uses
+/// to resolve its class at startup; after that it is always one of the two handlers.
 /// </summary>
 public readonly union RequestHandler(Handler, HandlerAsync, HandlerFactory);

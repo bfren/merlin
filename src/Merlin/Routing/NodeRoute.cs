@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Threading.Tasks;
 using Merlin.Domain;
 
 namespace Merlin.Routing;
@@ -11,43 +10,39 @@ namespace Merlin.Routing;
 /// A route that ends at a <see cref="Node"/>: its handler and the template it came from.
 /// </summary>
 /// <param name="Source">Route template, for error messages.</param>
-/// <param name="Handler">Handler as mapped, replaced by its resolved <see cref="HandlerAsync"/> when the router is locked.</param>
+/// <param name="Handler">Handler as mapped; a <see cref="HandlerFactory"/> is replaced by the handler it returns when the router is locked.</param>
 internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
 {
 	/// <summary>
-	/// Resolve this route's handler to the <see cref="HandlerAsync"/> used for requests.
+	/// Resolve this route's handler to the <see cref="Handler"/> or <see cref="HandlerAsync"/> used for requests.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
 	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
 	/// <returns>This route with its resolved handler.</returns>
-	/// <exception cref="InvalidOperationException">The handler factory threw or returned null; the original exception is the inner exception.</exception>
+	/// <exception cref="InvalidOperationException">The handler factory threw or did not return a handler; the original exception is the inner exception.</exception>
 	public NodeRoute Resolve(Method method, Container container) =>
-		this with { Handler = ToAsync(method, container) };
+		this with { Handler = GetHandler(method, container) };
 
 	/// <summary>
-	/// Turn a handler as mapped into the asynchronous handler used for requests: wrap a synchronous handler
-	/// in a completed task, keep an asynchronous one, or call a factory.
+	/// Get the handler used for requests: keep a synchronous or asynchronous handler as it is, or call a factory.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
 	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
-	/// <returns>The asynchronous handler.</returns>
-	/// <exception cref="InvalidOperationException">The handler factory threw or returned null; the original exception is the inner exception.</exception>
-	private HandlerAsync ToAsync(Method method, Container container)
+	/// <returns>The synchronous or asynchronous handler.</returns>
+	/// <exception cref="InvalidOperationException">The handler factory threw or did not return a handler; the original exception is the inner exception.</exception>
+	private RequestHandler GetHandler(Method method, Container container)
 	{
 		try
 		{
 			return Handler switch
 			{
-				Handler h =>
-					req => Task.FromResult(h(req)),
-
-				HandlerAsync h =>
-					h,
+				Domain.Handler or HandlerAsync =>
+					Handler,
 
 				HandlerFactory f =>
 					f(container) switch
 					{
-						HandlerAsync h =>
+						{ } h when h is Domain.Handler or HandlerAsync =>
 							h,
 
 						_ =>

@@ -91,8 +91,8 @@ public sealed partial class Router
 		{
 			return node.Route switch
 			{
-				Some<NodeRoute>({ Handler: HandlerAsync h }) =>
-					new Matched(h, values),
+				Some<NodeRoute>(var h) when h.Handler is Handler or HandlerAsync =>
+					new Matched(h.Handler, values),
 
 				_ =>
 					M.None
@@ -122,8 +122,8 @@ public sealed partial class Router
 		// at least one segment is left here, which a catch-all needs
 		return node.CatchAll switch
 		{
-			Some<NodeCatchAll>({ Route.Handler: HandlerAsync h } c) =>
-				new Matched(h, values.Add(c.Name, string.Join('/', parts[i..]))),
+			Some<NodeCatchAll>(var c) when c.Route.Handler is Handler or HandlerAsync =>
+				new Matched(c.Route.Handler, values.Add(c.Name, string.Join('/', parts[i..]))),
 
 			_ =>
 				M.None

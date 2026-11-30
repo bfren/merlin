@@ -41,7 +41,7 @@ public sealed partial class Router
 	}
 
 	/// <summary>
-	/// Resolve every route's handler to a <see cref="HandlerAsync"/> (calling each <see cref="HandlerFactory"/> once),
+	/// Resolve every route's handler to a <see cref="Handler"/> or a <see cref="HandlerAsync"/> (calling each <see cref="HandlerFactory"/> once),
 	/// then prevent any more routes being added.
 	/// </summary>
 	/// <param name="provider">The application's root service provider.</param>
