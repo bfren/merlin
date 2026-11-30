@@ -25,7 +25,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Empty(matched.Values);
 		}
 
@@ -46,7 +46,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 		}
 
 		[Fact]
@@ -64,7 +64,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 		}
 
 		[Fact]
@@ -82,7 +82,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 		}
 
 		[Theory]
@@ -104,7 +104,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 		}
 
 		[Fact]

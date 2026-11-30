@@ -25,7 +25,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal("docs/2026/report.pdf", matched.Values["path"]);
 		}
 
@@ -113,7 +113,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal($"{first}/{second}", matched.Values["path"]);
 		}
 
@@ -133,7 +133,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(root, matched.Handler);
+			Assert.Same(root, matched.Handler.Value);
 		}
 	}
 }

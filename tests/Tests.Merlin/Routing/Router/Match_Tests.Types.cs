@@ -202,8 +202,8 @@ public partial class Match_Tests
 				var timestamp = router.Match(Method.Get, "/events/2026-11-28T10:00:00Z");
 
 				// Assert
-				Assert.Same(day, Assert.IsType<Matched>(date).Handler);
-				Assert.Same(at, Assert.IsType<Matched>(timestamp).Handler);
+				Assert.Same(day, Assert.IsType<Matched>(date).Handler.Value);
+				Assert.Same(at, Assert.IsType<Matched>(timestamp).Handler.Value);
 			}
 		}
 	}

@@ -2,9 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin.Domain;
-using Merlin.Replies;
 using Microsoft.Extensions.DependencyInjection;
-using Wrap.Testing;
 
 namespace Merlin.Routing.Router_Tests;
 
@@ -12,6 +10,10 @@ public class Lock_Tests
 {
 	private static IServiceProvider NewProvider() =>
 		Substitute.For<IServiceProvider>();
+
+	// factories are internal now, so add them to the router directly rather than through RouteBuilder
+	private static void AddFactory(Router router, Method method, string source, HandlerFactory factory) =>
+		router.Add(method, Template.Parse(source, router.Types), factory);
 
 	// a factory returning a new handler, so the handler's origin can be checked
 	private static (HandlerFactory Factory, HandlerAsync Handler) NewFactory()
@@ -29,7 +31,7 @@ public class Lock_Tests
 	{
 		var router = new Router();
 		object? resolved = null;
-		router.Map("/things").Get(c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
+		AddFactory(router, Method.Get, "/things", c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
 		return (router, () => resolved);
 	}
 
@@ -151,7 +153,7 @@ public class Lock_Tests
 			var router = new Router();
 			var services = new ServiceCollection().AddScoped<Thing>();
 			var sp = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-			router.Map("/things").Get(c => { _ = ContainerServices[name](c); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/things", c => { _ = ContainerServices[name](c); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			var result = Record.Exception(() => router.Lock(sp, services));
@@ -174,7 +176,7 @@ public class Lock_Tests
 			var router = new Router();
 			var services = new ServiceCollection().AddSingleton(typeof(IBox<>), typeof(Box<>));
 			object? resolved = null;
-			router.Map("/things").Get(c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/things", c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			router.Lock(services.BuildServiceProvider(), services);
@@ -189,7 +191,7 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var services = new ServiceCollection().AddTransient(typeof(IBox<>), typeof(Box<>));
-			router.Map("/things").Get(c => { _ = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/things", c => { _ = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
@@ -208,7 +210,7 @@ public class Lock_Tests
 			var box = new Box<Thing>();
 			var services = new ServiceCollection().AddTransient(typeof(IBox<>), typeof(Box<>)).AddSingleton<IBox<Thing>>(box);
 			object? resolved = null;
-			router.Map("/things").Get(c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/things", c => { resolved = c.Get<IBox<Thing>>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			router.Lock(services.BuildServiceProvider(), services);
@@ -223,7 +225,7 @@ public class Lock_Tests
 			// Arrange: IEnumerable<T> has no registration of its own (decided: not supported)
 			var router = new Router();
 			var services = new ServiceCollection().AddSingleton<Thing>();
-			router.Map("/things").Get(c => { _ = c.Get<IEnumerable<Thing>>(); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/things", c => { _ = c.Get<IEnumerable<Thing>>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
@@ -238,7 +240,7 @@ public class Lock_Tests
 	public class Factories
 	{
 		private static readonly string[] All =
-			[Method.Get.Value, Method.Head.Value, Method.Post.Value, Method.Put.Value, Method.Patch.Value, Method.Delete.Value];
+			[Method.Get.Value, Method.Head.Value, Method.Post.Value, Method.Put.Value, Method.Patch.Value, Method.Delete.Value, Method.Trace.Value];
 
 		public static TheoryData<string> Methods =>
 			[.. All];
@@ -293,7 +295,7 @@ public class Lock_Tests
 			var thing = new Thing();
 			_ = sp.GetService(typeof(Thing)).Returns(thing);
 			object? resolved = null;
-			router.Map("/posts").Get(c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
+			AddFactory(router, Method.Get, "/posts", c => { resolved = c.Get<Thing>(); return Substitute.For<HandlerAsync>(); });
 
 			// Act
 			router.Lock(sp, new ServiceCollection().AddSingleton(thing));
@@ -308,7 +310,7 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (factory, _) = NewFactory();
-			router.Map("/posts").Get(factory);
+			AddFactory(router, Method.Get, "/posts", factory);
 			router.Lock(NewProvider(), new ServiceCollection());
 			factory.ClearReceivedCalls();
 
@@ -329,14 +331,14 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (factory, handler) = NewFactory();
-			router.Map("/posts/{id:int}").Get(factory);
+			AddFactory(router, Method.Get, "/posts/{id:int}", factory);
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Act
 			var result = router.Match(Method.Get, $"/posts/{Rnd.Int}");
 
 			// Assert
-			Assert.Same(handler, Assert.IsType<Matched>(result).Handler);
+			Assert.Same(handler, Assert.IsType<Matched>(result).Handler.Value);
 		}
 
 		[Fact]
@@ -345,14 +347,14 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (factory, handler) = NewFactory();
-			router.Map("/posts").Get(factory);
+			AddFactory(router, Method.Get, "/posts", factory);
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Act
 			var result = router.Match(Method.Head, "/posts");
 
 			// Assert
-			Assert.Same(handler, Assert.IsType<Matched>(result).Handler);
+			Assert.Same(handler, Assert.IsType<Matched>(result).Handler.Value);
 		}
 
 		[Fact]
@@ -361,14 +363,14 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (factory, handler) = NewFactory();
-			router.Map("/files/{path:*}").Get(factory);
+			AddFactory(router, Method.Get, "/files/{path:*}", factory);
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Act
 			var result = router.Match(Method.Get, "/files/a/b.txt");
 
 			// Assert
-			Assert.Same(handler, Assert.IsType<Matched>(result).Handler);
+			Assert.Same(handler, Assert.IsType<Matched>(result).Handler.Value);
 		}
 
 		[Fact]
@@ -383,28 +385,39 @@ public class Lock_Tests
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Assert
-			Assert.Same(handler, Assert.IsType<Matched>(router.Match(Method.Get, "/posts")).Handler);
+			Assert.Same(handler, Assert.IsType<Matched>(router.Match(Method.Get, "/posts")).Handler.Value);
 		}
 
 		[Fact]
-		public async Task Sync_Handler_Is_Matched_As_Async_Handler_Returning_Its_Result()
+		public void Sync_Handler_Is_Matched_Unchanged()
 		{
 			// Arrange
 			var router = new Router();
-			var reply = Reply.Text(Rnd.Str).AssertOk();
 			var handler = Substitute.For<Handler>();
-			var req = Extensions.ReqExtensions_Tests.Helpers.NewReq();
-			_ = handler(req).Returns(reply);
 			router.Map("/posts").Get(handler);
-			router.Lock(NewProvider(), new ServiceCollection());
-			var matched = Assert.IsType<Matched>(router.Match(Method.Get, "/posts"));
 
 			// Act
-			var result = await matched.Handler(req);
+			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Assert
-			Assert.Same(reply, result.AssertOk());
-			_ = handler.Received(1).Invoke(req);
+			var matched = Assert.IsType<Matched>(router.Match(Method.Get, "/posts"));
+			Assert.Same(handler, matched.Handler.Value);
+		}
+
+		[Fact]
+		public void Sync_Handler_From_Factory_Is_Matched_Unchanged()
+		{
+			// Arrange
+			var router = new Router();
+			var handler = Substitute.For<Handler>();
+			AddFactory(router, Method.Get, "/posts", _ => handler);
+
+			// Act
+			router.Lock(NewProvider(), new ServiceCollection());
+
+			// Assert
+			var matched = Assert.IsType<Matched>(router.Match(Method.Get, "/posts"));
+			Assert.Same(handler, matched.Handler.Value);
 		}
 
 		[Fact]
@@ -433,7 +446,7 @@ public class Lock_Tests
 			var inner = new InvalidOperationException(Rnd.Str);
 			var factory = Substitute.For<HandlerFactory>();
 			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw inner);
-			router.Map("/posts/{id:int}").Post(factory);
+			AddFactory(router, Method.Post, "/posts/{id:int}", factory);
 
 			// Act
 			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
@@ -453,7 +466,7 @@ public class Lock_Tests
 			var inner = new InvalidOperationException(Rnd.Str);
 			var factory = Substitute.For<HandlerFactory>();
 			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw inner);
-			router.Map("/files/{path:*}").Get(factory);
+			AddFactory(router, Method.Get, "/files/{path:*}", factory);
 
 			// Act
 			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
@@ -500,7 +513,7 @@ public class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (factory, _) = NewFactory();
-			router.Map("/posts").Get(factory);
+			AddFactory(router, Method.Get, "/posts", factory);
 			router.Lock(NewProvider(), new ServiceCollection());
 
 			// Act

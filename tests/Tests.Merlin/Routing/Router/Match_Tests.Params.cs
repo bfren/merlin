@@ -26,7 +26,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal(name, Assert.IsType<string>(matched.Values["name"]));
 		}
 

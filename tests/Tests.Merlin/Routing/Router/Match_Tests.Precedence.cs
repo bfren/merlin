@@ -27,8 +27,8 @@ public partial class Match_Tests
 			var other = router.Match(Method.Get, "/posts/other");
 
 			// Assert
-			Assert.Same(literal, Assert.IsType<Matched>(latest).Handler);
-			Assert.Same(param, Assert.IsType<Matched>(other).Handler);
+			Assert.Same(literal, Assert.IsType<Matched>(latest).Handler.Value);
+			Assert.Same(param, Assert.IsType<Matched>(other).Handler.Value);
 		}
 
 		[Fact]
@@ -49,10 +49,10 @@ public partial class Match_Tests
 
 			// Assert
 			var n = Assert.IsType<Matched>(number);
-			Assert.Same(typed, n.Handler);
+			Assert.Same(typed, n.Handler.Value);
 			Assert.Equal(42, n.Values["id"]);
 			var t = Assert.IsType<Matched>(text);
-			Assert.Same(untyped, t.Handler);
+			Assert.Same(untyped, t.Handler.Value);
 			Assert.Equal("hello", t.Values["slug"]);
 		}
 
@@ -76,9 +76,9 @@ public partial class Match_Tests
 			var other = router.Match(Method.Get, "/files/other");
 
 			// Assert
-			Assert.Same(literal, Assert.IsType<Matched>(readme).Handler);
-			Assert.Same(param, Assert.IsType<Matched>(number).Handler);
-			Assert.Same(catchAll, Assert.IsType<Matched>(other).Handler);
+			Assert.Same(literal, Assert.IsType<Matched>(readme).Handler.Value);
+			Assert.Same(param, Assert.IsType<Matched>(number).Handler.Value);
+			Assert.Same(catchAll, Assert.IsType<Matched>(other).Handler.Value);
 		}
 
 		[Fact]
@@ -98,7 +98,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(param, matched.Handler);
+			Assert.Same(param, matched.Handler.Value);
 			Assert.Equal("latest", matched.Values["slug"]);
 		}
 
@@ -118,7 +118,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(catchAll, matched.Handler);
+			Assert.Same(catchAll, matched.Handler.Value);
 			Assert.Equal("42/download", matched.Values["path"]);
 		}
 
@@ -150,7 +150,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(shortFirst ? shortHandler : intHandler, matched.Handler);
+			Assert.Same(shortFirst ? shortHandler : intHandler, matched.Handler.Value);
 		}
 
 		[Fact]
@@ -176,8 +176,8 @@ public partial class Match_Tests
 			var b = second.Match(Method.Get, "/posts/latest");
 
 			// Assert
-			Assert.Same(literalA, Assert.IsType<Matched>(a).Handler);
-			Assert.Same(literalB, Assert.IsType<Matched>(b).Handler);
+			Assert.Same(literalA, Assert.IsType<Matched>(a).Handler.Value);
+			Assert.Same(literalB, Assert.IsType<Matched>(b).Handler.Value);
 		}
 	}
 }

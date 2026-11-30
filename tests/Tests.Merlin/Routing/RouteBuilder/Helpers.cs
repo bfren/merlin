@@ -13,4 +13,7 @@ public sealed class TestEndpoints
 {
 	public Task<Result<Reply>> Handle(Req _) =>
 		Task.FromResult(Reply.Text(Rnd.Str));
+
+	public Result<Reply> HandleSync(Req _) =>
+		Reply.Text(Rnd.Str);
 }

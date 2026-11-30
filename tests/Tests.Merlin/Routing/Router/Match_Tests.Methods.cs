@@ -26,8 +26,8 @@ public partial class Match_Tests
 			var postResult = router.Match(Method.Post, "/posts");
 
 			// Assert
-			Assert.Same(get, Assert.IsType<Matched>(getResult).Handler);
-			Assert.Same(post, Assert.IsType<Matched>(postResult).Handler);
+			Assert.Same(get, Assert.IsType<Matched>(getResult).Handler.Value);
+			Assert.Same(post, Assert.IsType<Matched>(postResult).Handler.Value);
 		}
 
 		[Fact]
@@ -61,7 +61,7 @@ public partial class Match_Tests
 			var result = router.Match(Method.Head, "/posts");
 
 			// Assert
-			Assert.Same(handler, Assert.IsType<Matched>(result).Handler);
+			Assert.Same(handler, Assert.IsType<Matched>(result).Handler.Value);
 		}
 
 		[Fact]
@@ -79,7 +79,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal(42, matched.Values["id"]);
 		}
 
@@ -100,8 +100,8 @@ public partial class Match_Tests
 			var getResult = router.Match(Method.Get, "/posts");
 
 			// Assert
-			Assert.Same(head, Assert.IsType<Matched>(headResult).Handler);
-			Assert.Same(get, Assert.IsType<Matched>(getResult).Handler);
+			Assert.Same(head, Assert.IsType<Matched>(headResult).Handler.Value);
+			Assert.Same(get, Assert.IsType<Matched>(getResult).Handler.Value);
 		}
 
 		[Fact]

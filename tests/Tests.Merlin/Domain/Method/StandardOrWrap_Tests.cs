@@ -6,7 +6,7 @@ namespace Merlin.Domain.Method_Tests;
 public class StandardOrWrap_Tests
 {
 	private static readonly Method[] Named =
-		[Method.Get, Method.Head, Method.Post, Method.Put, Method.Delete, Method.Patch, Method.Options, Method.Connect];
+		[Method.Get, Method.Head, Method.Post, Method.Put, Method.Delete, Method.Patch, Method.Options, Method.Connect, Method.Trace];
 
 	[Theory]
 	[InlineData("GET")]
@@ -17,6 +17,7 @@ public class StandardOrWrap_Tests
 	[InlineData("PATCH")]
 	[InlineData("OPTIONS")]
 	[InlineData("CONNECT")]
+	[InlineData("TRACE")]
 	public void Standard_Method_Returns_Named_Instance(string value)
 	{
 		// Arrange
