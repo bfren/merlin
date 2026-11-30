@@ -2,15 +2,21 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Merlin.Domain;
 using Wrap;
-using Wrap.Extensions;
 
 namespace Merlin.Routing;
 
 public sealed partial class Router
 {
+	/// <summary>
+	/// The result for a path no route matches, shared because it holds nothing.
+	/// </summary>
+	private static readonly NotFound NotFoundMatch =
+		new();
+
 	/// <summary>
 	/// Match an HTTP method and path against the routes.
 	/// </summary>
@@ -23,21 +29,31 @@ public sealed partial class Router
 		var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
-		var found = Find(method, parts).Match(
-			fNone: () => method == Method.Head ? Find(Method.Get, parts) : M.None,
-			fSome: M.Wrap
-		);
-
-		if (found is Some<Matched>(var (handler, values)))
+		var found = Find(method, parts);
+		if (found is None && method == Method.Head)
 		{
-			return new Matched(handler, values);
+			found = Find(Method.Get, parts);
+		}
+
+		// Find has already built the Matched, so return it rather than copying it
+		if (found is Some<Matched>(var matched))
+		{
+			return matched;
 		}
 
 		// no route for this method: which methods does the path match?
-		var allowed = tries.Keys.Where(m => Find(m, parts) is Some<Matched>).ToList();
-		if (allowed.Count == 0)
+		List<Method>? allowed = null;
+		foreach (var m in tries.Keys)
 		{
-			return new NotFound();
+			if (Find(m, parts) is Some<Matched>)
+			{
+				(allowed ??= []).Add(m);
+			}
+		}
+
+		if (allowed is null)
+		{
+			return NotFoundMatch;
 		}
 
 		// a route with GET answers HEAD too

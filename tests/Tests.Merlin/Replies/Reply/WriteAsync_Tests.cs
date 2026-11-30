@@ -7,7 +7,7 @@ using static Merlin.Replies.Helpers;
 
 namespace Merlin.Replies.Reply_Tests;
 
-public class WriteAsync_Tests
+public partial class WriteAsync_Tests
 {
 	public class Status
 	{

@@ -1,6 +1,8 @@
 // Merlin: .NET HTTP Server.
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -33,10 +35,19 @@ public abstract partial record class Reply
 	/// </summary>
 	/// <param name="contentType">Value of the Content-Type header.</param>
 	protected Reply(string contentType) =>
-		Headers = ImmutableDictionary<string, string>.Empty
-			.Add("Content-Type", contentType)
-			.Add("Server", "Merlin")
-			.Add("X-Clacks-Overhead", "GNU Terry Pratchett");
+		Headers = DefaultHeaders.GetOrAdd(
+			contentType,
+			static t => ImmutableDictionary<string, string>.Empty
+				.Add("Content-Type", t)
+				.Add("Server", "Merlin")
+				.Add("X-Clacks-Overhead", "GNU Terry Pratchett")
+		);
+
+	/// <summary>
+	/// Default headers for each content type, built once: the dictionaries are immutable, so every reply can share them.
+	/// </summary>
+	private static readonly ConcurrentDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
+		new(StringComparer.Ordinal);
 
 	/// <summary>
 	/// Write the status code, headers and body to the response.
@@ -50,13 +61,38 @@ public abstract partial record class Reply
 	/// </returns>
 	public Task<Result<bool>> WriteAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken)
 	{
-		SetHeaders(response);
-		return R.TryAsync(async () =>
+		try
 		{
-			await WriteBodyAsync(response.Body, json, cancellationToken);
-			return true;
-		});
+			SetHeaders(response);
+
+			var write = WriteBodyAsync(response.Body, json, cancellationToken);
+			return write.IsCompletedSuccessfully ? Written : AwaitWrite(write);
+		}
+		catch (Exception ex)
+		{
+			return R.Fail<bool>(ex).AsTask();
+		}
+
+		// the body is still being written (e.g. a large body or a slow client)
+		static async Task<Result<bool>> AwaitWrite(Task write)
+		{
+			try
+			{
+				await write;
+				return R.True;
+			}
+			catch (Exception ex)
+			{
+				return R.Fail(ex);
+			}
+		}
 	}
+
+	/// <summary>
+	/// The result of a write that has finished, shared because it never changes.
+	/// </summary>
+	private static readonly Task<Result<bool>> Written =
+		R.True.AsTask();
 
 	/// <summary>
 	/// Copy the status code and headers onto the response.

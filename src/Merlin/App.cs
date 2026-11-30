@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wrap;
-using Wrap.Extensions;
 
 namespace Merlin;
 
@@ -130,7 +129,7 @@ public sealed class App
 	private async Task Adapter(ILogger logger, HttpContext ctx)
 	{
 		// use Router to match request against registered routes
-		var method = Method.Wrap(ctx.Request.Method);
+		var method = Method.StandardOrWrap(ctx.Request.Method);
 		var path = ctx.Request.Path.Value ?? "/";
 		var reply = Router.Match(method, path) switch
 		{
@@ -141,7 +140,7 @@ public sealed class App
 				Reply.MethodNotAllowed(n.Allowed),
 
 			NotFound =>
-				Reply.NotFound()
+				NotFoundReply
 		};
 
 		// a cancelled request is not an error, nobody is there to read a reply
@@ -150,25 +149,36 @@ public sealed class App
 			return;
 		}
 
-		// HEAD reply returns the same headers as GET, but no body
+		// HEAD requires no body
 		if (method == Method.Head)
 		{
 			ctx.Response.Body = Stream.Null;
 		}
 
 		// write reply to the HTTP response and log any Failure values
-		Task<Result<bool>> write(Reply r) =>
-			r.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+		// (pattern matching rather than BindAsync, so a request allocates no closures)
+		var written = reply switch
+		{
+			Ok<Reply>(var r) =>
+				await r.WriteAsync(ctx.Response, Json, ctx.RequestAborted),
 
-		_ = await reply
-			.BindAsync(write)
-			.IfFailedAsync(async f =>
+			Failure handlerFailure =>
+				handlerFailure
+		};
+
+		if (written is Failure failed)
+		{
+			logger.Log(failed);
+			if (!ctx.Response.HasStarted && Reply.Error(failed) is Ok<Reply>(var error))
 			{
-				logger.Log(f);
-				if (!ctx.Response.HasStarted)
-				{
-					_ = await Reply.Error(f).BindAsync(write);
-				}
-			});
+				_ = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+			}
+		}
 	}
+
+	/// <summary>
+	/// The reply for a path no route matches, shared because replies are immutable.
+	/// </summary>
+	private static readonly Result<Reply> NotFoundReply =
+		Reply.NotFound();
 }
