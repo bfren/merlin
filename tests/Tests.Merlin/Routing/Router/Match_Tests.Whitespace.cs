@@ -67,6 +67,41 @@ public partial class Match_Tests
 		}
 
 		[Fact]
+		public void Catch_All_Keeps_Leading_And_Trailing_Spaces()
+		{
+			// Arrange
+			var router = new Router();
+			router.Map("/files/{path:*}").Get(NewHandler());
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var result = router.Match(Method.Get, "/files/ a/ /b ");
+
+			// Assert
+			var matched = Assert.IsType<Matched>(result);
+			Assert.Equal(" a/ /b ", matched.Values["path"]);
+		}
+
+		// a typed param keeps whatever its parser does: int, like other number types, allows leading and trailing spaces
+		[Fact]
+		public void Typed_Param_Parses_As_Its_Type_Does()
+		{
+			// Arrange
+			var router = new Router();
+			router.Map("/posts/{id:int}").Get(NewHandler());
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var result = router.Match(Method.Get, "/posts/ 42 ");
+
+			// Assert
+			var matched = Assert.IsType<Matched>(result);
+			Assert.Equal(42, matched.Values["id"]);
+		}
+
+		[Fact]
 		public void Space_Segment_Is_Not_Removed()
 		{
 			// Arrange

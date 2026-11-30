@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Merlin.Domain;
+using Microsoft.AspNetCore.Http;
 
 namespace Merlin.Replies.Reply_Tests;
 
@@ -13,7 +14,7 @@ public class Headers_Tests
 	/// </summary>
 	private sealed record class CustomReply(string Type) : Reply(Type)
 	{
-		protected override Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+		protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
 			Task.CompletedTask;
 	}
 

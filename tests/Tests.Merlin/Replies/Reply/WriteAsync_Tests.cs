@@ -91,6 +91,28 @@ public partial class WriteAsync_Tests
 
 	public class Body
 	{
+		[Theory]
+		[InlineData("text", "Café ☕ 日本")]
+		[InlineData("html", "<p>Café ☕ 日本</p>")]
+		[InlineData("json", """{"id":42,"name":"Merlin"}""")]
+		public async Task Writes_Through_Body_Writer(string type, string expected)
+		{
+			// Arrange
+			Reply reply = type switch
+			{
+				"text" => new TextReply(expected),
+				"html" => new HtmlReply(expected),
+				_ => new JsonReply<TestDto>(new(42, "Merlin"))
+			};
+
+			// Act
+			var (result, body) = await WriteToBodyWriterAsync(reply);
+
+			// Assert
+			result.AssertTrue();
+			Assert.Equal(expected, body);
+		}
+
 		[Fact]
 		public async Task Returns_True_When_Written()
 		{

@@ -27,7 +27,7 @@ public partial class WriteAsync_Tests
 				base.SetHeaders(response);
 			}
 
-			protected override Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
 				Body();
 		}
 
