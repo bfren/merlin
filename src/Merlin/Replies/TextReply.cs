@@ -1,11 +1,10 @@
 // Merlin: .NET HTTP Server.
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 
 namespace Merlin.Replies;
 
@@ -16,6 +15,6 @@ namespace Merlin.Replies;
 public sealed record class TextReply(string? Content) : Reply("text/plain; charset=utf-8")
 {
 	/// <inheritdoc/>
-	protected override Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken) =>
-		stream.WriteAsync(Encoding.UTF8.GetBytes(Content ?? string.Empty), cancellationToken).AsTask();
+	protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+		WriteTextAsync(response, Content, cancellationToken);
 }

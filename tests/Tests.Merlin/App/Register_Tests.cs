@@ -62,14 +62,14 @@ public class Register_Tests
 		}
 
 		[Fact]
-		public async Task Registered_Class_Reaches_Handler_Factory()
+		public async Task Registered_Class_Reaches_Endpoint_Selector()
 		{
 			// Arrange
 			Greeter? resolved = null;
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(c => { resolved = c.Get<Greeter>(); return Handler(); }),
+				r => r.Map("/").Get<Greeter>(g => { resolved = g; return Handler(); }),
 				setup: app => app.Register<Greeter>()
 			);
 
@@ -85,7 +85,7 @@ public class Register_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(c => { resolved = c.Get<Welcomer>(); return Handler(); }),
+				r => r.Map("/").Get<Welcomer>(w => { resolved = w; return Handler(); }),
 				setup: app => app.Register<Greeter>().AddSingleton<Welcomer>()
 			);
 
@@ -94,7 +94,7 @@ public class Register_Tests
 		}
 
 		[Fact]
-		public async Task Is_One_Instance_Across_Factories()
+		public async Task Is_One_Instance_Across_Routes()
 		{
 			// Arrange
 			Greeter? first = null;
@@ -103,8 +103,8 @@ public class Register_Tests
 			// Act
 			await using var host = await TestHost.StartAsync(
 				r => r
-					.Map("/a").Get(c => { first = c.Get<Greeter>(); return Handler(); })
-					.Map("/b").Get(c => { second = c.Get<Greeter>(); return Handler(); }),
+					.Map("/a").Get<Greeter>(g => { first = g; return Handler(); })
+					.Map("/b").Get<Greeter>(g => { second = g; return Handler(); }),
 				setup: app => app.Register<Greeter>()
 			);
 
@@ -145,14 +145,14 @@ public class Register_Tests
 		}
 
 		[Fact]
-		public async Task Registered_Implementation_Reaches_Handler_Factory_As_Service()
+		public async Task Registered_Implementation_Reaches_Endpoint_Selector_As_Service()
 		{
 			// Arrange
 			IGreeter? resolved = null;
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(c => { resolved = c.Get<IGreeter>(); return Handler(); }),
+				r => r.Map("/").Get<IGreeter>(g => { resolved = g; return Handler(); }),
 				setup: app => app.Register<IGreeter, Greeter>()
 			);
 

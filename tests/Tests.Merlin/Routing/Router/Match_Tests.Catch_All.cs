@@ -25,7 +25,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal("docs/2026/report.pdf", matched.Values["path"]);
 		}
 
@@ -44,6 +44,45 @@ public partial class Match_Tests
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
 			Assert.Equal("readme.txt", matched.Values["path"]);
+		}
+
+		[Theory]
+		[InlineData("/files/docs//2026/report.pdf")]
+		[InlineData("/files//docs/2026//report.pdf")]
+		[InlineData("//files/docs/2026/report.pdf//")]
+		[InlineData("/files/docs///2026/report.pdf/")]
+		public void Drops_Empty_Segments_From_Value(string path)
+		{
+			// Arrange
+			var router = new Router();
+			router.Map("/files/{path:*}").Get(NewHandler());
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var result = router.Match(Method.Get, path);
+
+			// Assert
+			var matched = Assert.IsType<Matched>(result);
+			Assert.Equal("docs/2026/report.pdf", matched.Values["path"]);
+		}
+
+		[Theory]
+		[InlineData("/files/")]
+		[InlineData("/files//")]
+		public void Empty_Segments_Are_Not_A_Segment(string path)
+		{
+			// Arrange
+			var router = new Router();
+			router.Map("/files/{path:*}").Get(NewHandler());
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var result = router.Match(Method.Get, path);
+
+			// Assert
+			Assert.IsType<NotFound>(result);
 		}
 
 		[Fact]
@@ -113,7 +152,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(handler, matched.Handler);
+			Assert.Same(handler, matched.Handler.Value);
 			Assert.Equal($"{first}/{second}", matched.Values["path"]);
 		}
 
@@ -133,7 +172,7 @@ public partial class Match_Tests
 
 			// Assert
 			var matched = Assert.IsType<Matched>(result);
-			Assert.Same(root, matched.Handler);
+			Assert.Same(root, matched.Handler.Value);
 		}
 	}
 }

@@ -1,8 +1,10 @@
 // Merlin: .NET HTTP Server.
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,7 +35,25 @@ public abstract partial record class Reply
 	/// </summary>
 	/// <param name="contentType">Value of the Content-Type header.</param>
 	protected Reply(string contentType) =>
-		Headers = ImmutableDictionary<string, string>.Empty
+		Headers = DefaultHeaders.TryGetValue(contentType, out var headers) ? headers : BuildHeaders(contentType);
+
+	/// <summary>
+	/// Default headers for Merlin's own content types, built once: the dictionaries are immutable, so every reply can share them.
+	/// </summary>
+	/// <remarks>
+	/// A fixed set, so a subclass whose content type changes per reply (e.g. a multipart boundary) can't grow it.
+	/// </remarks>
+	private static readonly FrozenDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
+		new[] { "application/json", "text/html; charset=utf-8", "text/plain; charset=utf-8" }
+			.ToFrozenDictionary(static t => t, BuildHeaders, StringComparer.Ordinal);
+
+	/// <summary>
+	/// Build Merlin's default headers for a content type.
+	/// </summary>
+	/// <param name="contentType">Value of the Content-Type header.</param>
+	/// <returns>Content-Type, Server and X-Clacks-Overhead headers.</returns>
+	private static ImmutableDictionary<string, string> BuildHeaders(string contentType) =>
+		ImmutableDictionary<string, string>.Empty
 			.Add("Content-Type", contentType)
 			.Add("Server", "Merlin")
 			.Add("X-Clacks-Overhead", "GNU Terry Pratchett");
@@ -50,13 +70,38 @@ public abstract partial record class Reply
 	/// </returns>
 	public Task<Result<bool>> WriteAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken)
 	{
-		SetHeaders(response);
-		return R.TryAsync(async () =>
+		try
 		{
-			await WriteBodyAsync(response.Body, json, cancellationToken);
-			return true;
-		});
+			SetHeaders(response);
+
+			var write = WriteBodyAsync(response, json, cancellationToken);
+			return write.IsCompletedSuccessfully ? Written : AwaitWrite(write);
+		}
+		catch (Exception ex)
+		{
+			return R.Fail<bool>(ex).AsTask();
+		}
+
+		// the body is still being written (e.g. a large body or a slow client)
+		static async Task<Result<bool>> AwaitWrite(Task write)
+		{
+			try
+			{
+				await write;
+				return R.True;
+			}
+			catch (Exception ex)
+			{
+				return R.Fail(ex);
+			}
+		}
 	}
+
+	/// <summary>
+	/// The result of a write that has finished, shared because it never changes.
+	/// </summary>
+	private static readonly Task<Result<bool>> Written =
+		R.True.AsTask();
 
 	/// <summary>
 	/// Copy the status code and headers onto the response.
@@ -72,11 +117,27 @@ public abstract partial record class Reply
 	}
 
 	/// <summary>
-	/// Write the reply body to the response stream.
+	/// Write the reply body to the response, after its status code and headers have been set.
 	/// </summary>
-	/// <param name="stream">Response body stream.</param>
+	/// <param name="response">HTTP response - write the body through <see cref="HttpResponse.BodyWriter"/> and flush it.</param>
 	/// <param name="json">The application's JSON options - replies without a JSON body ignore them.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
 	/// <returns>A task that completes when the body has been written.</returns>
-	protected abstract Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken cancellationToken);
+	protected abstract Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Write UTF-8 text to the response body and flush it, without allocating a byte array.
+	/// </summary>
+	/// <param name="response">HTTP response.</param>
+	/// <param name="text">Text to write (null writes an empty body).</param>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	/// <returns>A task that completes when the body has been flushed: <see cref="Task.CompletedTask"/> if the flush finished at once.</returns>
+	protected static Task WriteTextAsync(HttpResponse response, string? text, CancellationToken cancellationToken)
+	{
+		var writer = response.BodyWriter;
+		_ = EncodingExtensions.GetBytes(Encoding.UTF8, text, writer);
+
+		var flush = writer.FlushAsync(cancellationToken);
+		return flush.IsCompletedSuccessfully ? Task.CompletedTask : flush.AsTask();
+	}
 }

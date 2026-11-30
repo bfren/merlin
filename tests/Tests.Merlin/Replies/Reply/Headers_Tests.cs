@@ -1,12 +1,69 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Text.Json;
 using Merlin.Domain;
+using Microsoft.AspNetCore.Http;
 
 namespace Merlin.Replies.Reply_Tests;
 
 public class Headers_Tests
 {
+	/// <summary>
+	/// A reply with any content type, as a subclass outside Merlin could make.
+	/// </summary>
+	private sealed record class CustomReply(string Type) : Reply(Type)
+	{
+		protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+			Task.CompletedTask;
+	}
+
+	[Fact]
+	public void Known_Content_Type_Shares_Headers()
+	{
+		// Arrange
+
+		// Act
+		var text = (new TextReply(Rnd.Str).Headers, new TextReply(Rnd.Str).Headers);
+		var html = (new HtmlReply(Rnd.Str).Headers, new HtmlReply(Rnd.Str).Headers);
+		var json = (new JsonReply<int>(Rnd.Int).Headers, new JsonReply<int>(Rnd.Int).Headers);
+
+		// Assert
+		Assert.Same(text.Item1, text.Item2);
+		Assert.Same(html.Item1, html.Item2);
+		Assert.Same(json.Item1, json.Item2);
+	}
+
+	[Fact]
+	public void Other_Content_Type_Has_Default_Headers()
+	{
+		// Arrange
+		var type = Rnd.Str;
+
+		// Act
+		var result = new CustomReply(type).Headers;
+
+		// Assert
+		Assert.Equal(3, result.Count);
+		Assert.Equal(type, result["Content-Type"]);
+		Assert.Equal("Merlin", result["Server"]);
+		Assert.Equal("GNU Terry Pratchett", result["X-Clacks-Overhead"]);
+	}
+
+	[Fact]
+	public void Other_Content_Type_Is_Not_Cached()
+	{
+		// Arrange
+		var type = Rnd.Str;
+
+		// Act
+		var first = new CustomReply(type).Headers;
+		var second = new CustomReply(type).Headers;
+
+		// Assert
+		Assert.NotSame(first, second);
+	}
+
 	[Fact]
 	public void Has_Default_Headers()
 	{

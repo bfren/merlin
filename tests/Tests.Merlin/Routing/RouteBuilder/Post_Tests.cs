@@ -86,64 +86,9 @@ public class Post_Tests
 		Assert.Same(builder, sync);
 	}
 
-	[Fact]
-	public void Adds_Factory_For_POST()
-	{
-		// Arrange
-		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
 
-		// Act
-		builder.Post(Substitute.For<HandlerFactory>());
 
-		// Assert
-		Assert.IsType<InvalidOperationException>(AddAgain(router, template, Method.Post));
-	}
 
-	[Fact]
-	public void Factory_Overload_Returns_Same_Builder()
-	{
-		// Arrange
-		var router = new Router();
-		var builder = router.Map("/posts");
-
-		// Act
-		var factory = builder.Post(Substitute.For<HandlerFactory>());
-
-		// Assert
-		Assert.Same(builder, factory);
-	}
-
-	[Fact]
-	public void Does_Not_Call_Factory()
-	{
-		// Arrange
-		var router = new Router();
-		var factory = Substitute.For<HandlerFactory>();
-
-		// Act
-		router.Map("/posts").Post(factory);
-
-		// Assert
-		Assert.Empty(factory.ReceivedCalls());
-	}
-
-	[Fact]
-	public void Lambda_Taking_Container_Is_Added_As_Factory()
-	{
-		// Arrange
-		var router = new Router();
-		var sp = Substitute.For<IServiceProvider>();
-		Container? received = null;
-
-		// Act
-		router.Map("/posts").Post(c => { received = c; return Substitute.For<HandlerAsync>(); });
-		router.Lock(sp, new ServiceCollection());
-
-		// Assert
-		Assert.NotNull(received);
-	}
 
 	[Fact]
 	public void Adds_Endpoint_Handler_For_POST()
@@ -219,5 +164,97 @@ public class Post_Tests
 		// Assert
 		var ioe = Assert.IsType<InvalidOperationException>(ex);
 		Assert.Contains(nameof(TestEndpoints), ioe.InnerException?.Message);
+	}
+
+	[Fact]
+	public void Adds_Sync_Endpoint_Handler_For_POST()
+	{
+		// Arrange
+		var router = new Router();
+		var template = Template.Parse("/posts", router.Types);
+		var builder = new RouteBuilder(router, template);
+
+		// Act
+		builder.Post<TestEndpoints>(e => e.HandleSync);
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(AddAgain(router, template, Method.Post));
+	}
+
+	[Fact]
+	public void Sync_Endpoint_Overload_Returns_Same_Builder()
+	{
+		// Arrange
+		var router = new Router();
+		var builder = router.Map("/posts");
+
+		// Act
+		var endpoint = builder.Post<TestEndpoints>(e => e.HandleSync);
+
+		// Assert
+		Assert.Same(builder, endpoint);
+	}
+
+	[Fact]
+	public void Does_Not_Call_Sync_Endpoint_Selector()
+	{
+		// Arrange
+		var router = new Router();
+		var select = Substitute.For<Func<TestEndpoints, Handler>>();
+
+		// Act
+		router.Map("/posts").Post(select);
+
+		// Assert
+		Assert.Empty(select.ReceivedCalls());
+	}
+
+	[Fact]
+	public void Lock_Passes_Endpoint_From_Provider_To_Sync_Selector()
+	{
+		// Arrange
+		var router = new Router();
+		var endpoints = new TestEndpoints();
+		var services = new ServiceCollection().AddSingleton(endpoints);
+		TestEndpoints? received = null;
+		router.Map("/posts").Post<TestEndpoints>(e => { received = e; return e.HandleSync; });
+
+		// Act
+		router.Lock(services.BuildServiceProvider(), services);
+
+		// Assert
+		Assert.Same(endpoints, received);
+	}
+
+	[Fact]
+	public void Sync_Method_Group_Is_Matched_As_Sync_Handler()
+	{
+		// Arrange
+		var router = new Router();
+		var services = new ServiceCollection().AddSingleton(new TestEndpoints());
+		router.Map("/posts").Post<TestEndpoints>(e => e.HandleSync);
+		router.Lock(services.BuildServiceProvider(), services);
+
+		// Act
+		var result = router.Match(Method.Post, "/posts");
+
+		// Assert
+		Assert.True(Assert.IsType<Matched>(result).Handler is Handler);
+	}
+
+	[Fact]
+	public void Async_Method_Group_Is_Matched_As_Async_Handler()
+	{
+		// Arrange
+		var router = new Router();
+		var services = new ServiceCollection().AddSingleton(new TestEndpoints());
+		router.Map("/posts").Post<TestEndpoints>(e => e.Handle);
+		router.Lock(services.BuildServiceProvider(), services);
+
+		// Act
+		var result = router.Match(Method.Post, "/posts");
+
+		// Assert
+		Assert.True(Assert.IsType<Matched>(result).Handler is HandlerAsync);
 	}
 }

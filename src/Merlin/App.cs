@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wrap;
-using Wrap.Extensions;
 
 namespace Merlin;
 
@@ -25,7 +24,7 @@ namespace Merlin;
 /// A Merlin application: builds a Kestrel host, holds the <see cref="Routing.Router"/> and JSON options,
 /// and dispatches each request to the handler of the route it matches.
 /// </summary>
-public sealed class App
+public sealed partial class App
 {
 	/// <summary>
 	/// The underlying ASP.NET Core builder - use it to configure hosting (ports, logging, services)
@@ -53,6 +52,7 @@ public sealed class App
 		Builder = WebApplication.CreateSlimBuilder(args);
 		// replies set Server: Merlin; this stops Kestrel's own rejections (e.g. 400 with no Host) sending Server: Kestrel
 		_ = Builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+
 		Json = new()
 		{
 			NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
@@ -60,14 +60,15 @@ public sealed class App
 			PropertyNameCaseInsensitive = true,
 			TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, Merlin.Json.Default])
 		};
+
 		Router = new();
 	}
 
 	/// <summary>
-	/// Register a class as a singleton, so handler factories can resolve it.
+	/// Register a class as a singleton, so an endpoint class route (e.g. <c>Get&lt;T&gt;(e => e.Get)</c>) can resolve it.
 	/// </summary>
 	/// <remarks>
-	/// The same as <c>Builder.Services.AddSingleton&lt;T&gt;()</c>. Handler factories can only resolve singletons.
+	/// The same as <c>Builder.Services.AddSingleton&lt;T&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
 	/// </remarks>
 	/// <typeparam name="T">Service type, created by the container from its public constructor.</typeparam>
 	/// <returns>The application's service collection, to add more services.</returns>
@@ -76,12 +77,12 @@ public sealed class App
 		Builder.Services.AddSingleton<T>();
 
 	/// <summary>
-	/// Register an implementation of a service as a singleton, so handler factories can resolve it.
+	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it.
 	/// </summary>
 	/// <remarks>
-	/// The same as <c>Builder.Services.AddSingleton&lt;TService, TImplementation&gt;()</c>. Handler factories can only resolve singletons.
+	/// The same as <c>Builder.Services.AddSingleton&lt;TService, TImplementation&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
 	/// </remarks>
-	/// <typeparam name="TService">Service type that handler factories resolve, e.g. an interface.</typeparam>
+	/// <typeparam name="TService">Service type that routes resolve, e.g. an interface.</typeparam>
 	/// <typeparam name="TImplementation">Implementation type, created by the container from its public constructor.</typeparam>
 	/// <returns>The application's service collection, to add more services.</returns>
 	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
@@ -94,7 +95,7 @@ public sealed class App
 	/// and start handling requests.
 	/// </summary>
 	/// <returns>A task that completes when the application shuts down.</returns>
-	/// <exception cref="System.InvalidOperationException">A handler factory failed, e.g. its service is not registered.</exception>
+	/// <exception cref="System.InvalidOperationException">An endpoint class could not be resolved, e.g. it is not registered as a singleton.</exception>
 	public Task StartAsync()
 	{
 		// validate services on build
@@ -105,7 +106,7 @@ public sealed class App
 		});
 
 		// build application and lock routes (no mapping once the application has started) -
-		// locking routes also resolves every RequestHandler into a HandlerAsync
+		// locking routes also resolves endpoint classes, so each route has a Handler or a HandlerAsync
 		var app = Builder.Build();
 		Router.Lock(app.Services, Builder.Services);
 
@@ -130,18 +131,30 @@ public sealed class App
 	private async Task Adapter(ILogger logger, HttpContext ctx)
 	{
 		// use Router to match request against registered routes
-		var method = Method.Wrap(ctx.Request.Method);
+		var method = Method.StandardOrWrap(ctx.Request.Method);
 		var path = ctx.Request.Path.Value ?? "/";
 		var reply = Router.Match(method, path) switch
 		{
 			Matched m =>
-				await m.Handler(new(ctx, logger, m.Values, Json)),
+				(new Req(ctx, logger, m.Values, Json), m.Handler) switch
+				{
+					(var req, Handler h) =>
+						h(req),
+
+					(var req, HandlerAsync h) =>
+						await h(req),
+
+					// should never get here because Lock() resolves HandlerFactory objects into either
+					// Handler or HandlerAsync
+					(_, HandlerFactory) =>
+						InvalidHandler(method, path)
+				},
 
 			MethodNotAllowed n =>
 				Reply.MethodNotAllowed(n.Allowed),
 
 			NotFound =>
-				Reply.NotFound()
+				NotFoundReply
 		};
 
 		// a cancelled request is not an error, nobody is there to read a reply
@@ -150,25 +163,39 @@ public sealed class App
 			return;
 		}
 
-		// HEAD reply returns the same headers as GET, but no body
+		// HEAD requires no body
 		if (method == Method.Head)
 		{
 			ctx.Response.Body = Stream.Null;
 		}
 
 		// write reply to the HTTP response and log any Failure values
-		Task<Result<bool>> write(Reply r) =>
-			r.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+		// (pattern matching rather than BindAsync, so a request allocates no closures)
+		var written = reply switch
+		{
+			Ok<Reply>(var r) =>
+				await r.WriteAsync(ctx.Response, Json, ctx.RequestAborted),
 
-		_ = await reply
-			.BindAsync(write)
-			.IfFailedAsync(async f =>
+			Failure handlerFailure =>
+				handlerFailure
+		};
+
+		if (written is Failure failed)
+		{
+			logger.Log(failed);
+			if (!ctx.Response.HasStarted && Reply.Error(failed) is Ok<Reply>(var error))
 			{
-				logger.Log(f);
-				if (!ctx.Response.HasStarted)
-				{
-					_ = await Reply.Error(f).BindAsync(write);
-				}
-			});
+				_ = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+			}
+		}
 	}
+
+	/// <summary>
+	/// The reply for a path no route matches, shared because replies are immutable.
+	/// </summary>
+	private static readonly Result<Reply> NotFoundReply =
+		Reply.NotFound();
+
+	[Failure("Invalid handler for {Method}: {Path}.")]
+	private static partial Failure InvalidHandler(Method method, string path);
 }
