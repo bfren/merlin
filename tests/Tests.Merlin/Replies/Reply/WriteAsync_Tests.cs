@@ -94,7 +94,7 @@ public partial class WriteAsync_Tests
 		[Theory]
 		[InlineData("text", "Café ☕ 日本")]
 		[InlineData("html", "<p>Café ☕ 日本</p>")]
-		[InlineData("json", """{"id":42,"name":"Merlin"}""")]
+		[InlineData("json", /*lang=json,strict*/ """{"id":42,"name":"Merlin"}""")]
 		public async Task Writes_Through_Body_Writer(string type, string expected)
 		{
 			// Arrange
