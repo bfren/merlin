@@ -18,7 +18,8 @@ namespace Merlin.Routing;
 public sealed record class ParamType(string Name, Type Type, int Priority, TryParseValue TryParse)
 {
 	/// <summary>
-	/// Create a param type from any <see cref="IParsable{TSelf}"/> type, parsing with Wrap's <c>F.DefaultCulture</c>.
+	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with Wrap's
+	/// <c>F.DefaultCulture</c>.
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates.</param>
