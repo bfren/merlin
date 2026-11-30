@@ -216,7 +216,7 @@ public class Query_Tests
 			var result = req.Query<int>("page");
 
 			// Assert
-			Assert.Equal(Wrap.FailureKind.Invalid, result.AssertFailure().Kind);
+			Assert.Equal(FailureKind.Invalid, result.AssertFailure().Kind);
 		}
 	}
 }

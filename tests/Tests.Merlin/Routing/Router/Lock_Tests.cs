@@ -4,7 +4,6 @@
 using Merlin.Domain;
 using Merlin.Replies;
 using Microsoft.Extensions.DependencyInjection;
-using Wrap;
 using Wrap.Testing;
 
 namespace Merlin.Routing.Router_Tests;

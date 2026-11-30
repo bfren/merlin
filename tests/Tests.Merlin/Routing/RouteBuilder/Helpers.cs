@@ -11,6 +11,6 @@ namespace Merlin.Routing.RouteBuilder_Tests;
 /// </summary>
 public sealed class TestEndpoints
 {
-	public Task<Result<Reply>> Handle(Req req) =>
+	public Task<Result<Reply>> Handle(Req _) =>
 		Task.FromResult(Reply.Text(Rnd.Str));
 }

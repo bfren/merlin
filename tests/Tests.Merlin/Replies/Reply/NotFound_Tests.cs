@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin.Domain;
-using Microsoft.AspNetCore.Http;
 using Wrap.Testing;
 
 namespace Merlin.Replies.Reply_Tests;

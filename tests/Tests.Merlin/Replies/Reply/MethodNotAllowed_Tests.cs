@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Merlin.Domain;
-using Microsoft.AspNetCore.Http;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
