@@ -71,7 +71,7 @@ public class WriteBodyAsync_Tests
 
 		// Assert
 		Assert.DoesNotContain("<", body);
-		var parsed = JsonSerializer.Deserialize<TestDto>(body, Merlin.Replies.Helpers.Json);
+		var parsed = JsonSerializer.Deserialize<TestDto>(body, Helpers.Json);
 		Assert.Equal(name, parsed?.Name);
 	}
 

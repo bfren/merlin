@@ -45,7 +45,7 @@ await app.StartAsync();
 
 internal interface ISpeak
 {
-	Task<string> SayHello(string name);
+	public Task<string> SayHello(string name);
 }
 
 internal sealed class Speak : ISpeak

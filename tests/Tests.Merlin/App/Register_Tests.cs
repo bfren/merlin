@@ -11,7 +11,7 @@ public class Register_Tests
 {
 	public interface IGreeter
 	{
-		string Text { get; }
+		public string Text { get; }
 	}
 
 	public sealed class Greeter : IGreeter

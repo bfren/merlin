@@ -22,10 +22,10 @@ public partial class StartAsync_Tests
 		// related handlers in a class whose constructor takes their dependencies (stage 1 endpoint classes)
 		public sealed class GreetingEndpoints(Greeting greeting)
 		{
-			public Task<Result<Reply>> Get(Req req) =>
+			public Task<Result<Reply>> Get(Req _) =>
 				Task.FromResult(Reply.Text(greeting.Text));
 
-			public Task<Result<Reply>> Post(Req req) =>
+			public Task<Result<Reply>> Post(Req _) =>
 				Task.FromResult(Reply.Text(greeting.Text.ToUpperInvariant()));
 		}
 
@@ -100,7 +100,7 @@ public partial class StartAsync_Tests
 		public async Task Unregistered_Endpoint_Class_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(
+			static Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get<GreetingEndpoints>(e => e.Get),
 				s => s.AddSingleton(new Greeting(Rnd.Str))
 			);
@@ -116,7 +116,7 @@ public partial class StartAsync_Tests
 		public async Task Scoped_Endpoint_Class_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(
+			static Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get<GreetingEndpoints>(e => e.Get),
 				s => s.AddSingleton(new Greeting(Rnd.Str)).AddScoped<GreetingEndpoints>()
 			);
@@ -177,7 +177,7 @@ public partial class StartAsync_Tests
 		public async Task Missing_Service_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(r => r.Map("/greet").Get(c => Greet(c.Get<Greeting>())));
+			static Task<TestHost> start() => TestHost.StartAsync(r => r.Map("/greet").Get(c => Greet(c.Get<Greeting>())));
 
 			// Act
 			var result = await Record.ExceptionAsync(start);
@@ -193,7 +193,7 @@ public partial class StartAsync_Tests
 		public async Task Scoped_Service_From_Factory_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(
+			static Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get(c =>
 				{
 					_ = c.Get<Scoped>();
@@ -216,7 +216,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange: a scope from the app's scope factory would hand out scoped services
 			Scoped? leaked = null;
-			var start = () => TestHost.StartAsync(
+			Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get(c =>
 				{
 					leaked = c.Get<IServiceScopeFactory>().CreateScope().ServiceProvider.GetRequiredService<Scoped>();
@@ -239,7 +239,7 @@ public partial class StartAsync_Tests
 		public async Task Service_Provider_From_Factory_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(r => r.Map("/").Get(c =>
+			static Task<TestHost> start() => TestHost.StartAsync(r => r.Map("/").Get(c =>
 			{
 				_ = c.Get<IServiceProvider>();
 				return Greet(new(Rnd.Str));
@@ -276,7 +276,7 @@ public partial class StartAsync_Tests
 		public async Task Transient_Service_From_Factory_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(
+			static Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get(c => Greet(c.Get<Greeting>())),
 				s => s.AddTransient(_ => new Greeting(Rnd.Str))
 			);
@@ -315,7 +315,7 @@ public partial class StartAsync_Tests
 		public async Task Registration_With_Missing_Dependency_Fails_StartAsync()
 		{
 			// Arrange
-			var start = () => TestHost.StartAsync(
+			static Task<TestHost> start() => TestHost.StartAsync(
 				r => r.Map("/").Get(_ => Reply.Text(Rnd.Str)),
 				s => s.AddSingleton<Needy>()
 			);

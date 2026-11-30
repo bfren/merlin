@@ -18,11 +18,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Wrap;
 using Wrap.Extensions;
 using Wrap.Linq;
 
-const int Iterations = 200_000;
+const int iterations = 200_000;
 string[] paths = ["/plaintext", "/json", "/hello/bob", "/posts/42", "/nope"];
 
 // the same routes as Benchmark.Merlin
@@ -109,12 +108,12 @@ static void Row(string what, Action action)
 	}
 
 	var before = GC.GetAllocatedBytesForCurrentThread();
-	for (var i = 0; i < Iterations; i++)
+	for (var i = 0; i < iterations; i++)
 	{
 		action();
 	}
 
-	var perCall = (GC.GetAllocatedBytesForCurrentThread() - before) / Iterations;
+	var perCall = (GC.GetAllocatedBytesForCurrentThread() - before) / iterations;
 	Console.WriteLine($"{perCall,6} B  {what}");
 }
 

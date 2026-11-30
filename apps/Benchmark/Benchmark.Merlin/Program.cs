@@ -4,7 +4,6 @@
 using Merlin;
 using Merlin.Extensions;
 using Merlin.Replies;
-using Wrap;
 using Wrap.Linq;
 
 // the same routes as Benchmark.AspNet: 20 filler routes, so the router has a realistic number to search
