@@ -2,34 +2,35 @@
 
 29 November 2026
 
-Five internal changes, with no change to Merlin's public API, cut Merlin's own allocations on `/plaintext` from 1,584 B to 360 B per request (77%). Total allocations come within 56–400 B of ASP.NET Minimal APIs, down from 1,580–1,820 B. Throughput did not move measurably on this machine. Start with shared reply headers: one field and one line, worth 504 B on every reply.
+Five internal changes, with no change to Merlin's public API, cut Merlin's own allocations on `/plaintext` from 1,656 B to 360 B per request (78%). Total allocations come within 56–400 B of ASP.NET Minimal APIs, down from 1,580–1,820 B. Throughput did not move measurably on this machine. Start with shared reply headers: one field and one line, worth 504 B on every reply.
 
 ## Suggested optimisations
 
-Five changes, none to the public API, together cut Merlin's own allocations on `/plaintext` from 1,584 B to 360 B per request (77%). Each was prototyped on a copy of `src/` and passes all 550 tests in `Tests.Merlin`. Savings are from `Benchmark.Allocations`, measured one change at a time.
+Five changes, none to the public API, together cut Merlin's own allocations on `/plaintext` from 1,656 B to 360 B per request (78%). Each was prototyped on a copy of `src/` and passes all 550 tests in `Tests.Merlin`. Savings are from `Benchmark.Allocations`, measured through `App.Adapter` one change at a time, on `/json` unless marked.
 
 | # | Change | Where | Saves (B per request) | Risk |
 | --- | --- | --- | --- | --- |
-| 1 | Share each content type's default headers instead of building them per reply | `Replies/Reply.cs` | 504 (596 on a 404) | Low for today's replies: the dictionaries are immutable. The cache never shrinks, so cache only known content types (see below) |
-| 2 | Adapter: pattern match the `Result`s instead of `BindAsync` / `IfFailedAsync`, and use the named `Method` for standard methods | `App.cs` | 440 | Low: same logging and error reply |
-| 3 | 404: a loop instead of LINQ for `Allow`, and a shared `NotFound` match and reply | `Routing/Router.Match.cs`, `App.cs` | 445 more, on a 404 only | Low: both are immutable |
-| 4 | `WriteAsync`: return a shared finished task when the body was written synchronously | `Replies/Reply.cs` | 168–184 (117 on a 404) | Low: same exception handling as `R.TryAsync` |
-| 5 | `Router.Match`: no closure for the HEAD fallback, and return `Find`'s `Matched` instead of a copy | `Routing/Router.Match.cs` | 96 | None |
+| 1 | Share each content type's default headers instead of building them per reply | `Replies/Reply.cs` | 504 (544 on a 404) | Low for today's replies: the dictionaries are immutable. The cache never shrinks, so cache only known content types (see below) |
+| 2 | Adapter: pattern match the `Result`s instead of `BindAsync` / `IfFailedAsync`, and use the named `Method` for standard methods | `App.cs` | 504 | Low: same logging and error reply |
+| 3 | 404: a loop instead of LINQ for `Allow`, and a shared `NotFound` match and reply | `Routing/Router.Match.cs`, `App.cs` | 32 on every request, and about 530 more on a 404 | Low: both are immutable |
+| 4 | `WriteAsync`: return a shared finished task when the body was written synchronously | `Replies/Reply.cs` | 184 (226 on `/plaintext`) | Low: same exception handling as `R.TryAsync` |
+| 5 | `Router.Match`: no closure for the HEAD fallback, and return `Find`'s `Matched` instead of a copy | `Routing/Router.Match.cs` | 40 (10 on a 404) | None |
 
 The first change is the cheapest: one field and one line.
 
 ## Where the bytes went
 
-The prototype measured after each change in turn on `/json` (JIT, `Benchmark.Allocations`). Runs vary by up to 40 B, so the steps differ a little from the table above.
+The prototype measured through `App.Adapter` after each change in turn (JIT, `Benchmark.Allocations`).
 
-| Step | Bytes per request |
-| --- | --- |
-| Today | 1,696 |
-| Shared headers | −504 |
-| Synchronous writes | −168 |
-| `Router.Match` | −56 |
-| Adapter without closures | −440 |
-| **Prototype** | **528** |
+| Step | `/json` | 404 |
+| --- | --- | --- |
+| Today | 1,792 | 2,064 |
+| 1. Shared headers | −504 | −544 |
+| 4. Synchronous writes | −184 | −182 |
+| 5. HEAD fallback without a closure | −40 | −10 |
+| 3. `Allow` loop without LINQ | −32 | −233 |
+| 2. Adapter without closures, and the shared 404 reply | −504 | −799 |
+| **Prototype** | **528** | **296** |
 
 Shared headers and the closure-free adapter are four fifths of the saving. ASP.NET Minimal APIs add 192 B on this route, so the prototype still allocates about 2.7 times as much; the options under "Not prototyped" close part of that gap.
 
@@ -82,7 +83,7 @@ In the same change, `KnownMethod` maps `"GET"`, `"POST"` and the other standard 
 
 ### 3. The 404 path
 
-`tries.Keys.Where(m => Find(m, parts) is Some<Matched>).ToList()` allocates a closure, an iterator and a list on every 404. A `foreach` that creates the list only when a method matches allocates nothing on a plain 404. `NotFound` holds nothing, so `Router` can return one shared instance, and `App` can keep one `Reply.NotFound()`, because replies are immutable.
+`tries.Keys.Where(m => Find(m, parts) is Some<Matched>).ToList()` allocates an iterator and a list on every 404. Its lambda captures `parts`, so C# allocates the closure when `Match` starts: every request paid 32 B for it, not only a 404. A `foreach` that creates the list only when a method matches allocates nothing on a plain 404. `NotFound` holds nothing, so `Router` can return one shared instance, and `App` can keep one `Reply.NotFound()`, because replies are immutable.
 
 ### 4. Synchronous writes
 
@@ -155,11 +156,11 @@ Throughput did not move beyond noise. With both apps on server GC, the prototype
 
 The benchmark is in `apps/Benchmark`. It needs `wrk`, and on Linux pins the app and `wrk` to separate cores with `taskset`.
 
-- `apps/Benchmark/allocations.sh`: bytes per request under load for Merlin, ASP.NET and a single `app.Run` delegate (ASP.NET Core hosting with no routing: the floor both frameworks pay), then the per-step breakdown.
+- `apps/Benchmark/allocations.sh`: bytes per request under load for Merlin, ASP.NET and a single `app.Run` delegate (ASP.NET Core hosting with no routing: the floor both frameworks pay), then the per-step breakdown, which calls `App.Adapter` itself for its whole-request rows.
 - `apps/Benchmark/throughput.sh`: requests per second and p99, JIT and Native AOT, with a median table.
 
-The prototype is one diff touching `App.cs`, `Replies/Reply.cs` and `Routing/Router.Match.cs`, attached to [issue #4](https://github.com/bfren/merlin/issues/4). It builds with `-warnaserror` in Debug and Release, and passes all 550 tests in `Tests.Merlin`. It is a suggestion, not a change to `src/`.
+The prototype is one diff touching `App.cs`, `Replies/Reply.cs` and `Routing/Router.Match.cs`, attached to [issue #4](https://github.com/bfren/merlin/issues/4). Apply it, then run `allocations.sh` to see the savings. It builds with `-warnaserror` in Debug and Release, and passes all 550 tests in `Tests.Merlin`. It is a suggestion, not a change to `src/`.
 
-`Benchmark.Allocations` measures its own copy of `App.Adapter`, which is today's version. With only the prototype's `src/` changes applied it shows `/plaintext` going from 1,584 B to 768 B: the 360 B above also needs that copy updated to match the prototype's `App.Adapter`, which was done for the measurements here but not committed. The under-load figures go through the real `App.Adapter` and need no copy.
+`Benchmark.Allocations` used to measure a hand copy of `App.Adapter`. The prototype run updated that copy without committing it, so the committed diff alone showed `/plaintext` going from 1,584 B to 768 B, and the copy also missed a closure the real `App.Adapter` allocates. It now calls `App.Adapter` itself, through a delegate made once by reflection, and every figure in this report was re-measured that way on this branch.
 
-Measured on a shared 4-core Linux VM (Ubuntu 24.04, .NET 11.0.100), server and `wrk` on 2 cores each. Totals are stable to the byte; single steps move by up to about 50 B between runs. Throughput differences under about 30% are within this machine's noise.
+Measured on a shared 4-core Linux VM (Ubuntu 24.04, .NET 11.0.100), server and `wrk` on 2 cores each. Repeat runs agree to within about 10 B. Throughput differences under about 30% are within this machine's noise.

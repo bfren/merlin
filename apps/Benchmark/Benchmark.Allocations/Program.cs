@@ -2,8 +2,8 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 // Bytes allocated by each step of Merlin's request path, run in a loop on one thread, with no Kestrel.
-// Router.Lock and App.Json are internal, so they are reached by reflection. Adapter below copies the
-// steps of App.Adapter (minus logging): keep it in step when App.Adapter changes.
+// Router.Lock, App.Json and App.Adapter are internal or private, so they are reached by reflection. The whole
+// request rows call App.Adapter itself, not a copy, so they follow any change to it.
 
 using System.Collections.Immutable;
 using System.Reflection;
@@ -16,6 +16,7 @@ using Merlin.Replies;
 using Merlin.Routing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wrap;
 using Wrap.Extensions;
@@ -81,40 +82,21 @@ foreach (var path in paths)
 	Row($"Router.Match(GET, {path})", () => app.Router.Match(Method.Get, path));
 }
 
-Console.WriteLine("-- whole request, as App.Adapter handles it (body written to Stream.Null)");
+// App.Adapter itself, as a delegate made once, so calling it allocates nothing of its own
+var adapter = typeof(App)
+	.GetMethod("Adapter", BindingFlags.NonPublic | BindingFlags.Instance)!
+	.CreateDelegate<Func<ILogger, HttpContext, Task>>(app);
+
+Console.WriteLine("-- whole request, through App.Adapter (body written to Stream.Null)");
 foreach (var path in paths)
 {
-	Row($"Adapter({path})", () => Sync(Adapter(path)));
-}
-
-async Task<bool> Adapter(string path)
-{
-	var method = Method.Wrap("GET");
-	var reply = app.Router.Match(method, path) switch
+	var requestPath = new PathString(path);
+	Row($"App.Adapter(GET {path})", () =>
 	{
-		Matched m =>
-			await m.Handler(new(ctx, logger, m.Values, json)),
-
-		MethodNotAllowed n =>
-			Reply.MethodNotAllowed(n.Allowed),
-
-		_ =>
-			Reply.NotFound()
-	};
-
-	if ((reply is Failure f && f.Kind == FailureKind.Cancelled) || ctx.RequestAborted.IsCancellationRequested)
-	{
-		return false;
-	}
-
-	Task<Result<bool>> write(Reply r) =>
-		r.WriteAsync(ctx.Response, json, ctx.RequestAborted);
-
-	_ = await reply
-		.BindAsync(write)
-		.IfFailedAsync(_ => Task.CompletedTask);
-
-	return true;
+		ctx.Request.Method = HttpMethods.Get;
+		ctx.Request.Path = requestPath;
+		Sync(adapter(logger, ctx));
+	});
 }
 
 // print the average bytes allocated by one call
@@ -137,5 +119,12 @@ static void Row(string what, Action action)
 }
 
 // allocations are counted on this thread, so every task must complete without leaving it
-static T Sync<T>(Task<T> task) =>
-	task.IsCompleted ? task.GetAwaiter().GetResult() : throw new InvalidOperationException("Completed asynchronously.");
+static void Sync(Task task)
+{
+	if (!task.IsCompleted)
+	{
+		throw new InvalidOperationException("Completed asynchronously.");
+	}
+
+	task.GetAwaiter().GetResult();
+}
