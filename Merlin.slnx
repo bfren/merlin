@@ -4,6 +4,16 @@
     <File Path="apps/Directory.Build.props" />
     <Project Path="apps/AppBasic/AppBasic.csproj" />
   </Folder>
+  <Folder Name="/apps/Benchmark/">
+    <File Path="apps/Benchmark/allocations.sh" />
+    <File Path="apps/Benchmark/common.sh" />
+    <File Path="apps/Benchmark/Directory.Build.props" />
+    <File Path="apps/Benchmark/Shared.cs" />
+    <File Path="apps/Benchmark/throughput.sh" />
+    <Project Path="apps/Benchmark/Benchmark.Allocations/Benchmark.Allocations.csproj" />
+    <Project Path="apps/Benchmark/Benchmark.AspNet/Benchmark.AspNet.csproj" />
+    <Project Path="apps/Benchmark/Benchmark.Merlin/Benchmark.Merlin.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".github/FUNDING.yml" />
