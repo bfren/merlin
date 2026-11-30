@@ -14,7 +14,7 @@ The full design, with code shapes, the decisions settled so far (with the tests 
 ## Stack
 
 - .NET 11 (`net11.0`), C# 15: `closed` record hierarchies, collection expression arguments (`[with(StringComparer.Ordinal)]`) and C# unions are all in use.
-- Wrap 2.0.0-rc.2 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching.
+- Wrap 2.0.0-rc.2 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching. Load the `wrap` skill before writing, changing or reviewing C# here, including tests.
 - Tests: xUnit v3, NSubstitute, Rnd (`Rnd.Str`, `Rnd.Int`, ...), Microsoft.Testing.Platform runner (see `global.json`). Central package management in `Directory.Packages.props`.
 - `GenerateDocumentationFile` is on in `src` for Release builds only, so build with `-c Release` to see missing docs: every public and internal member needs XML docs.
 - Failures come from Wrap's `[Failure("…")]` source generator: `Type` args are passed through as `Type`s, the context is the generated method's name, and the kind is `Unspecified` unless the attribute sets `Kind`.
