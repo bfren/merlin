@@ -55,7 +55,8 @@ public sealed class ParamTypes
 	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-20, <c>string</c> 100).</param>
 	/// <exception cref="InvalidOperationException"><paramref name="name"/> is reserved.</exception>
 	/// <exception cref="ArgumentException">A param type called <paramref name="name"/> already exists.</exception>
-	public void Add<T>(string name, int priority = 50) where T : IParsable<T>
+	public void Add<T>(string name, int priority = 50)
+		where T : ISpanParsable<T>
 	{
 		// check for reserved names to avoid breaking segment parsing
 		var reserved = new[] { "*" };

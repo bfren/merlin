@@ -25,14 +25,11 @@ public sealed partial class Router
 	/// <returns>The match result.</returns>
 	public RouteMatch Match(Method method, string path)
 	{
-		// split but don't decode (Kestrel already has, except %2F for security reasons)
-		var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
-		var found = Find(method, parts);
+		var found = Find(method, path);
 		if (found is None && method == Method.Head)
 		{
-			found = Find(Method.Get, parts);
+			found = Find(Method.Get, path);
 		}
 
 		// Find has already built the Matched, so return it rather than copying it
@@ -45,7 +42,7 @@ public sealed partial class Router
 		List<Method>? allowed = null;
 		foreach (var m in tries.Keys)
 		{
-			if (Find(m, parts) is Some<Matched>)
+			if (Find(m, path) is Some<Matched>)
 			{
 				(allowed ??= []).Add(m);
 			}
@@ -70,24 +67,34 @@ public sealed partial class Router
 	/// Find the route for a path in an HTTP method's trie.
 	/// </summary>
 	/// <param name="method">HTTP method.</param>
-	/// <param name="parts">Request path segments.</param>
+	/// <param name="path">Request path.</param>
 	/// <returns>The route's handler and captured values, or none if no route matches.</returns>
-	private Maybe<Matched> Find(Method method, string[] parts) =>
-		tries.TryGetValue(method, out var root) ? Walk(root, parts, 0, RouteValuesDictionary.Empty) : M.None;
+	private Maybe<Matched> Find(Method method, string path) =>
+		tries.TryGetValue(method, out var root) ? Walk(root, path, 0, RouteValuesDictionary.Empty) : M.None;
 
 	/// <summary>
 	/// Walk the trie from a node, trying literal, then params in priority order, then catch-all,
 	/// and backtracking when a branch dead-ends.
 	/// </summary>
+	/// <remarks>
+	/// The path is read in place, segment by segment, and is not decoded (Kestrel already has, except %2F for security reasons).
+	/// Empty segments are skipped, and only a captured value becomes a new string.
+	/// </remarks>
 	/// <param name="node">Current node.</param>
-	/// <param name="parts">Request path segments.</param>
-	/// <param name="i">Index of the segment to match at this node.</param>
+	/// <param name="path">Request path.</param>
+	/// <param name="start">Index in <paramref name="path"/> where the segment to match at this node starts (or the slashes before it).</param>
 	/// <param name="values">Values captured so far (immutable, so backtracking discards a branch's values for free).</param>
 	/// <returns>The route's handler and captured values, or none if no route matches.</returns>
-	private static Maybe<Matched> Walk(Node node, string[] parts, int i, RouteValuesDictionary values)
+	private static Maybe<Matched> Walk(Node node, string path, int start, RouteValuesDictionary values)
 	{
+		// skip empty segments
+		while (start < path.Length && path[start] == '/')
+		{
+			start++;
+		}
+
 		// the whole path is used: a route ends here or this branch is a dead end
-		if (i == parts.Length)
+		if (start == path.Length)
 		{
 			return node.Route switch
 			{
@@ -99,9 +106,15 @@ public sealed partial class Router
 			};
 		}
 
-		var part = parts[i];
+		var rest = path.AsSpan(start);
+		var length = rest.IndexOf('/') is var slash and >= 0
+			? slash
+			: rest.Length;
+		var part = rest[..length];
+		var next = start + length;
 
-		if (node.Literals.TryGetValue(part, out var literal) && Walk(literal, parts, i + 1, values) is Some<Matched> l)
+		if (node.Literals.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(part, out var literal)
+			&& Walk(literal, path, next, values) is Some<Matched> l)
 		{
 			return l;
 		}
@@ -113,7 +126,7 @@ public sealed partial class Router
 				continue;
 			}
 
-			if (Walk(child, parts, i + 1, values.Add(name, value)) is Some<Matched> p)
+			if (Walk(child, path, next, values.Add(name, value)) is Some<Matched> p)
 			{
 				return p;
 			}
@@ -123,10 +136,25 @@ public sealed partial class Router
 		return node.CatchAll switch
 		{
 			Some<NodeCatchAll>(var c) when c.Route.Handler is Handler or HandlerAsync =>
-				new Matched(c.Route.Handler, values.Add(c.Name, string.Join('/', parts[i..]))),
+				new Matched(c.Route.Handler, values.Add(c.Name, CatchAllValue(rest))),
 
 			_ =>
 				M.None
 		};
+	}
+
+	/// <summary>
+	/// The rest of the path as a catch-all value: its segments joined with <c>/</c>, without empty segments.
+	/// </summary>
+	/// <param name="rest">The rest of the path, starting with a segment that is not empty.</param>
+	/// <returns>The catch-all value.</returns>
+	private static string CatchAllValue(ReadOnlySpan<char> rest)
+	{
+		rest = rest.TrimEnd('/');
+
+		// usually there are no empty segments left, so the value is the rest of the path as it is
+		return rest.Contains("//", StringComparison.Ordinal)
+			? string.Join('/', rest.ToString().Split('/', StringSplitOptions.RemoveEmptyEntries))
+			: rest.ToString();
 	}
 }
