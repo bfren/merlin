@@ -2,7 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -35,19 +35,28 @@ public abstract partial record class Reply
 	/// </summary>
 	/// <param name="contentType">Value of the Content-Type header.</param>
 	protected Reply(string contentType) =>
-		Headers = DefaultHeaders.GetOrAdd(
-			contentType,
-			static t => ImmutableDictionary<string, string>.Empty
-				.Add("Content-Type", t)
-				.Add("Server", "Merlin")
-				.Add("X-Clacks-Overhead", "GNU Terry Pratchett")
-		);
+		Headers = DefaultHeaders.TryGetValue(contentType, out var headers) ? headers : BuildHeaders(contentType);
 
 	/// <summary>
-	/// Default headers for each content type, built once: the dictionaries are immutable, so every reply can share them.
+	/// Default headers for Merlin's own content types, built once: the dictionaries are immutable, so every reply can share them.
 	/// </summary>
-	private static readonly ConcurrentDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
-		new(StringComparer.Ordinal);
+	/// <remarks>
+	/// A fixed set, so a subclass whose content type changes per reply (e.g. a multipart boundary) can't grow it.
+	/// </remarks>
+	private static readonly FrozenDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
+		new[] { "application/json", "text/html; charset=utf-8", "text/plain; charset=utf-8" }
+			.ToFrozenDictionary(static t => t, BuildHeaders, StringComparer.Ordinal);
+
+	/// <summary>
+	/// Build Merlin's default headers for a content type.
+	/// </summary>
+	/// <param name="contentType">Value of the Content-Type header.</param>
+	/// <returns>Content-Type, Server and X-Clacks-Overhead headers.</returns>
+	private static ImmutableDictionary<string, string> BuildHeaders(string contentType) =>
+		ImmutableDictionary<string, string>.Empty
+			.Add("Content-Type", contentType)
+			.Add("Server", "Merlin")
+			.Add("X-Clacks-Overhead", "GNU Terry Pratchett");
 
 	/// <summary>
 	/// Write the status code, headers and body to the response.
