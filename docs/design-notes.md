@@ -98,7 +98,7 @@ var app = new Merlin.App(args, AppJson.Default);
 
 ## Replies
 
-A `Reply` is an immutable record holding a status and headers; the base class sets them and subclasses only write the body, straight to the response stream.
+A `Reply` is an immutable record holding a status and headers; the base class sets them and subclasses only write the body, straight to the response's `BodyWriter`.
 
 - Status and headers change with `with`: `reply with { Status = Status.Created }`. `Status` and `Method` are Wrap `Monad`s over the status code and method string, with named values (`Status.NotFound`, `Method.Get`).
 - Headers are an `ImmutableDictionary`, set (not appended) onto the response, so nothing duplicates.
@@ -121,25 +121,29 @@ public abstract record class Reply
     public Task<Result<bool>> WriteAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken ct)
     {
         SetHeaders(response);
-        return R.TryAsync(async () => { await WriteBodyAsync(response.Body, json, ct); return true; });
+        return R.TryAsync(async () => { await WriteBodyAsync(response, json, ct); return true; });
     }
 
     protected virtual void SetHeaders(HttpResponse response) { /* status, then each header */ }
 
-    protected abstract Task WriteBodyAsync(Stream stream, JsonSerializerOptions json, CancellationToken ct);
+    // write through response.BodyWriter and flush; status and headers are already set
+    protected abstract Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken ct);
+
+    // UTF-8 straight into the BodyWriter, then flush: Task.CompletedTask when the flush finishes at once
+    protected static Task WriteTextAsync(HttpResponse response, string? text, CancellationToken ct) { /* ... */ }
 }
 
 public sealed record class TextReply(string? Content) : Reply("text/plain; charset=utf-8")
 {
-    protected override Task WriteBodyAsync(Stream s, JsonSerializerOptions _, CancellationToken ct) =>
-        s.WriteAsync(Encoding.UTF8.GetBytes(Content ?? ""), ct).AsTask();
+    protected override Task WriteBodyAsync(HttpResponse r, JsonSerializerOptions _, CancellationToken ct) =>
+        WriteTextAsync(r, Content, ct);
 }
 
 public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 {
     // an unregistered T throws NotSupportedException, which WriteAsync turns into a Failure (a logged 500)
-    protected override Task WriteBodyAsync(Stream s, JsonSerializerOptions json, CancellationToken ct) =>
-        JsonSerializer.SerializeAsync(s, Content, (JsonTypeInfo<T>)json.GetTypeInfo(typeof(T)), ct);
+    protected override Task WriteBodyAsync(HttpResponse r, JsonSerializerOptions json, CancellationToken ct) =>
+        JsonSerializer.SerializeAsync(r.BodyWriter, Content, (JsonTypeInfo<T>)json.GetTypeInfo(typeof(T)), ct);
 }
 ```
 
@@ -165,6 +169,7 @@ public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 - **Replies get the JSON options when they are written, not when they are created** (2026-11-26). `App.Json` is not static (each `App` has its own resolvers), so the adapter passes it in: `reply.WriteAsync(ctx.Response, Json, ctx.RequestAborted)`, which passes it on to `WriteBodyAsync`. `JsonReply<T>` holds only the value, and a reply stays a plain value that can be built anywhere. Every reply takes the options and the others ignore them (an unused parameter on an override is normal). If a second need appears (e.g. a `FileReply` wanting a file provider), replace the parameter with a small record such as `WriteContext(JsonSerializerOptions Json, ...)`. Tests: `Reply/*/WriteBodyAsync_Tests`, `JsonReply/WriteBodyAsync_Tests.Uses_The_Options_Passed_In`.
 - **`WriteAsync` returns a Failure for anything that throws, `SetHeaders` included, and shares one task when the body finishes synchronously** (2026-11-30, issue #4). It is not `async`. When `WriteBodyAsync` has already finished, it returns the static `Written` task, so a request with a small body allocates nothing here. Only a body still being written gets an async state machine. Before this change `SetHeaders` ran outside `R.TryAsync` and its exceptions escaped the adapter; now the adapter logs them and writes an error reply. Tests: `Reply/WriteAsync_Tests.Paths` (`Body_Completed_Synchronously_Returns_Shared_Task`, `Body_Completed_Later_Returns_True`, `Body_Failed_Later_Returns_Failure`, `Body_Failed_Synchronously_Returns_Failure`, `WriteBodyAsync_Throws_Before_Returning_Task_Returns_Failure`, `SetHeaders_Throws_Returns_Failure`).
 - **Default headers are shared only for Merlin's own content types** (2026-11-30, issue #4). `Reply` builds them once for `text/plain`, `text/html` and `application/json` (a `FrozenDictionary`), and builds them per reply for any other content type. A cache keyed by any content type would grow without limit for a subclass whose content type changes per reply, such as a multipart boundary. A new reply type with a fixed content type should add it to the set. Tests: `Reply/Headers_Tests` (`Known_Content_Type_Shares_Headers`, `Other_Content_Type_Has_Default_Headers`, `Other_Content_Type_Is_Not_Cached`).
+- **A reply writes its body through `response.BodyWriter`, and `WriteBodyAsync` is given the `HttpResponse`** (2026-11-30, issue #4; Ben chose `HttpResponse` over a bare `PipeWriter`). Text and HTML are encoded straight into the pipe with `Reply.WriteTextAsync`, so no `byte[]` is made, and then flushed; JSON uses `JsonSerializer.SerializeAsync(PipeWriter, …)`. A flush that finishes at once returns `Task.CompletedTask`, so the shared `Written` path still allocates nothing. Passing the whole response leaves room for `FileReply` (`SendFileAsync`) and `RedirectReply`, at the cost that a reply could change headers after `SetHeaders`: don't. HEAD still writes no body (the adapter swaps `Body` for `Stream.Null`, and `BodyWriter` follows it), and a failed write or flush is still a Failure. Saved 40 B on `/plaintext` and 56 B on `/json` and a 404, measured with `Benchmark.Allocations`. Tests: `Reply/WriteAsync_Tests.Body.Writes_Through_Body_Writer` (a response whose `Body` stream throws), `Reply/WriteAsync_Tests.Paths`, `App/StartAsync_Tests.Head`.
 
 ### Open questions
 
@@ -249,15 +254,16 @@ public sealed record class CatchAll(string Name) : Segment;                 // {
 
 Every parameter has the same shape, `{name}` or `{name:type}`: the name comes first, and what follows the colon says what it matches. A catch-all is the special type `*` (`{path:*}`), allowed only as the last segment, and it captures the rest of the path as a string.
 
-**Typed parameters.** Each parameter has a type, resolved when the route is registered. Every supported type becomes a parser delegate built from `IParsable<T>`: generic calls are resolved at compile time, so this is AOT-safe. Values are parsed once, while matching, and stored typed.
+**Typed parameters.** Each parameter has a type, resolved when the route is registered. Every supported type becomes a parser delegate built from `ISpanParsable<T>`, so a segment is parsed in place, without a substring: generic calls are resolved at compile time, so this is AOT-safe. Values are parsed once, while matching, and stored typed.
 
 ```csharp
-public delegate bool TryParseValue(string input, [NotNullWhen(true)] out object? value);
+// Merlin.Domain
+public delegate bool TryParseValue(ReadOnlySpan<char> input, [NotNullWhen(true)] out object? value);
 
 public sealed record class ParamType(string Name, Type Type, int Priority, TryParseValue TryParse)
 {
-    public static ParamType Create<T>(string name, int priority) where T : IParsable<T> =>
-        new(name, typeof(T), priority, (string s, out object? v) =>
+    public static ParamType Create<T>(string name, int priority) where T : ISpanParsable<T> =>
+        new(name, typeof(T), priority, (ReadOnlySpan<char> s, out object? v) =>
         {
             if (T.TryParse(s, F.DefaultCulture, out var t)) { v = t; return true; }
             v = null; return false;
@@ -278,7 +284,7 @@ public sealed class ParamTypes
         ["string"]   = ParamType.Create<string>("string", 100),   // the default for {name}
     };
 
-    public void Add<T>(string name, int priority = 50) where T : IParsable<T> =>
+    public void Add<T>(string name, int priority = 50) where T : ISpanParsable<T> =>
         types.Add(name, ParamType.Create<T>(name, priority));   // throws on duplicates
 
     internal ParamType Get(string name) =>
@@ -286,7 +292,7 @@ public sealed class ParamTypes
 }
 ```
 
-`string` implements `IParsable<string>`, so untyped parameters need no special case. Custom types register the same way: `app.Router.Types.Add<PostId>("postid")` enables `{id:postid}`. Lower priority numbers are tried first. The name \* is reserved: it marks a catch-all.
+`string` implements `ISpanParsable<string>`, so untyped parameters need no special case. Custom types register the same way: `app.Router.Types.Add<PostId>("postid")` enables `{id:postid}`. Lower priority numbers are tried first. The name \* is reserved: it marks a catch-all.
 
 **Trie and nodes.** A trie is a tree where each step down is one path segment; shared prefixes are stored once. One root per method means the walk only ever sees routes for that method.
 
@@ -348,7 +354,7 @@ app.Router
 
 **Matching**
 
-1. Split the path on `/`, dropping empty segments (so `//posts/` matches `/posts`) but not trimming them (a space is part of a value). Don't decode: Kestrel's `Request.Path` is already decoded except `%2F`, so decoding again would decode twice, and keeping `%2F` encoded stops `..%2F..%2Fsecret` from splitting a segment or escaping a catch-all.
+1. Walk the path segment by segment, in place (no `Split`, and a literal is looked up with the span through `GetAlternateLookup<ReadOnlySpan<char>>`), skipping empty segments (so `//posts/` matches `/posts`) but not trimming them (a space is part of a value). Don't decode: Kestrel's `Request.Path` is already decoded except `%2F`, so decoding again would decode twice, and keeping `%2F` encoded stops `..%2F..%2Fsecret` from splitting a segment or escaping a catch-all.
 2. In the method's trie, at each node try the literal child first, then each parameter child in priority order: a parameter child matches only if its `TryParse` succeeds, and the parsed value is what's captured. Then try the catch-all (capture the rest, at least one segment, as a string). Backtrack to the next candidate if a branch dead-ends.
 3. Path consumed at a node with a handler → `Matched(handler, values)`, with the values keyed case-insensitively.
 4. Otherwise try the same path in the other methods' tries (on the miss path only): any hit → `MethodNotAllowed(allowed)`, with `allowed` sorted; none → `NotFound`.
@@ -377,6 +383,8 @@ public sealed record class NotFound : RouteMatch;
 - **Empty path parts are dropped** (2026-11-26), so `//posts` matches `/posts`. Tests: `Match_Tests.Literals.Ignores_Empty_Segments`.
 - **Request paths are not trimmed** (2026-11-28). Kestrel has already decoded `%20`, so a space is part of the value: `/hello/ben%20` gives `ben `, `/files/notes%20/a.txt` keeps `notes /a.txt`, and `/posts/%20` does not match `/posts`. Templates are still trimmed. Tests: `Match_Tests.Whitespace`.
 - **`Match` does not decode** (2026-11-26). Kestrel's `Request.Path` is already decoded except `%2F` (checked against Kestrel), so `Match` matches the path as given. Decoding again would decode twice (`100%2525` would become `100%`). `%2F` stays encoded in every value, so it never splits a segment, and a catch-all can't be turned into `../../secret` by `..%2F..%2Fsecret`, which would get past Kestrel's own `..` handling. Tests: `Match_Tests.Params.Does_Not_Decode_Value`, `Encoded_Slash_Does_Not_Split_Segment`, `Catch_All.Keeps_Encoded_Slash`.
+- **The path is walked as spans** (2026-11-30, issue #4). `Router.Walk` reads each segment of the path in place, looks literals up with `Node.Literals.GetAlternateLookup<ReadOnlySpan<char>>()` (still `OrdinalIgnoreCase`), and parses typed params from the span (`ISpanParsable<T>`, which Ben chose over `IParsable<T>` so no substring is made just to try a parser; `TryParseValue` takes a `ReadOnlySpan<char>` and moved to `Merlin.Domain`). Only a captured value becomes a string. A catch-all value is the rest of the path with empty segments dropped (`/files/a//b/` gives `a/b`); the usual path with none is one substring. Behaviour is otherwise unchanged. `Router.Match` went from 144 to 32 B on `/plaintext` and from 336 to 184 B on `/posts/42`. Tests: all of `Match_Tests`, plus `Catch_All.Drops_Empty_Segments_From_Value`, `Catch_All.Empty_Segments_Are_Not_A_Segment`, `Whitespace.Catch_All_Keeps_Leading_And_Trailing_Spaces`, `ParamType/Create_Tests.TryParse_Parses_The_Span`.
+- **A typed param follows its parser's rules about whitespace** (2026-11-30). Request paths are not trimmed, but `int.TryParse` and the other number types allow leading and trailing spaces, so `/posts/%2042%20` matches `{id:int}` with `42`, while `{slug}` would keep ` 42 `. Ben chose to keep this rather than reject spaces around a typed value. Tests: `Match_Tests.Whitespace.Typed_Param_Parses_As_Its_Type_Does`.
 - **Route value names are case-insensitive** (2026-11-26). The values dictionary uses `StringComparer.OrdinalIgnoreCase`; templates already reject names that differ only in case. Tests: `Match_Tests.Params.Values_Are_Found_By_Name_Ignoring_Case`.
 - **Methods are case-sensitive** (2026-11-27). RFC 9110 §9.1 says the method token is case-sensitive, so `get` is a different, unmapped method, not GET. Methods are `Merlin.Domain.Method`, compared ordinally; it isn't called `HttpMethod` because `System.Net.Http.HttpMethod` comes in with the SDK's implicit usings, which would make the name ambiguous in apps and tests. A path mapped for GET answers `get` with 405 and `Allow: GET, HEAD`. This replaces an earlier rule that methods were case-insensitive. Tests: `Match_Tests.Methods.Method_Is_Case_Sensitive`, `Add_Tests.Duplicates.Method_Is_Case_Sensitive`.
 - **Ties in param priority go to the param added first** (2026-11-26). `NodeParam` carries an `Order`, and `Router.Add` sorts by priority, then by order. This is the one case where registration order matters. Tests: `Match_Tests.Precedence.Equal_Priority_Tie_Goes_To_Param_Added_First`.
@@ -391,7 +399,7 @@ public sealed record class NotFound : RouteMatch;
 - [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
 - [ ] **Route name scope.** Names unique per router, or per template plus method?
 - [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
-- [ ] **A param parser that throws.** Found 2026-11-29: a `ParamType` parser that throws escapes `Router.Match`, outside the handler, and Kestrel logs it and sends an empty 500 without `Server: Merlin`. It happened with Wrap 2.0.0-rc.2 under `InvariantGlobalization`, where `F`'s static constructor threw on first use (fixed in Wrap); a custom `IParsable<T>` whose `TryParse` throws would do the same. Does "handlers don't throw, so the adapter doesn't catch" cover parsers too, or should a throwing parser count as no match? Needs further thought (2026-11-29): [issue #5](https://github.com/bfren/merlin/issues/5).
+- [ ] **A param parser that throws.** Found 2026-11-29: a `ParamType` parser that throws escapes `Router.Match`, outside the handler, and Kestrel logs it and sends an empty 500 without `Server: Merlin`. It happened with Wrap 2.0.0-rc.2 under `InvariantGlobalization`, where `F`'s static constructor threw on first use (fixed in Wrap); a custom `ISpanParsable<T>` whose `TryParse` throws would do the same. Does "handlers don't throw, so the adapter doesn't catch" cover parsers too, or should a throwing parser count as no match? Needs further thought (2026-11-29): [issue #5](https://github.com/bfren/merlin/issues/5).
 - [ ] **Compile-time typed handlers.** Handler and template agree only at runtime. A typed `Map`, e.g. `.Get<int>((req, id) => …)`, would let the compiler check it, at the cost of more API. Stage 2 of handler dependencies (attribute routes) would also answer this.
 - [ ] **Lower-case methods through Kestrel.** Not yet checked: whether Kestrel passes a lower-case method (`get`) through unchanged.
 - [ ] **Worst-case backtracking.** Not checked in the audit: how slow `Walk` gets with many sibling param types (no realistic slow route set was found).
@@ -750,7 +758,7 @@ Questions about one topic are listed in that topic's section (Replies, Routing, 
 - [x] **Kestrel's `Server` header.** Settled 2026-11-29: `App` sets `KestrelServerOptions.AddServerHeader = false`. Every reply Merlin writes (matched, 404, 405, Failure) carries only `Server: Merlin`. Kestrel's own rejections never reach Merlin (for example a 400 for a request with no `Host`, or a 405 with `Allow: CONNECT` for a bad request target), and they now send no `Server` header at all. Before the change they sent `Server: Kestrel`. Tests: `StartAsync_Tests.Headers` (`Kestrel_Rejection_Has_No_Server_Header` fails without the change).
 - [x] **A real AOT-published run.** Checked 2026-11-29: AppBasic published for `osx-arm64` as a native binary (Mach-O, 8.1 MB, no managed DLLs). `/`, `/hello/Ben`, `/age/25-11-2026`, a 404 and a POST all answer correctly. Publish warnings: `IL2104` from Wrap.Common. A `CA1852` on the sample's `AppJson` was fixed by sealing it. With `TrimmerSingleWarn=false`, the IL2104 is a single `IL2090` in Wrap's `F.Format` (`PropertyCache<T>` calls `Type.GetProperty` without trimming annotations). Merlin never calls `F.Format` (it fills 4xx details with its own `Fill`), so this is a Wrap issue, not a Merlin one.
 - [ ] **GC defaults for Merlin apps.** Found 2026-11-29 with `apps/Benchmark`: `Microsoft.NET.Sdk.Web` turns on the server GC, and DATAS (`GarbageCollectionAdaptationMode=1`) for AOT builds. A Merlin app on `Microsoft.NET.Sdk`, as AppBasic is, gets the workstation GC. Published AOT, it committed 256 MB under load for a 2 MB live heap (36 MB with both settings), and it ignores the `DOTNET_gcServer` environment variable, so this has to be set at build time. Should Merlin document both settings, or set them in a `buildTransitive` props file when the app hasn't?
-- [ ] **Allocations per request.** Measured 2026-11-29 with `apps/Benchmark/allocations.sh`: Merlin adds 1.6-2.1 KB per request on top of the 1.56 KB that ASP.NET Core hosting allocates with a single `app.Run` delegate, where ASP.NET Minimal APIs add 50-340 B. On a 404 Merlin also writes a problem body where ASP.NET sends none. The largest single cost is each reply's headers: `Reply`'s constructor builds a new `ImmutableDictionary` (504 B), which could be one static instance per content type. The others are `Router.Match` (264-464 B, from `Split`, `Maybe<Matched>` and the `Match` closure), the async wrappers in `App.Adapter` and `Reply.WriteAsync` (about 600 B), and on a 404 the problem reply (832 B) and re-walking every method's trie for `Allow`. Throughput is 0-25% behind ASP.NET on the same machine, within run-to-run noise of 20-30%. Five internal changes prototyped against this cut Merlin's own allocations by 78%: see [performance-report.md](performance-report.md) and [issue #4](https://github.com/bfren/merlin/issues/4).
+- [x] **Allocations per request.** Closed 2026-11-30 ([issue #4](https://github.com/bfren/merlin/issues/4)). Measured 2026-11-29: Merlin added 1.6-2.1 KB per request on top of the 1.56 KB that ASP.NET Core hosting allocates, where ASP.NET Minimal APIs add 50-340 B. Eight changes cut Merlin's own allocations on `/plaintext` from 1,656 B to 120 B and on a 404 from 2,064 B to 136 B: Merlin is now 72-120 B above ASP.NET on a matched route and 104 B below it on a 404. Throughput is level with ASP.NET within noise. What is left (`new Req`, the reply, `Matched`, and a route value's own string or box) is part of the request model; smaller options, such as an array-backed `RouteValuesDictionary`, are listed in [performance-report.md](performance-report.md).
 
 ## Build order and test plan
 
