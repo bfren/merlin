@@ -1,4 +1,4 @@
-// Merlin Test Applications
+// Merlin: Test Apps
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin;

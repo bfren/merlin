@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Merlin\Merlin.csproj" />
-	</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Merlin\Merlin.csproj" />
+  </ItemGroup>
 </Project>

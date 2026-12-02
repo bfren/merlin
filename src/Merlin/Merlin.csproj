@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-	<ItemGroup>
-		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-		<PackageReference Include="Wrap" />
-	</ItemGroup>
-	<PropertyGroup>
-		<IsAotCompatible>true</IsAotCompatible>
-	</PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Wrap" />
+  </ItemGroup>
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
 </Project>

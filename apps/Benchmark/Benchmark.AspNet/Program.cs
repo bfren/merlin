@@ -1,4 +1,4 @@
-// Merlin Test Applications
+// Merlin: Test Apps
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 // ASP.NET Core Minimal APIs with the same routes as Benchmark.Merlin, or a single app.Run delegate with RAW=1
