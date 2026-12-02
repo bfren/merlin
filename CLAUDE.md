@@ -9,7 +9,6 @@ The full design, with code shapes, the decisions settled so far (with the tests 
 The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](https://github.com/bfren/dotnet), turned on in `.claude/settings.json`. Where they differ, this file wins:
 
 - Claude writes tests, not production code, and doesn't commit (below).
-- Merlin doesn't pin `AnalysisLevel` or set `TreatWarningsAsErrors` yet, so the build is not the style gate. CI runs `dotnet format style Merlin.slnx --verify-no-changes` (the shared `test.yml` default), so run it before handing back changes.
 
 ## How we work
 

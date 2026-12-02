@@ -14,4 +14,5 @@ jobs:
     with:
       solution: "Merlin.slnx"
       name: Merlin
+      style: false # the build enforces style (EnforceCodeStyleInBuild), and dotnet format cannot see generated code
     secrets: inherit
