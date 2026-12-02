@@ -4,6 +4,13 @@ Merlin is a small, AOT-safe, Hono-like web framework for .NET, built on Ben's Wr
 
 The full design, with code shapes, the decisions settled so far (with the tests that pin them) and the open questions, is in `docs/design-notes.md`, the only doc. Read it before making design suggestions. Where it differs from the code, the code is current.
 
+## Shared rules
+
+The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](https://github.com/bfren/dotnet), turned on in `.claude/settings.json`. Where they differ, this file wins:
+
+- Claude writes tests, not production code, and doesn't commit (below).
+- Merlin doesn't pin `AnalysisLevel` or set `TreatWarningsAsErrors` yet, so the build is not the style gate. CI runs `dotnet format style Merlin.slnx --verify-no-changes` (the shared `test.yml` default), so run it before handing back changes.
+
 ## How we work
 
 - **Ben writes the production code and settles the API. Claude writes the tests.** Don't change code in `src/` unless Ben asks; if a test exposes a bug, report it with the failing test rather than fixing the code.
