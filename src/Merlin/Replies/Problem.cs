@@ -14,19 +14,19 @@ namespace Merlin.Replies;
 public sealed record class Problem
 {
 	/// <summary>
-	/// Short, human-readable summary of the problem type, e.g. <c>Not Found</c>.
+	/// Gets a short, human-readable summary of the problem type, e.g. <c>Not Found</c>.
 	/// </summary>
 	[JsonPropertyName("title")]
 	public required string Title { get; init; }
 
 	/// <summary>
-	/// HTTP status code for this occurrence of the problem.
+	/// Gets the HTTP status code for this occurrence of the problem.
 	/// </summary>
 	[JsonPropertyName("status")]
 	public required int Status { get; init; }
 
 	/// <summary>
-	/// [Optional] URI reference identifying the problem type - when left out, the type is <c>about:blank</c>.
+	/// Gets the optional URI reference identifying the problem type - when left out, the type is <c>about:blank</c>.
 	/// </summary>
 	[JsonPropertyName("type")]
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -34,7 +34,7 @@ public sealed record class Problem
 		null;
 
 	/// <summary>
-	/// [Optional] Human-readable explanation of this occurrence of the problem - never include internal details.
+	/// Gets an optional human-readable explanation of this occurrence of the problem - never include internal details.
 	/// </summary>
 	[JsonPropertyName("detail")]
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -42,7 +42,7 @@ public sealed record class Problem
 		null;
 
 	/// <summary>
-	/// [Optional] URI reference identifying this occurrence of the problem.
+	/// Gets an optional URI reference identifying this occurrence of the problem.
 	/// </summary>
 	[JsonPropertyName("instance")]
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

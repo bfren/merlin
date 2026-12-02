@@ -144,7 +144,7 @@ public sealed partial class Router
 	}
 
 	/// <summary>
-	/// The rest of the path as a catch-all value: its segments joined with <c>/</c>, without empty segments.
+	/// Get the rest of the path as a catch-all value: its segments joined with <c>/</c>, without empty segments.
 	/// </summary>
 	/// <param name="rest">The rest of the path, starting with a segment that is not empty.</param>
 	/// <returns>The catch-all value.</returns>

@@ -8,7 +8,7 @@ using Wrap;
 namespace Merlin.Domain;
 
 /// <summary>
-/// Handles a request that matched a route, asynchronously.
+/// Handle a request that matched a route, asynchronously.
 /// </summary>
 /// <param name="req">The request.</param>
 /// <returns>The reply to send, or a failure.</returns>

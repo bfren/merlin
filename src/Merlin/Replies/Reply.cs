@@ -20,13 +20,13 @@ namespace Merlin.Replies;
 public abstract partial record class Reply
 {
 	/// <summary>
-	/// HTTP status code (default 200 OK).
+	/// Gets the HTTP status code (default 200 OK).
 	/// </summary>
 	public Status Status { get; init; } =
 		Status.Ok;
 
 	/// <summary>
-	/// Response headers - each is set (not appended) on the response, so every name appears once.
+	/// Gets the response headers - each is set (not appended) on the response, so every name appears once.
 	/// </summary>
 	public ImmutableDictionary<string, string> Headers { get; init; }
 

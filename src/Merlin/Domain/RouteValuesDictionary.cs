@@ -21,7 +21,7 @@ public sealed record class RouteValuesDictionary : IReadOnlyDictionary<string, o
 		new(ImmutableDictionary.Create<string, object>(StringComparer.OrdinalIgnoreCase));
 
 	/// <summary>
-	/// Values, keyed by parameter name (case-insensitive).
+	/// Gets the values, keyed by parameter name (case-insensitive).
 	/// </summary>
 	private ImmutableDictionary<string, object> Items { get; }
 

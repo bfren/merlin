@@ -6,21 +6,18 @@ The full design, with code shapes, the decisions settled so far (with the tests 
 
 ## Shared rules
 
-The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](https://github.com/bfren/dotnet), turned on in `.claude/settings.json`. Where they differ, this file wins:
-
-- Claude writes tests, not production code, and doesn't commit (below).
+The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](https://github.com/bfren/dotnet), turned on in `.claude/settings.json`. This file adds only what is specific to Merlin.
 
 ## How we work
 
 - **Ben writes the production code and settles the API. Claude writes the tests.** Don't change code in `src/` unless Ben asks; if a test exposes a bug, report it with the failing test rather than fixing the code.
-- **Don't commit.** Ben's commits must be GPG-signed (branch protection), so he commits himself. Commit messages follow the shared rules: an -ing verb, ending with ` - #<issue>`, e.g. "Adding route matching tests - #12".
 - Ben prefers verifying claims empirically: build and run the tests rather than reasoning about whether code works.
 - Ben prefers functional, composable code over OOP patterns.
 
 ## Stack
 
 - .NET 11 (`net11.0`), C# 15: `closed` record hierarchies, collection expression arguments (`[with(StringComparer.Ordinal)]`) and C# unions are all in use.
-- Wrap 2.0.0 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching. Load the `wrap` skill before writing, changing or reviewing C# here, including tests.
+- Wrap 2.0.0 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching.
 - Tests: xUnit v3, NSubstitute, Rnd (`Rnd.Str`, `Rnd.Int`, ...), Microsoft.Testing.Platform runner (see `global.json`). Central package management in `Directory.Packages.props`.
 - `GenerateDocumentationFile` is on for every build in `src`, so every build reports missing docs: every public and internal member needs XML docs.
 - Failures come from Wrap's `[Failure("…")]` source generator: `Type` args are passed through as `Type`s, the context is the generated method's name, and the kind is `Unspecified` unless the attribute sets `Kind`.
@@ -60,6 +57,5 @@ Follow the style of Ben's Wrap tests:
 - Namespace `Merlin.<Folder>.<Type>_Tests`; class `<Method>_Tests`; nested classes group scenarios; method names describe the behaviour (`Literal_Beats_Param`).
 - `// Arrange`, `// Act`, `// Assert` comments; `Rnd` for arbitrary values; `Substitute.For<Handler>()` for distinct handlers.
 - Prefer testing through the public API. Internals are visible to `Tests.Merlin` when needed.
-- File header: `// Merlin: Unit Tests` and `// Copyright (c) bfren - licensed under https://mit.bfren.dev/2022`.
 
 Tests for unwritten code are written first: they build and fail until the code is written. Record a decision that comes up while writing tests under that topic's "Decisions" in `docs/design-notes.md`, naming the tests that pin it; put open ones in the topic's open questions.
