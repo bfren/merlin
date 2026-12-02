@@ -4,12 +4,3 @@ file_header_template = Merlin: Test Apps\nCopyright (c) bfren - licensed under h
 
 # IDE0073: Require file header
 dotnet_diagnostic.IDE0073.severity = error
-
-# CA1305: Specify IFormatProvider
-dotnet_diagnostic.CA1305.severity = none
-
-# CA1711: Identifiers should not have incorrect suffix
-dotnet_diagnostic.CA1711.severity = none
-
-# CA2201: Do not raise reserved exception types
-dotnet_diagnostic.CA2201.severity = none
