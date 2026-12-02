@@ -55,7 +55,7 @@
 
   <!-- Read Version File -->
   <PropertyGroup Label="Version">
-    <MerlinVersion>$([System.IO.File]::ReadAllText('$(VersionPath)'))</MerlinVersion>
+    <MerlinVersion>$([System.IO.File]::ReadAllText('$(VersionPath)').Trim())</MerlinVersion>
   </PropertyGroup>
 
   <!-- Package Configuration -->
