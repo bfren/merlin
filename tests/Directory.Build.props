@@ -18,9 +18,9 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8655</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Using Include="NSubstitute"/>
-    <Using Include="RndF"/>
-    <Using Include="Xunit"/>
+    <Using Include="NSubstitute" />
+    <Using Include="RndF" />
+    <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
