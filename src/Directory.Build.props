@@ -11,6 +11,8 @@
     <AnalysisLevel>11.0-recommended</AnalysisLevel>
     <!-- GitHub Actions sets CI=true, so CI fails on any warning; run dotnet build -warnaserror to match it locally -->
     <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+    <!-- a non-exhaustive switch over a union must fail the build, not throw at runtime -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8655</WarningsAsErrors>
   </PropertyGroup>
 
   <!-- Enable Internal Testing -->
@@ -48,14 +50,14 @@
 
   <!-- Import Files -->
   <ItemGroup Label="Files" Condition="'$(Configuration)'=='Release'">
-    <None Include="$(LicencePath)" Pack="true" PackagePath="/"/>
-    <None Include="$(LogoPath)" Pack="true" PackagePath="/"/>
-    <None Include="$(ReadmePath)" Pack="true" PackagePath="/"/>
+    <None Include="$(LicencePath)" Pack="true" PackagePath="/" />
+    <None Include="$(LogoPath)" Pack="true" PackagePath="/" />
+    <None Include="$(ReadmePath)" Pack="true" PackagePath="/" />
   </ItemGroup>
 
   <!-- Read Version File -->
   <PropertyGroup Label="Version">
-    <MerlinVersion>$([System.IO.File]::ReadAllText('$(VersionPath)'))</MerlinVersion>
+    <MerlinVersion>$([System.IO.File]::ReadAllText('$(VersionPath)').Trim())</MerlinVersion>
   </PropertyGroup>
 
   <!-- Package Configuration -->
@@ -85,15 +87,15 @@
       4. Publish package to local repository
       5. Cleanup
   -->
-  <Import Project="$(LocalPackPath)" Condition="Exists('$(LocalPackPath)') and '$(Configuration)'=='Release'"/>
+  <Import Project="$(LocalPackPath)" Condition="Exists('$(LocalPackPath)') and '$(Configuration)'=='Release'" />
   <PropertyGroup Label="Local Package Validation" Condition="Exists('$(LocalPackPath)') and '$(Configuration)'=='Release'">
     <EnablePackageValidation>false</EnablePackageValidation>
     <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
   <Target Name="PackAndPushToLocalNuget" AfterTargets="DispatchToInnerBuilds" Condition="Exists('$(LocalPackPath)') and '$(Configuration)'=='Release'">
-    <Exec Command="dotnet pack &quot;$(ProjectFileName)&quot; -p:PackageVersion=$(MerlinVersion) --no-build --configuration Release"/>
-    <Exec Command="nuget init &quot;$(MSBuildProjectDirectory)\bin\Release&quot; &quot;$(LocalNugetRepository)&quot;"/>
-    <Exec Command="del &quot;$(MSBuildProjectDirectory)\bin\Release\*.nupkg&quot;"/>
+    <Exec Command="dotnet pack &quot;$(ProjectFileName)&quot; -p:PackageVersion=$(MerlinVersion) --no-build --configuration Release" />
+    <Exec Command="nuget init &quot;$(MSBuildProjectDirectory)\bin\Release&quot; &quot;$(LocalNugetRepository)&quot;" />
+    <Exec Command="del &quot;$(MSBuildProjectDirectory)\bin\Release\*.nupkg&quot;" />
   </Target>
 
 </Project>
