@@ -13,16 +13,16 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 ## How we work
 
 - **Ben writes the production code and settles the API. Claude writes the tests.** Don't change code in `src/` unless Ben asks; if a test exposes a bug, report it with the failing test rather than fixing the code.
-- **Don't commit.** Ben's commits must be GPG-signed (branch protection), so he commits himself. Commit messages are short gerund phrases, e.g. "Adding route matching tests".
+- **Don't commit.** Ben's commits must be GPG-signed (branch protection), so he commits himself. Commit messages follow the shared rules: an -ing verb, ending with ` - #<issue>`, e.g. "Adding route matching tests - #12".
 - Ben prefers verifying claims empirically: build and run the tests rather than reasoning about whether code works.
 - Ben prefers functional, composable code over OOP patterns.
 
 ## Stack
 
 - .NET 11 (`net11.0`), C# 15: `closed` record hierarchies, collection expression arguments (`[with(StringComparer.Ordinal)]`) and C# unions are all in use.
-- Wrap 2.0.0-rc.2 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching. Load the `wrap` skill before writing, changing or reviewing C# here, including tests.
+- Wrap 2.0.0 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching. Load the `wrap` skill before writing, changing or reviewing C# here, including tests.
 - Tests: xUnit v3, NSubstitute, Rnd (`Rnd.Str`, `Rnd.Int`, ...), Microsoft.Testing.Platform runner (see `global.json`). Central package management in `Directory.Packages.props`.
-- `GenerateDocumentationFile` is on in `src` for Release builds only, so build with `-c Release` to see missing docs: every public and internal member needs XML docs.
+- `GenerateDocumentationFile` is on for every build in `src`, so every build reports missing docs: every public and internal member needs XML docs.
 - Failures come from Wrap's `[Failure("…")]` source generator: `Type` args are passed through as `Type`s, the context is the generated method's name, and the kind is `Unspecified` unless the attribute sets `Kind`.
 
 ## Layout
