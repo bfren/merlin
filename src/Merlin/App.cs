@@ -27,18 +27,18 @@ namespace Merlin;
 public sealed partial class App
 {
 	/// <summary>
-	/// The underlying ASP.NET Core builder - use it to configure hosting (ports, logging, services)
+	/// Gets the underlying ASP.NET Core builder - use it to configure hosting (ports, logging, services)
 	/// before calling <see cref="StartAsync"/>.
 	/// </summary>
 	public WebApplicationBuilder Builder { get; }
 
 	/// <summary>
-	/// The route table - map every route before calling <see cref="StartAsync"/>.
+	/// Gets the route table - map every route before calling <see cref="StartAsync"/>.
 	/// </summary>
 	public Router Router { get; }
 
 	/// <summary>
-	/// JSON options passed to every request, combining the application's source-generated resolvers with Merlin's own.
+	/// Gets the JSON options passed to every request, combining the application's source-generated resolvers with Merlin's own.
 	/// </summary>
 	internal JsonSerializerOptions Json { get; }
 

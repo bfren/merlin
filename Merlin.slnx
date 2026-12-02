@@ -3,7 +3,7 @@
     <File Path="apps/.editorconfig" />
     <File Path="apps/Directory.Build.props" />
     <Project Path="apps/AppBasic/AppBasic.csproj">
-      <Build Solution="Release|Any CPU" Project="false" />
+      <Build Solution="Release|*" Project="false" />
     </Project>
   </Folder>
   <Folder Name="/apps/Benchmark/">
@@ -13,13 +13,13 @@
     <File Path="apps/Benchmark/Shared.cs" />
     <File Path="apps/Benchmark/throughput.sh" />
     <Project Path="apps/Benchmark/Benchmark.Allocations/Benchmark.Allocations.csproj">
-      <Build Solution="Release|Any CPU" Project="false" />
+      <Build Solution="Release|*" Project="false" />
     </Project>
     <Project Path="apps/Benchmark/Benchmark.AspNet/Benchmark.AspNet.csproj">
-      <Build Solution="Release|Any CPU" Project="false" />
+      <Build Solution="Release|*" Project="false" />
     </Project>
     <Project Path="apps/Benchmark/Benchmark.Merlin/Benchmark.Merlin.csproj">
-      <Build Solution="Release|Any CPU" Project="false" />
+      <Build Solution="Release|*" Project="false" />
     </Project>
   </Folder>
   <Folder Name="/Solution Items/">
@@ -45,7 +45,7 @@
     <File Path="tests/.editorconfig" />
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/Tests.Merlin/Tests.Merlin.csproj">
-      <Build Solution="Release|Any CPU" Project="false" />
+      <Build Solution="Release|*" Project="false" />
     </Project>
   </Folder>
 </Solution>

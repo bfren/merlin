@@ -14,7 +14,7 @@ public sealed partial record class Method
 		string.CompareOrdinal(Value, other?.Value);
 
 	/// <summary>
-	/// Whether <paramref name="left"/> sorts before <paramref name="right"/>.
+	/// Check whether <paramref name="left"/> sorts before <paramref name="right"/>.
 	/// </summary>
 	/// <param name="left">Left method.</param>
 	/// <param name="right">Right method.</param>
@@ -23,7 +23,7 @@ public sealed partial record class Method
 		left is null ? right is not null : left.CompareTo(right) < 0;
 
 	/// <summary>
-	/// Whether <paramref name="left"/> sorts before or the same as <paramref name="right"/>.
+	/// Check whether <paramref name="left"/> sorts before or the same as <paramref name="right"/>.
 	/// </summary>
 	/// <param name="left">Left method.</param>
 	/// <param name="right">Right method.</param>
@@ -32,7 +32,7 @@ public sealed partial record class Method
 		left is null || left.CompareTo(right) <= 0;
 
 	/// <summary>
-	/// Whether <paramref name="left"/> sorts after <paramref name="right"/>.
+	/// Check whether <paramref name="left"/> sorts after <paramref name="right"/>.
 	/// </summary>
 	/// <param name="left">Left method.</param>
 	/// <param name="right">Right method.</param>
@@ -41,7 +41,7 @@ public sealed partial record class Method
 		left is not null && left.CompareTo(right) > 0;
 
 	/// <summary>
-	/// Whether <paramref name="left"/> sorts after or the same as <paramref name="right"/>.
+	/// Check whether <paramref name="left"/> sorts after or the same as <paramref name="right"/>.
 	/// </summary>
 	/// <param name="left">Left method.</param>
 	/// <param name="right">Right method.</param>

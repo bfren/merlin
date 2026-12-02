@@ -14,25 +14,25 @@ namespace Merlin.Routing;
 internal sealed class Node
 {
 	/// <summary>
-	/// Literal children, keyed by segment text (case-insensitive).
+	/// Gets the literal children, keyed by segment text (case-insensitive).
 	/// </summary>
 	public Dictionary<string, Node> Literals { get; } =
 		[with(StringComparer.OrdinalIgnoreCase)];
 
 	/// <summary>
-	/// Parameter children, sorted by <see cref="ParamType.Priority"/> so lower values are tried first.
+	/// Gets the parameter children, sorted by <see cref="ParamType.Priority"/> so lower values are tried first.
 	/// In case of a tie, the order in which params are added is used.
 	/// </summary>
 	public List<NodeParam> Params { get; } =
 		[];
 
 	/// <summary>
-	/// Catch-all route at this point, which captures the rest of the path - <c>None</c> if there is none.
+	/// Gets or sets the catch-all route at this point, which captures the rest of the path - <c>None</c> if there is none.
 	/// </summary>
 	public Maybe<NodeCatchAll> CatchAll { get; set; }
 
 	/// <summary>
-	/// Route that ends at this node - <c>None</c> if no route ends here.
+	/// Gets or sets the route that ends at this node - <c>None</c> if no route ends here.
 	/// </summary>
 	public Maybe<NodeRoute> Route { get; set; }
 }

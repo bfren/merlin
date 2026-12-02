@@ -19,40 +19,40 @@ public sealed record class Req
 		field;
 
 	/// <summary>
-	/// JSON options used by the JSON and form binders.
+	/// Gets the JSON options used by the JSON and form binders.
 	/// </summary>
 	public JsonSerializerOptions JsonOptions { get; }
 
 	/// <summary>
-	/// Logger for the application.
+	/// Gets the logger for the application.
 	/// </summary>
 	public ILogger Logger { get; }
 
 	/// <summary>
-	/// HTTP method.
+	/// Gets the HTTP method.
 	/// </summary>
 	public Method Method =>
 		Method.Wrap(Http.Request.Method);
 
 	/// <summary>
-	/// Request path ("/" if empty).
+	/// Gets the request path ("/" if empty).
 	/// </summary>
 	public string Path =>
 		Http.Request.Path.Value ?? "/";
 
 	/// <summary>
-	/// Query string values.
+	/// Gets the query string values.
 	/// </summary>
 	public IQueryCollection Query =>
 		Http.Request.Query;
 
 	/// <summary>
-	/// Typed values captured from the path when the route matched, keyed by parameter name.
+	/// Gets the typed values captured from the path when the route matched, keyed by parameter name.
 	/// </summary>
 	public RouteValuesDictionary RouteValues { get; }
 
 	/// <summary>
-	/// Cancelled when the client disconnects.
+	/// Gets a token that is cancelled when the client disconnects.
 	/// </summary>
 	public CancellationToken Cancellation =>
 		Http.RequestAborted;

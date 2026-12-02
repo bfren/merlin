@@ -23,7 +23,7 @@ public sealed partial class Router
 		[with(StringComparer.Ordinal)];
 
 	/// <summary>
-	/// Param types available to route templates - add custom types before mapping routes that use them.
+	/// Gets the param types available to route templates - add custom types before mapping routes that use them.
 	/// </summary>
 	public ParamTypes Types { get; } =
 		new();
