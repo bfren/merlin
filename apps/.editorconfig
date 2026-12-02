@@ -1,6 +1,6 @@
 [*.{cs,csx,cake,vb,vbx}]
 
-file_header_template = Merlin Test Applications\nCopyright (c) bfren - licensed under https://mit.bfren.dev/2022
+file_header_template = Merlin: Test Apps\nCopyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 # IDE0073: Require file header
 dotnet_diagnostic.IDE0073.severity = error

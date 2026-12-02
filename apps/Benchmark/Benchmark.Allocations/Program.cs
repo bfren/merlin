@@ -1,4 +1,4 @@
-// Merlin Test Applications
+// Merlin: Test Apps
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 // Bytes allocated by each step of Merlin's request path, run in a loop on one thread, with no Kestrel.
