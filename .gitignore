@@ -400,3 +400,6 @@ FodyWeavers.xsd
 Local.pack.props
 .claude/*
 !.claude/settings.json
+
+# Merlin: launch profiles Visual Studio writes when an app runs
+launchSettings.json
