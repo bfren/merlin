@@ -22,7 +22,11 @@ public sealed partial class Router
 	/// </summary>
 	/// <param name="method">HTTP method.</param>
 	/// <param name="path">Request path.</param>
-	/// <returns>The match result.</returns>
+	/// <returns>
+	/// <see cref="Matched"/> with the route's handler and captured values; <see cref="MethodNotAllowed"/> if the path
+	/// matches a route for other methods only; otherwise <see cref="NotFound"/>. A route whose handler is not resolved
+	/// yet (before the router is locked) counts as no route.
+	/// </returns>
 	public RouteMatch Match(Method method, string path)
 	{
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
@@ -98,8 +102,8 @@ public sealed partial class Router
 		{
 			return node.Route switch
 			{
-				Some<NodeRoute>(var h) when h.Handler is Handler or HandlerAsync =>
-					new Matched(h.Handler, values),
+				Some<NodeRoute>({ Handler.Resolved: Some<RequestHandler>(var h) }) =>
+					new Matched(h, values),
 
 				_ =>
 					M.None
@@ -135,8 +139,8 @@ public sealed partial class Router
 		// at least one segment is left here, which a catch-all needs
 		return node.CatchAll switch
 		{
-			Some<NodeCatchAll>(var c) when c.Route.Handler is Handler or HandlerAsync =>
-				new Matched(c.Route.Handler, values.Add(c.Name, CatchAllValue(rest))),
+			Some<NodeCatchAll>({ Name: var name, Route.Handler.Resolved: Some<RequestHandler>(var h) }) =>
+				new Matched(h, values.Add(name, CatchAllValue(rest))),
 
 			_ =>
 				M.None

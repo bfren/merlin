@@ -88,23 +88,13 @@ public sealed partial class App
 	/// <param name="method">HTTP method of the request.</param>
 	/// <param name="path">Path of the request.</param>
 	/// <returns>
-	/// The router's match (a matched route, or a 404 or 405), a failure if a matched route's handler is still a
-	/// <see cref="HandlerFactory"/>, or a failure holding the exception that was thrown.
+	/// The router's match (a matched route, or a 404 or 405), or a failure holding the exception that was thrown.
 	/// </returns>
 	private Result<RouteMatch> GetRoute(Method method, string path)
 	{
 		try
 		{
-			return Router.Match(method, path) switch
-			{
-				// should never get here because Lock() resolves HandlerFactory objects into either
-				// Handler or HandlerAsync
-				Matched { Handler: HandlerFactory } =>
-					InvalidHandler(method, path),
-
-				{ } r =>
-					r
-			};
+			return Router.Match(method, path);
 		}
 		catch (Exception ex)
 		{
@@ -122,10 +112,7 @@ public sealed partial class App
 	/// <param name="route">Route match from <see cref="GetRoute"/>.</param>
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger, passed to the handler's <see cref="Req"/>.</param>
-	/// <returns>
-	/// The reply, the handler's failure, a failure if the matched route's handler is neither a <see cref="Handler"/> nor a
-	/// <see cref="HandlerAsync"/>, or a failure holding the exception that was thrown.
-	/// </returns>
+	/// <returns>The reply, the handler's failure, or a failure holding the exception that was thrown.</returns>
 	private async ValueTask<Result<Reply>> GetReply(RouteMatch route, HttpContext ctx, ILogger logger)
 	{
 		try
@@ -139,11 +126,7 @@ public sealed partial class App
 							h(req),
 
 						(Req req, HandlerAsync h) =>
-							await h(req),
-
-						// should never get here because GetRoute handles HandlerFactory routes
-						_ =>
-							MatchFailure()
+							await h(req)
 					},
 
 				MethodNotAllowed n =>
@@ -165,14 +148,8 @@ public sealed partial class App
 	private static readonly Result<Reply> NotFoundReply =
 		Reply.NotFound();
 
-	[Failure("Invalid handler for {Method}: {Path}.")]
-	private static partial Failure InvalidHandler(Method method, string path);
-
 	[Failure("An exception occurred while matching the route.")]
 	private static partial Failure MatchError(Exception ex);
-
-	[Failure("An error occurred while matching the route.")]
-	private static partial Failure MatchFailure();
 
 	[Failure("An exception occurred while handling the request.")]
 	private static partial Failure HandlerError(Exception ex);
