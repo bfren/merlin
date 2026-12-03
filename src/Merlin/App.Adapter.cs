@@ -22,7 +22,8 @@ public sealed partial class App
 	/// <remarks>
 	/// A failure from the handler, or from writing its reply, is logged and replaced with an error reply
 	/// (<see cref="Reply.Error"/>), unless the response has already started. An exception thrown while matching the request
-	/// (e.g. by a param type's parser) or by the handler becomes a failure too (see <see cref="GetReply"/>). A cancelled request
+	/// (e.g. by a param type's parser) or by the handler becomes a failure too (see <see cref="GetRoute"/> and
+	/// <see cref="GetReply"/>). A cancelled request
 	/// (a <see cref="FailureKind.Cancelled"/> failure, or a client that has gone) is not logged and gets no reply.
 	/// A HEAD request gets the headers without the body.
 	/// </remarks>
@@ -34,10 +35,17 @@ public sealed partial class App
 		// use Router to match request against registered routes
 		var method = Method.StandardOrWrap(ctx.Request.Method);
 		var path = ctx.Request.Path.Value ?? "/";
-		var reply = await GetReply(method, path, ctx, logger);
+		var reply = GetRoute(method, path) switch
+		{
+			Ok<RouteMatch>(var route) =>
+				await GetReply(route, ctx, logger),
+
+			Failure f =>
+				f
+		};
 
 		// a cancelled request is not an error, nobody is there to read a reply
-		if ((reply is Failure f && f.Kind == FailureKind.Cancelled) || ctx.RequestAborted.IsCancellationRequested)
+		if (reply.IsCancelled() || ctx.RequestAborted.IsCancellationRequested)
 		{
 			return;
 		}
@@ -70,24 +78,59 @@ public sealed partial class App
 	}
 
 	/// <summary>
-	/// Match the request against the routes and get its reply: the handler's result for a matched route,
-	/// or the router's 404 or 405 reply.
+	/// Match the request against the routes.
 	/// </summary>
 	/// <remarks>
-	/// Anything thrown while matching (e.g. by a param type's parser) or by the handler is caught and returned as a failure
-	/// holding the exception, so it is logged and replaced with an error reply rather than escaping to Kestrel.
+	/// Anything thrown while matching (e.g. by a param type's parser) is caught and returned as a failure holding the
+	/// exception, so it is logged and replaced with an error reply rather than escaping to Kestrel.
 	/// A thrown parser exception is not treated as no match, so other routes are not tried.
 	/// </remarks>
 	/// <param name="method">HTTP method of the request.</param>
 	/// <param name="path">Path of the request.</param>
-	/// <param name="ctx">HTTP context of the request.</param>
-	/// <param name="logger">Application logger, passed to the handler's <see cref="Req"/>.</param>
-	/// <returns>The reply, the handler's failure, or a failure holding the exception that was thrown.</returns>
-	private async ValueTask<Result<Reply>> GetReply(Method method, string path, HttpContext ctx, ILogger logger)
+	/// <returns>
+	/// The router's match (a matched route, or a 404 or 405), a failure if a matched route's handler is still a
+	/// <see cref="HandlerFactory"/>, or a failure holding the exception that was thrown.
+	/// </returns>
+	private Result<RouteMatch> GetRoute(Method method, string path)
 	{
 		try
 		{
 			return Router.Match(method, path) switch
+			{
+				// should never get here because Lock() resolves HandlerFactory objects into either
+				// Handler or HandlerAsync
+				Matched { Handler: HandlerFactory } =>
+					InvalidHandler(method, path),
+
+				{ } r =>
+					r
+			};
+		}
+		catch (Exception ex)
+		{
+			return MatchError(ex);
+		}
+	}
+
+	/// <summary>
+	/// Get the reply for a route match: the handler's result for a matched route, or the router's 404 or 405 reply.
+	/// </summary>
+	/// <remarks>
+	/// Anything thrown by the handler is caught and returned as a failure holding the exception, so it is logged and
+	/// replaced with an error reply rather than escaping to Kestrel.
+	/// </remarks>
+	/// <param name="route">Route match from <see cref="GetRoute"/>.</param>
+	/// <param name="ctx">HTTP context of the request.</param>
+	/// <param name="logger">Application logger, passed to the handler's <see cref="Req"/>.</param>
+	/// <returns>
+	/// The reply, the handler's failure, a failure if the matched route's handler is neither a <see cref="Handler"/> nor a
+	/// <see cref="HandlerAsync"/>, or a failure holding the exception that was thrown.
+	/// </returns>
+	private async ValueTask<Result<Reply>> GetReply(RouteMatch route, HttpContext ctx, ILogger logger)
+	{
+		try
+		{
+			return route switch
 			{
 				Matched m =>
 					(new Req(ctx, logger, m.Values, Json), m.Handler) switch
@@ -98,10 +141,9 @@ public sealed partial class App
 						(Req req, HandlerAsync h) =>
 							await h(req),
 
-						// should never get here because Lock() resolves HandlerFactory objects into either
-						// Handler or HandlerAsync
-						(_, HandlerFactory) =>
-							InvalidHandler(method, path)
+						// should never get here because GetRoute handles HandlerFactory routes
+						_ =>
+							MatchFailure()
 					},
 
 				MethodNotAllowed n =>
@@ -125,6 +167,12 @@ public sealed partial class App
 
 	[Failure("Invalid handler for {Method}: {Path}.")]
 	private static partial Failure InvalidHandler(Method method, string path);
+
+	[Failure("An exception occurred while matching the route.")]
+	private static partial Failure MatchError(Exception ex);
+
+	[Failure("An error occurred while matching the route.")]
+	private static partial Failure MatchFailure();
 
 	[Failure("An exception occurred while handling the request.")]
 	private static partial Failure HandlerError(Exception ex);

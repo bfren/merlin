@@ -102,8 +102,10 @@ public partial class StartAsync_Tests
 			_ = await host.SendAsync(Method.Get, "/");
 
 			// Assert
-			var e = Assert.IsType<HandlerException>(Assert.Single(host.Logs, l => l.Exception is HandlerException).Exception);
+			var entry = Assert.Single(host.Logs, l => l.Exception is HandlerException);
+			var e = Assert.IsType<HandlerException>(entry.Exception);
 			Assert.Equal(message, e.Message);
+			Assert.Equal("An exception occurred while handling the request.", entry.Message);
 		}
 
 		[Theory]

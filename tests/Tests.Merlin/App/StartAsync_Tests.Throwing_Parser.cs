@@ -98,8 +98,10 @@ public partial class StartAsync_Tests
 			_ = await host.SendAsync(Method.Get, $"/items/{Rnd.Str}");
 
 			// Assert
-			var e = Assert.IsType<ParserException>(Assert.Single(host.Logs, l => l.Exception is ParserException).Exception);
+			var entry = Assert.Single(host.Logs, l => l.Exception is ParserException);
+			var e = Assert.IsType<ParserException>(entry.Exception);
 			Assert.Equal(Throws.Message, e.Message);
+			Assert.Equal("An exception occurred while matching the route.", entry.Message);
 		}
 
 		[Fact]
