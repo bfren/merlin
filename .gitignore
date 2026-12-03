@@ -403,3 +403,6 @@ Local.pack.props
 
 # Merlin: launch profiles Visual Studio writes when an app runs
 launchSettings.json
+
+# macOS Finder metadata
+.DS_Store
