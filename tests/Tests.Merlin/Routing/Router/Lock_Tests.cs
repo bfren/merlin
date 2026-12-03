@@ -24,6 +24,14 @@ public class Lock_Tests
 		return (factory, handler);
 	}
 
+	// a factory returning default(RequestHandler), which holds no handler
+	private static HandlerFactory NoHandlerFactory()
+	{
+		var factory = Substitute.For<HandlerFactory>();
+		_ = factory(Arg.Any<Container>()).Returns(default(RequestHandler));
+		return factory;
+	}
+
 	public sealed class Thing;
 
 	// a router with one route whose factory resolves Thing, recording what it got
@@ -326,6 +334,68 @@ public class Lock_Tests
 	public class Resolved
 	{
 		[Fact]
+		public void Factory_Route_Is_Not_Matched_Before_Lock()
+		{
+			// Arrange
+			var router = new Router();
+			var (factory, _) = NewFactory();
+			AddFactory(router, Method.Get, "/posts", factory);
+
+			// Act
+			var result = router.Match(Method.Get, "/posts");
+
+			// Assert
+			_ = Assert.IsType<NotFound>(result);
+		}
+
+		[Fact]
+		public void Factory_Route_Is_Not_An_Allowed_Method_Before_Lock()
+		{
+			// Arrange
+			var router = new Router();
+			var (factory, _) = NewFactory();
+			AddFactory(router, Method.Post, "/posts", factory);
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
+
+			// Act
+			var result = router.Match(Method.Get, "/posts");
+
+			// Assert
+			Assert.Equal(Method.Put, Assert.Single(Assert.IsType<MethodNotAllowed>(result).Allowed));
+		}
+
+		[Fact]
+		public void Catch_All_Factory_Route_Is_Not_Matched_Before_Lock()
+		{
+			// Arrange
+			var router = new Router();
+			var (factory, _) = NewFactory();
+			AddFactory(router, Method.Get, "/files/{path:*}", factory);
+
+			// Act
+			var result = router.Match(Method.Get, "/files/a/b.txt");
+
+			// Assert
+			_ = Assert.IsType<NotFound>(result);
+		}
+
+		[Fact]
+		public void Get_Factory_Route_Does_Not_Allow_Head_Before_Lock()
+		{
+			// Arrange
+			var router = new Router();
+			var (factory, _) = NewFactory();
+			AddFactory(router, Method.Get, "/posts", factory);
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
+
+			// Act
+			var result = router.Match(Method.Head, "/posts");
+
+			// Assert
+			Assert.Equal(Method.Put, Assert.Single(Assert.IsType<MethodNotAllowed>(result).Allowed));
+		}
+
+		[Fact]
 		public void Match_Returns_Handler_From_Factory()
 		{
 			// Arrange
@@ -438,6 +508,42 @@ public class Lock_Tests
 
 	public class Errors
 	{
+		[Fact]
+		public void Factory_Returning_No_Handler_Throws_InvalidOperationException_Naming_Route()
+		{
+			// Arrange
+			var router = new Router();
+			AddFactory(router, Method.Post, "/posts/{id:int}", NoHandlerFactory());
+
+			// Act
+			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Contains("POST", ex.Message);
+			Assert.Contains("/posts/{id:int}", ex.Message);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Equal("The handler factory did not return a handler.", inner.Message);
+		}
+
+		[Fact]
+		public void Catch_All_Factory_Returning_No_Handler_Names_Route()
+		{
+			// Arrange
+			var router = new Router();
+			AddFactory(router, Method.Get, "/files/{path:*}", NoHandlerFactory());
+
+			// Act
+			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Contains("GET", ex.Message);
+			Assert.Contains("/files/{path:*}", ex.Message);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Equal("The handler factory did not return a handler.", inner.Message);
+		}
+
 		[Fact]
 		public void Factory_Throwing_Throws_InvalidOperationException_Naming_Route()
 		{
