@@ -257,6 +257,35 @@ public class Error_Tests
 			Assert.DoesNotContain(message, result.GetRawText());
 		}
 
+		public static TheoryData<string, string> Titles =>
+			new()
+			{
+				{ nameof(FailureKind.Invalid), "Bad Request" },
+				{ nameof(FailureKind.Unauthenticated), "Unauthorized" },
+				{ nameof(FailureKind.Forbidden), "Forbidden" },
+				{ nameof(FailureKind.NotFound), "Not Found" },
+				{ nameof(FailureKind.Conflict), "Conflict" },
+				{ nameof(FailureKind.Cancelled), "Client Closed Request" },
+				{ nameof(FailureKind.Unavailable), "Service Unavailable" },
+				{ nameof(FailureKind.Timeout), "Gateway Timeout" },
+				{ nameof(FailureKind.Unexpected), "Internal Server Error" },
+				{ nameof(FailureKind.Unspecified), "Internal Server Error" },
+			};
+
+		[Theory]
+		[MemberData(nameof(Titles))]
+		public async Task Writes_Reason_Phrase_As_Title(string kind, string expected)
+		{
+			// Arrange
+			var failure = R.Fail(Rnd.Str).WithKind(Status.KindOf(kind));
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal(expected, result.GetProperty("title").GetString());
+		}
+
 		[Theory]
 		[MemberData(nameof(Status.Kinds), MemberType = typeof(Status))]
 		public async Task Does_Not_Write_Context(string kind, int _)

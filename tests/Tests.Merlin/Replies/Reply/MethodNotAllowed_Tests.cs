@@ -59,4 +59,17 @@ public class MethodNotAllowed_Tests
 		// Assert
 		Assert.Equal("Allowed methods: GET, PUT", JsonElement.Parse(body).GetProperty("detail").GetString());
 	}
+
+	[Fact]
+	public async Task Writes_Reason_Phrase_As_Title()
+	{
+		// Arrange
+		var reply = Reply.MethodNotAllowed([Method.Get]).AssertOk();
+
+		// Act
+		var (_, _, body) = await WriteAsync(reply);
+
+		// Assert
+		Assert.Equal("Method Not Allowed", JsonElement.Parse(body).GetProperty("title").GetString());
+	}
 }
