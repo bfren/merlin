@@ -313,7 +313,8 @@ internal sealed class Node
 **Router and builder**
 
 ```csharp
-// a RequestHandler is a union of Handler (sync), HandlerAsync and HandlerFactory (see Dependencies)
+// the trie stores a MappedHandler: a Handler (sync), HandlerAsync or HandlerFactory (see Dependencies);
+// Matched gets a RequestHandler, which is only a Handler or HandlerAsync
 public sealed class Router
 {
     private readonly Dictionary<Method, Node> tries = ...;                                // method -> root node
@@ -322,7 +323,7 @@ public sealed class Router
     public ParamTypes Types { get; } = new();
 
     public RouteBuilder Map(string source, Maybe<string> name = default) { ... }   // Template.Parse(source, Types), register name if Some
-    internal void Add(Method method, Template template, RequestHandler handler) { ... }   // called only by RouteBuilder
+    internal void Add(Method method, Template template, MappedHandler handler) { ... }   // called only by RouteBuilder
     public RouteMatch Match(Method method, string path) { ... }
     internal void Lock(IServiceProvider sp, IServiceCollection services) { ... }   // resolves factories; no Map after
 }
@@ -336,7 +337,7 @@ public sealed class RouteBuilder(Router router, Template template)
 
     public RouteBuilder Map(string source, Maybe<string> name = default) => router.Map(source, name);   // chain the next route
 
-    private RouteBuilder On(Method method, RequestHandler h) { router.Add(method, template, h); return this; }
+    private RouteBuilder On(Method method, MappedHandler h) { router.Add(method, template, h); return this; }
 }
 ```
 
@@ -582,13 +583,14 @@ app.Router
         .Get(c => GetPost(c.Get<IPostRepo>()));
 ```
 
-`RouteBuilder` takes a `Handler` (sync), a `HandlerAsync`, or an endpoint class selector for either, and stores the `RequestHandler` union in the trie; a selector is stored as an internal `HandlerFactory`. `Router.Lock(app.Services)` runs after `Builder.Build()` and before Kestrel starts. It calls each factory once and leaves only `Handler`s and `HandlerAsync`s to match. A missing service fails `StartAsync`, not the first request. Factories get a `Container`, not an `IServiceProvider`, and it only resolves registered singletons, so asking for anything else fails `StartAsync`. Per-request things such as a DB connection are injected as a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`) and opened inside the handler.
+`RouteBuilder` takes a `Handler` (sync), a `HandlerAsync`, or an endpoint class selector for either, and stores the internal `MappedHandler` union in the trie; a selector is stored as an internal `HandlerFactory`. `Router.Lock(app.Services)` runs after `Builder.Build()` and before Kestrel starts. It calls each factory once and leaves only `Handler`s and `HandlerAsync`s to match. A missing service fails `StartAsync`, not the first request. Factories get a `Container`, not an `IServiceProvider`, and it only resolves registered singletons, so asking for anything else fails `StartAsync`. Per-request things such as a DB connection are injected as a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`) and opened inside the handler.
 
 ### Decisions (2026-11-28, unless dated)
 
 - **Handlers take one argument, `Req`** (2026-11-26). The separate `CancellationToken` parameter was dropped: cancellation is `req.Cancellation`.
-- **Two public handler shapes; factories are internal** (2026-11-30, replacing three public shapes and "async factories only"). `Handler` is sync (`Req` → `Result<Reply>`) and `HandlerAsync` is async (→ `Task<Result<Reply>>`). The public `Get(HandlerFactory)` overloads (and the same for every method) are gone: endpoint classes (`Get<T>(e => e.Get)`) cover what they did, with the dependency visible in the type argument. `HandlerFactory` (`Container` → `RequestHandler`, so it returns either shape) is internal, and is how `Get<T>` defers resolving `T` until `Lock`; `Container` can be internal too. `RequestHandler` is a union of `Handler`, `HandlerAsync` and `HandlerFactory`. Lambdas and method groups don't convert to a union (checked on 2026-11-28), so `RouteBuilder` has one private `On(Method, HandlerFactory)` overload to give `c => select(c.Get<T>())` a delegate type, rather than a private factory overload per method. `Router.Add` takes the union. Tests: `RouteBuilder/*_Tests` (the sync endpoint tests above); `Router/Lock_Tests` adds factories with `router.Add`.
+- **Two public handler shapes; factories are internal** (2026-11-30, replacing three public shapes and "async factories only"). `Handler` is sync (`Req` → `Result<Reply>`) and `HandlerAsync` is async (→ `Task<Result<Reply>>`). The public `Get(HandlerFactory)` overloads (and the same for every method) are gone: endpoint classes (`Get<T>(e => e.Get)`) cover what they did, with the dependency visible in the type argument. `HandlerFactory` (`Container` → `RequestHandler`, so it returns either shape) is internal, and is how `Get<T>` defers resolving `T` until `Lock`; `Container` can be internal too. The trie stores the internal `MappedHandler` union of `Handler`, `HandlerAsync` and `HandlerFactory` (until 2026-12-03 this was the public `RequestHandler`, see below). Lambdas and method groups don't convert to a union (checked on 2026-11-28), so `RouteBuilder` has one private `On(Method, HandlerFactory)` overload to give `c => select(c.Get<T>())` a delegate type, rather than a private factory overload per method. `Router.Add` takes `MappedHandler`. Tests: `RouteBuilder/*_Tests` (the sync endpoint tests above); `Router/Lock_Tests` adds factories with `router.Add`.
 - **Factories are stored in the nodes and resolved at `Lock`, and sync handlers stay sync** (2026-11-30; until then `Lock` wrapped each sync `Handler` in a completed task). Duplicate, conflict and catch-all errors still throw at `Map` time. `App.StartAsync` calls `Builder.Build()`, then `Router.Lock(app.Services, Builder.Services)`, then `Run`. `Lock` calls each factory once and keeps whichever handler it returns. `Matched` carries a `Handler` or a `HandlerAsync`, and the adapter calls a sync handler without a `Task` or an `await`, which saves the `Task.FromResult` (128 B) on every request to a sync route. `Match` only sees resolved handlers, so `Match_Tests` lock first. Tests: `Router/Lock_Tests.Factories`, `Lock_Tests.Resolved` (`Sync_Handler_Is_Matched_Unchanged`, `Sync_Handler_From_Factory_Is_Matched_Unchanged`, `Async_Handler_Is_Matched_Unchanged`), `App/StartAsync_Tests.Dependencies.Endpoint_Selector_Runs_Once_Across_Requests`.
+- **`Matched.Handler` holds only resolved handlers** (2026-12-03, #28). `RequestHandler` is the public union of `Handler` and `HandlerAsync`, and the trie stores the internal `MappedHandler`, which can also be a `HandlerFactory`. `MappedHandler.Resolved` turns one into the other and gives `None` for a factory, so before `Lock` a factory route counts as no route (`NotFound`, and not one of the methods a `MethodNotAllowed` allows). The adapter's `switch` on the handler then covers both cases without a fallback, and its `InvalidHandler` and `MatchFailure` failures are gone. `HandlerFactory` returns a `RequestHandler`. Tests: `Lock_Tests.Resolved.Factory_Route_*_Before_Lock`, `Lock_Tests.Errors.Factory_Returning_No_Handler_*`.
 - **A factory that throws makes `Lock`, and so `StartAsync`, throw an `InvalidOperationException`** naming the method and template, with the original exception as `InnerException`. Tests: `Lock_Tests.Errors.Factory_Throwing_*`, `Catch_All_Factory_Throwing_Names_Route`, `StartAsync_Tests.Dependencies.Missing_Service_Fails_StartAsync`.
 - **Locking twice throws** and does not call the factories again. Tests: `Lock_Tests.Errors.Locking_Twice_*`.
 - **`App` turns on `ValidateScopes` and `ValidateOnBuild`** (`Builder.Host.UseDefaultServiceProvider`). A registration with a missing dependency fails `StartAsync`. Tests: `StartAsync_Tests.Dependencies.Scoped_Service_Fails_StartAsync`, `Registration_With_Missing_Dependency_Fails_StartAsync`.
