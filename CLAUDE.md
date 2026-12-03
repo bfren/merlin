@@ -2,7 +2,7 @@
 
 Merlin is a small, AOT-safe, Hono-like web framework for .NET, built on Ben's Wrap library. A handler is a function from a request to `Task<Result<Reply>>`; Kestrel handles HTTP underneath, and Merlin owns routing, binding, replies and failure handling.
 
-The full design, with code shapes, the decisions settled so far (with the tests that pin them) and the open questions, is in `docs/design-notes.md`, the only doc. Read it before making design suggestions. Where it differs from the code, the code is current.
+The design overview, the decisions settled so far (a dated log, with the tests that pin them) and the open questions are in `docs/design-notes.md`, the only doc. It leaves signatures and step-by-step behaviour to the code, its XML docs and the tests. Read it before making design suggestions. Where it differs from the code, the code is current.
 
 ## Shared rules
 
