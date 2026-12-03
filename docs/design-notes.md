@@ -93,7 +93,7 @@ var app = new Merlin.App(args, AppJson.Default);
 ### Decisions
 
 - **A cancelled request is not an error** (2026-11-26). A write to a cancelled token returns a Failure at level Error holding a `TaskCanceledException` (checked on 2026-11-26), so a client that disconnects would otherwise be logged as an error. The adapter stops if the reply is a `Cancelled` Failure or `ctx.RequestAborted.IsCancellationRequested` is set: nothing is logged as an error and no error reply is written. This covers a cancelled write and a handler whose work is cancelled. Tests: `App/StartAsync_Tests.Cancellation` (`Cancelled_Kind_Is_Not_Logged_As_Error_And_Writes_No_Reply`, `Aborted_Request_Is_Not_Logged_As_Error`).
-- **Handlers don't throw, so the adapter doesn't catch** (2026-11-28). A handler returns `Result<Reply>`, and under Wrap's contract anything that returns a `Result<T>` has already handled its exceptions and turned them into Failures (e.g. with `R.Try` / `R.TryAsync`). The adapter awaits the handler without a `try`. A handler that throws anyway has a bug: Kestrel logs the exception and sends a 500 with no body.
+- **The adapter catches anything thrown while handling a request** (2026-12-03, [issue #5](https://github.com/bfren/merlin/issues/5); replaces "handlers don't throw, so the adapter doesn't catch", 2026-11-28). Handlers still shouldn't throw: under Wrap's contract anything that returns a `Result<T>` has already turned its exceptions into Failures. But a handler or a param parser can throw anyway (a bug, or a type that fails to load, as Wrap's `F` did under `InvariantGlobalization`), and Kestrel then sent an empty 500 with no `Server: Merlin` and outside Merlin's logging. Now the `try` is in `App.Adapter`, around `Router.Match` and the handler, so one catch covers both: the exception becomes a Failure, which is logged with its exception and replaced with an error reply, like any other. A thrown `OperationCanceledException` on an aborted request is still a cancelled request, not logged as an error. A parser that throws does not count as a non-match, so a sibling `{slug}` is not tried and a broken parser can't quietly send requests to another route. Tests: `App/StartAsync_Tests.Throwing_Handler` (sync, async before its first `await`, and async after), `App/StartAsync_Tests.Throwing_Parser`, `Cancellation.Aborted_Request_With_Thrown_Cancellation_Is_Not_Logged_As_Error`. Until the `try` is written, every test fails except `Logs_The_Exception`, `Reply_Does_Not_Include_Exception_Message` and `Throwing_Parser.Is_Not_Treated_As_No_Match`, because Kestrel already logs the exception and sends a 500. Those three guard against a fix that drops the log or treats the throw as a non-match.
 - **Tests reach the adapter through the public API, with no change to `App`.** `App_Tests.TestHost` runs a real `App` on Kestrel at `127.0.0.1:0`. Before `StartAsync` it adds a hosted service (reads the bound address once the app has started, and keeps `IHostApplicationLifetime` to stop it), an `IStartupFilter` (counts the body bytes the adapter writes, and reports each request when the adapter returns or throws) and a logger provider. No new packages. `TestHost.StartAsync` takes an optional `Action<IServiceCollection>`, run before `map`, so tests can register services. Tests: `App/StartAsync_Tests`.
 
 ## Replies
@@ -174,7 +174,7 @@ public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 ### Open questions
 
 - [ ] **Extra problem members.** Anything beyond `title`, `status`, `type`, `detail` and `instance` (e.g. a trace id)?
-- [ ] **`title` is untested.** No test checks that 404, 405 and error replies use the standard reason phrase as `title`.
+- [x] **`title` is untested.** Tested 2026-12-03: `Error_Tests.Body.Writes_Reason_Phrase_As_Title` (every kind, including 499 `Client Closed Request`), `NotFound_Tests.Writes_Reason_Phrase_As_Title` and `MethodNotAllowed_Tests.Writes_Reason_Phrase_As_Title`.
 
 ## Failures and logging
 
@@ -182,7 +182,7 @@ Expected outcomes are replies; a `Failure` means something went wrong. Every Fai
 
 - **Not found / method not allowed** are produced by the router as replies (404 / 405 with `Allow`), never Failures.
 - **Status from kind:** `Reply.Error` takes the status from the failure's `FailureKind`, and a 4xx problem's `detail` is the failure's message (see Replies). Context and exceptions go to the log, never to the client. Apps could later override the mapping with a `Func<Failure, Reply>` on `App`.
-- **Cancellation is not an error**, and **handlers don't throw** (see Hosting).
+- **Cancellation is not an error**, and **anything thrown while handling a request becomes a Failure** (see Hosting).
 - **`result is Failure f`** works: Wrap v2 hooks into C# union pattern matching through `HasValue` / `Value` / `TryGetValue`.
 
 **Logging extension.** It goes on `ILogger`, not `Failure`, so it works as a method group: `result.Audit(fFail: logger.Log)`.
@@ -399,7 +399,7 @@ public sealed record class NotFound : RouteMatch;
 - [ ] **Optional parameters.** Support `{id:int?}`, or require two `Map` calls?
 - [ ] **Route name scope.** Names unique per router, or per template plus method?
 - [ ] **Registration errors.** Throw (current choice), or collect them and fail `StartAsync` with a list?
-- [ ] **A param parser that throws.** Found 2026-11-29: a `ParamType` parser that throws escapes `Router.Match`, outside the handler, and Kestrel logs it and sends an empty 500 without `Server: Merlin`. It happened with Wrap 2.0.0-rc.2 under `InvariantGlobalization`, where `F`'s static constructor threw on first use (fixed in Wrap); a custom `ISpanParsable<T>` whose `TryParse` throws would do the same. Does "handlers don't throw, so the adapter doesn't catch" cover parsers too, or should a throwing parser count as no match? Needs further thought (2026-11-29): [issue #5](https://github.com/bfren/merlin/issues/5).
+- [x] **A param parser that throws.** Decided 2026-12-03: the adapter catches it, with anything a handler throws, and it becomes a Failure (see Hosting's Decisions). Found 2026-11-29: a `ParamType` parser that throws escapes `Router.Match`, outside the handler, and Kestrel logs it and sends an empty 500 without `Server: Merlin`. It happened with Wrap 2.0.0-rc.2 under `InvariantGlobalization`, where `F`'s static constructor threw on first use (fixed in Wrap); a custom `ISpanParsable<T>` whose `TryParse` throws would do the same. Does "handlers don't throw, so the adapter doesn't catch" cover parsers too, or should a throwing parser count as no match? Needs further thought (2026-11-29): [issue #5](https://github.com/bfren/merlin/issues/5).
 - [ ] **Compile-time typed handlers.** Handler and template agree only at runtime. A typed `Map`, e.g. `.Get<int>((req, id) => …)`, would let the compiler check it, at the cost of more API. Stage 2 of handler dependencies (attribute routes) would also answer this.
 - [ ] **Lower-case methods through Kestrel.** Not yet checked: whether Kestrel passes a lower-case method (`get`) through unchanged.
 - [ ] **Worst-case backtracking.** Not checked in the audit: how slow `Walk` gets with many sibling param types (no realistic slow route set was found).
@@ -495,7 +495,7 @@ Checked on 2026-11-26: when a source-generated context is used as the resolver f
 
 Handlers that need several services shouldn't be littered with `sp.GetRequiredService<T>()` calls at route registration. Approach, in two stages:
 
-### Stage 1: endpoint classes (decided 2026-11-29; tests written, overloads not yet)
+### Stage 1: endpoint classes (decided 2026-11-29; done)
 
 Related handlers live in a class whose constructor takes its dependencies. The class is a singleton, resolved once when the router is locked, and the selected method becomes the route's handler.
 
@@ -521,8 +521,7 @@ app.Router
 - **Endpoint classes need no new API to register.** `app.Register<T>()` or `Builder.Services.AddSingleton<T>()` will do.
 - **`RouteBuilder` is split into partial files**: `RouteBuilder.cs` (the class, `On` and `Map`) and one file per method (`RouteBuilder.Get.cs`, `RouteBuilder.Post.cs`, and so on).
 
-Tests: `RouteBuilder/*_Tests` (`Adds_Endpoint_Handler_For_*`, `Endpoint_Overload_Returns_Same_Builder`, `Does_Not_Call_Endpoint_Selector`, `Lock_Passes_Endpoint_From_Provider_To_Selector`, `Lock_Throws_When_Endpoint_Is_Not_Singleton`, and the sync versions: `Adds_Sync_Endpoint_Handler_For_*`, `Sync_Endpoint_Overload_Returns_Same_Builder`, `Does_Not_Call_Sync_Endpoint_Selector`, `Lock_Passes_Endpoint_From_Provider_To_Sync_Selector`, `Sync_Method_Group_Is_Matched_As_Sync_Handler`, `Async_Method_Group_Is_Matched_As_Async_Handler`), `App/StartAsync_Tests.Dependencies` (`Singleton_Endpoint_Class_Methods_Reach_Routes_Through_Generic_Overloads`, `Sync_Endpoint_Class_Method_Reaches_Route`, `Endpoint_Class_Is_Resolved_Once_Across_Routes_And_Requests`, `Unregistered_Endpoint_Class_Fails_StartAsync`, `Scoped_Endpoint_Class_Fails_StartAsync`). Each test file builds once the overloads exist.
-
+Tests: `RouteBuilder/*_Tests` (`Adds_Endpoint_Handler_For_*`, `Endpoint_Overload_Returns_Same_Builder`, `Does_Not_Call_Endpoint_Selector`, `Lock_Passes_Endpoint_From_Provider_To_Selector`, `Lock_Throws_When_Endpoint_Is_Not_Singleton`, and the sync versions: `Adds_Sync_Endpoint_Handler_For_*`, `Sync_Endpoint_Overload_Returns_Same_Builder`, `Does_Not_Call_Sync_Endpoint_Selector`, `Lock_Passes_Endpoint_From_Provider_To_Sync_Selector`, `Sync_Method_Group_Is_Matched_As_Sync_Handler`, `Async_Method_Group_Is_Matched_As_Async_Handler`), `App/StartAsync_Tests.Dependencies` (`Singleton_Endpoint_Class_Methods_Reach_Routes_Through_Generic_Overloads`, `Sync_Endpoint_Class_Method_Reaches_Route`, `Endpoint_Class_Is_Resolved_Once_Across_Routes_And_Requests`, `Unregistered_Endpoint_Class_Fails_StartAsync`, `Scoped_Endpoint_Class_Fails_StartAsync`). 
 ### Stage 2: attribute routes with a source generator (later)
 
 Static methods marked with route attributes; a generator gathers them and emits ordinary calls to the fluent API.
@@ -803,7 +802,7 @@ A whole-repo audit of `src/Merlin` and `apps/AppBasic`, assuming a web server's 
 | 1 | Every request got an empty 200: the adapter dropped the reply | Fixed: the adapter writes the reply, error replies and HEAD (Hosting) |
 | 2 | Request paths were trimmed, which could change a value | Fixed: request paths are not trimmed (Routing) |
 | 3 | The sample's POST route used an anonymous type, which a source-generated context can't hold | Fixed in AppBasic: a `Greeting` record in `AppJson` |
-| 4 | A handler that throws skipped Merlin's error handling | Not a bug: handlers don't throw (Hosting) |
+| 4 | A handler that throws skipped Merlin's error handling | Not a bug at the time: handlers don't throw. Changed 2026-12-03: the adapter catches (Hosting) |
 | 5 | The `JsonTypeInfo` overloads went against the one-path decision | Fixed: the overloads are private (Req and binders) |
 | 6 | `HtmlReply` wasn't used anywhere | Fixed: `Reply.Html(string)` added, with tests (Replies) |
 | 7 | `Query` and `QueryOrNone` repeated the same parsing | Fixed: `Query` is written from `QueryOrNone` |

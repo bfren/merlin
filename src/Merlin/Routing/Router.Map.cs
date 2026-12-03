@@ -42,7 +42,7 @@ public sealed partial class Router
 	/// <param name="template">Parsed route template.</param>
 	/// <param name="handler">Request handler.</param>
 	/// <exception cref="InvalidOperationException">The router is locked, the route is already mapped, or a parameter conflicts with an existing one.</exception>
-	internal void Add(Method method, Template template, RequestHandler handler)
+	internal void Add(Method method, Template template, MappedHandler handler)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
@@ -121,7 +121,7 @@ public sealed partial class Router
 	/// <param name="source">Route template, for error messages.</param>
 	/// <returns>The same node (a catch-all is always the last segment).</returns>
 	/// <exception cref="InvalidOperationException">A catch-all is already mapped here.</exception>
-	private static Node SetCatchAll(Node node, CatchAll c, RequestHandler handler, string source)
+	private static Node SetCatchAll(Node node, CatchAll c, MappedHandler handler, string source)
 	{
 		if (node.CatchAll is not None)
 		{

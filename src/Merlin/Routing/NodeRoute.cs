@@ -11,10 +11,10 @@ namespace Merlin.Routing;
 /// </summary>
 /// <param name="Source">Route template, for error messages.</param>
 /// <param name="Handler">Handler as mapped; a <see cref="HandlerFactory"/> is replaced by the handler it returns when the router is locked.</param>
-internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
+internal readonly record struct NodeRoute(string Source, MappedHandler Handler)
 {
 	/// <summary>
-	/// Resolve this route's handler to the <see cref="Handler"/> or <see cref="HandlerAsync"/> used for requests.
+	/// Resolve this route's handler to the <see cref="Domain.Handler"/> or <see cref="HandlerAsync"/> used for requests.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
 	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
@@ -30,7 +30,7 @@ internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
 	/// <param name="container">Singleton-only services, passed to a handler factory.</param>
 	/// <returns>The synchronous or asynchronous handler.</returns>
 	/// <exception cref="InvalidOperationException">The handler factory threw or did not return a handler; the original exception is the inner exception.</exception>
-	private RequestHandler GetHandler(Method method, Container container)
+	private MappedHandler GetHandler(Method method, Container container)
 	{
 		try
 		{
@@ -42,7 +42,10 @@ internal readonly record struct NodeRoute(string Source, RequestHandler Handler)
 				HandlerFactory f =>
 					f(container) switch
 					{
-						{ } h when h is Domain.Handler or HandlerAsync =>
+						Handler h =>
+							h,
+
+						HandlerAsync h =>
 							h,
 
 						_ =>

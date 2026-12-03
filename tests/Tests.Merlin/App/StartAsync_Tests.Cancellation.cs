@@ -62,5 +62,34 @@ public partial class StartAsync_Tests
 			Assert.Equal(0, done.BodyBytes);
 			Assert.Null(done.Exception);
 		}
+
+		[Fact]
+		public async Task Aborted_Request_With_Thrown_Cancellation_Is_Not_Logged_As_Error()
+		{
+			// Arrange
+			var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(async req =>
+			{
+				entered.SetResult();
+				// the OperationCanceledException is not caught, so it reaches the adapter
+				await Task.Delay(Timeout.Infinite, req.Cancellation);
+				return Reply.Text(Rnd.Str);
+			}));
+			using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+			var send = host.Client.GetAsync("/", cts.Token);
+			// if the handler never runs, the request completes on its own and the asserts fail rather than hang
+			_ = await Task.WhenAny(entered.Task, send);
+
+			// Act
+			await cts.CancelAsync();
+			_ = await Record.ExceptionAsync(() => send);
+			var done = await host.Completed.ReadAsync(TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.True(done.Aborted);
+			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
+			Assert.Equal(0, done.BodyBytes);
+			Assert.Null(done.Exception);
+		}
 	}
 }

@@ -84,7 +84,7 @@ foreach (var path in paths)
 // App.Adapter itself, as a delegate made once, so calling it allocates nothing of its own
 var adapter = typeof(App)
 	.GetMethod("Adapter", BindingFlags.NonPublic | BindingFlags.Instance)!
-	.CreateDelegate<Func<ILogger, HttpContext, Task>>(app);
+	.CreateDelegate<Func<HttpContext, ILogger, Task>>(app);
 
 Console.WriteLine("-- whole request, through App.Adapter (body written to Stream.Null)");
 foreach (var path in paths)
@@ -94,7 +94,7 @@ foreach (var path in paths)
 	{
 		ctx.Request.Method = HttpMethods.Get;
 		ctx.Request.Path = requestPath;
-		Sync(adapter(logger, ctx));
+		Sync(adapter(ctx, logger));
 	});
 }
 

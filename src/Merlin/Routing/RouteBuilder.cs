@@ -26,7 +26,7 @@ public sealed partial class RouteBuilder(Router router, Template template)
 	/// <param name="method">HTTP method.</param>
 	/// <param name="h">Request handler.</param>
 	/// <returns>This builder, to add more methods.</returns>
-	private RouteBuilder On(Method method, RequestHandler h)
+	private RouteBuilder On(Method method, MappedHandler h)
 	{
 		router.Add(method, template, h);
 		return this;
@@ -36,7 +36,7 @@ public sealed partial class RouteBuilder(Router router, Template template)
 	/// Handle requests to this route with the given HTTP method, using a handler resolved when the router is locked.
 	/// </summary>
 	/// <remarks>
-	/// A lambda can't convert to the <see cref="RequestHandler"/> union, so this gives <c>c => …</c> a delegate type.
+	/// A lambda can't convert to the <see cref="MappedHandler"/> union, so this gives <c>c => …</c> a delegate type.
 	/// </remarks>
 	/// <param name="method">HTTP method.</param>
 	/// <param name="f">Request handler factory.</param>
