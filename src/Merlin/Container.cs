@@ -55,7 +55,7 @@ internal sealed class Container
 
 	// a closed generic such as ILogger<T> is registered by its open definition, ILogger<>
 	private Maybe<ServiceDescriptor> Registration(Type type) =>
-		services.Where(d => d.ServiceType == type || d.ImplementationType == type).LastOrNone() switch
+		services.Where(d => d.ServiceType == type).LastOrNone() switch
 		{
 			Some<ServiceDescriptor>(var d) =>
 				d,

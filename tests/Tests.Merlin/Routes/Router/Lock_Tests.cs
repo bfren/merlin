@@ -15,7 +15,7 @@ public class Lock_Tests
 
 	// factories are internal now, so add them to the router directly rather than through RouteBuilder
 	private static void AddFactory(Router router, Method method, string source, HandlerFactory factory) =>
-		router.Add(method, Template.Parse(source, '/', router.Types), factory);
+		router.Add(method, Template.Parse(source, router.Types), factory);
 
 	// a factory returning a new handler, so the handler's origin can be checked
 	private static (HandlerFactory Factory, HandlerAsync Handler) NewFactory()
@@ -34,7 +34,9 @@ public class Lock_Tests
 		return factory;
 	}
 
-	public sealed class Thing;
+	public interface IThing;
+
+	public sealed class Thing : IThing;
 
 	// a router with one route whose factory resolves Thing, recording what it got
 	private static (Router Router, Func<object?> Resolved) MapResolvingThing()
@@ -125,6 +127,24 @@ public class Lock_Tests
 			Assert.Contains(nameof(Thing), inner.Message);
 			Assert.Contains("not registered", inner.Message);
 			Assert.Empty(sp.ReceivedCalls());
+		}
+
+		[Fact]
+		public void Type_Registered_Only_As_Implementation_Of_Another_Service_Throws_Not_Registered()
+		{
+			// Arrange
+			var (router, _) = MapResolvingThing();
+			var services = new ServiceCollection();
+			_ = services.AddSingleton<IThing, Thing>();
+
+			// Act
+			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(Thing), inner.Message);
+			Assert.Contains("not registered: handler factories", inner.Message);
 		}
 
 		[Fact]
@@ -265,9 +285,9 @@ public class Lock_Tests
 			var (param, _) = NewFactory();
 			var (catchAll, _) = NewFactory();
 			var m = Method.Wrap(method);
-			router.Add(m, Template.Parse("/posts", '/', router.Types), literal);
-			router.Add(m, Template.Parse("/posts/{id:int}", '/', router.Types), param);
-			router.Add(m, Template.Parse("/files/{path:*}", '/', router.Types), catchAll);
+			router.Add(m, Template.Parse("/posts", router.Types), literal);
+			router.Add(m, Template.Parse("/posts/{id:int}", router.Types), param);
+			router.Add(m, Template.Parse("/files/{path:*}", router.Types), catchAll);
 
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
@@ -286,7 +306,7 @@ public class Lock_Tests
 			var factories = All.Select(m => (Method: Method.Wrap(m), NewFactory().Factory)).ToList();
 			foreach (var (method, factory) in factories)
 			{
-				router.Add(method, Template.Parse("/posts", '/', router.Types), factory);
+				router.Add(method, Template.Parse("/posts", router.Types), factory);
 			}
 
 			// Act
@@ -357,7 +377,7 @@ public class Lock_Tests
 			var router = new Router();
 			var (factory, _) = NewFactory();
 			AddFactory(router, Method.Post, "/posts", factory);
-			router.Add(Method.Put, Template.Parse("/posts", '/', router.Types), Substitute.For<HandlerAsync>());
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
 
 			// Act
 			var result = router.Match(Method.Get, "/posts");
@@ -388,7 +408,7 @@ public class Lock_Tests
 			var router = new Router();
 			var (factory, _) = NewFactory();
 			AddFactory(router, Method.Get, "/posts", factory);
-			router.Add(Method.Put, Template.Parse("/posts", '/', router.Types), Substitute.For<HandlerAsync>());
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
 
 			// Act
 			var result = router.Match(Method.Head, "/posts");
