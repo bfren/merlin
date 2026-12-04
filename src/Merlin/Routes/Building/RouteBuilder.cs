@@ -53,7 +53,7 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 	/// </summary>
 	/// <param name="path">Path prefix, e.g. <c>/api</c> - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the group.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked.</exception>
+	/// <exception cref="InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
 	public GroupBuilder Group(string path) =>
 		group.Match(
 			fNone: () => router.Group(path),

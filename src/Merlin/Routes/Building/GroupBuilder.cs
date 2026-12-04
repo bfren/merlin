@@ -19,21 +19,21 @@ namespace Merlin.Routes.Building;
 public sealed class GroupBuilder(Router router, string group)
 {
 	/// <summary>
-	/// Start a group nested in this one: its prefix is this group's prefix followed by <paramref name="next"/>.
+	/// Start a group nested in this one: its prefix is this group's prefix followed by <paramref name="path"/>.
 	/// </summary>
-	/// <param name="next">Path prefix to add, e.g. <c>/v1</c> - leading and trailing whitespace and slashes are ignored.</param>
+	/// <param name="path">Path prefix to add, e.g. <c>/v1</c> - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the nested group.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked.</exception>
-	public GroupBuilder Group(string next) =>
-		router.Group(group, next);
+	/// <exception cref="InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
+	public GroupBuilder Group(string path) =>
+		router.Group(group, path);
 
 	/// <summary>
 	/// Start mapping a route template under this group's prefix - add handlers for each HTTP method with the returned builder.
 	/// </summary>
-	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
+	/// <param name="template">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder for the new route template, whose <see cref="RouteBuilder.Map"/> stays in this group.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked, the prefix or template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, Maybe<string> name = default) =>
-		router.Map(group, source, name);
+	/// <exception cref="InvalidOperationException">The router is locked, the template is <see langword="null"/>, the prefix or template is invalid, or the name is already in use.</exception>
+	public RouteBuilder Map(string template, Maybe<string> name = default) =>
+		router.Map(group, template, name);
 }

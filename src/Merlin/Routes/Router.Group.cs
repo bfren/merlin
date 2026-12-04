@@ -15,13 +15,13 @@ public sealed partial class Router
 	/// </remarks>
 	/// <param name="path">Path prefix - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the group.</returns>
-	/// <exception cref="System.InvalidOperationException">The router is locked.</exception>
+	/// <exception cref="System.InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
 	public GroupBuilder Group(string path)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		return new(this, Trim(path));
+		return new(this, DisallowEmpty(path, nameof(Group)));
 	}
 
 	/// <summary>
@@ -30,7 +30,7 @@ public sealed partial class Router
 	/// <param name="existing">Path prefix of the existing group, without leading or trailing slashes.</param>
 	/// <param name="path">Path prefix to add - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the nested group.</returns>
-	/// <exception cref="System.InvalidOperationException">The router is locked.</exception>
+	/// <exception cref="System.InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
 	internal GroupBuilder Group(string existing, string path) =>
-		Group($"{existing}{Sep}{Trim(path)}");
+		Group($"{existing}{Sep}{DisallowEmpty(path, nameof(Group))}");
 }

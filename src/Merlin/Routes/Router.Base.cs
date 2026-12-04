@@ -22,7 +22,7 @@ public sealed partial class Router
 	/// </remarks>
 	/// <param name="basePath">Path prefix - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>This router, so routes can be chained.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked, the base path is empty (or only whitespace and slashes),
+	/// <exception cref="InvalidOperationException">The router is locked, the base path is <see langword="null"/>, empty or only whitespace and slashes,
 	/// it has already been set, or a route has already been mapped.</exception>
 	public Router Base(string basePath)
 	{
@@ -30,16 +30,12 @@ public sealed partial class Router
 		EnsureUnlocked();
 
 		// cannot be null or empty - that is the default and set in Router.Map when the first route is mapped
-		var trimmed = Trim(basePath);
-		if (string.IsNullOrEmpty(trimmed))
-		{
-			throw new InvalidOperationException("Base Path is '/' by default so there is no need to set it.");
-		}
+		var trimmed = DisallowEmpty(basePath, nameof(Base));
 
 		// base path can only be set once
-		if (this.basePath is not None)
+		if (this.basePath is Some<string>(var p))
 		{
-			throw new InvalidOperationException($"Base Path has already been set: '{this.basePath}'.");
+			throw new InvalidOperationException($"Base Path has already been set: '{p}'.");
 		}
 
 		this.basePath = $"{Sep}{trimmed}{Sep}";

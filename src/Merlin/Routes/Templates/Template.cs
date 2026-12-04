@@ -10,16 +10,19 @@ namespace Merlin.Routes.Templates;
 /// <summary>
 /// A parsed and validated route template.
 /// </summary>
-/// <param name="Source">Template as written.</param>
+/// <param name="Source">Template with one <c>/</c> before each segment and none after, e.g. <c>/posts/{id:int}</c> (<c>/</c> for the root).</param>
 /// <param name="Segments">Parsed segments, in path order.</param>
 public sealed record class Template(string Source, ImmutableArray<Segment> Segments)
 {
 	/// <summary>
 	/// Parse and validate a route template.
 	/// </summary>
+	/// <remarks>
+	/// Empty segments and whitespace around each segment are dropped, so <c>posts//{id:int}/</c> parses the same as <c>/posts/{id:int}</c>.
+	/// </remarks>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="types">Param types the template can use.</param>
-	/// <returns>The parsed template.</returns>
+	/// <returns>The parsed template, with <see cref="Source"/> rebuilt from its segments.</returns>
 	/// <exception cref="InvalidOperationException">The template is invalid, uses an unknown param type, or repeats a parameter name.</exception>
 	public static Template Parse(string source, ParamTypes types)
 	{
@@ -43,7 +46,7 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 		}
 
 		// return the parsed and validated segment
-		return new(source, segments);
+		return new($"{Router.Sep}{string.Join(Router.Sep, parts)}", segments);
 	}
 
 	/// <summary>

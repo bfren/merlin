@@ -34,7 +34,15 @@ public sealed partial class App
 	/// <returns>The application's service collection, to add more services.</returns>
 	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
 		where TService : class
-		where TImplementation : class, TService =>
-		Register<TImplementation>()
-			.AddSingleton<TService, TImplementation>(s => s.GetRequiredService<TImplementation>());
+		where TImplementation : class, TService
+	{
+		// only add service factory if they are not of the same type 
+		if (typeof(TService) != typeof(TImplementation))
+		{
+			_ = Builder.Services.AddSingleton<TService, TImplementation>(s => s.GetRequiredService<TImplementation>());
+		}
+
+		// register the implementation type as normal
+		return Register<TImplementation>();
+	}
 }

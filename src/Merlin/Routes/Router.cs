@@ -49,6 +49,24 @@ public sealed partial class Router
 	}
 
 	/// <summary>
+	/// Trim a base path or group prefix, and throw if nothing is left.
+	/// </summary>
+	/// <param name="path">Base path or group prefix.</param>
+	/// <param name="from">Name of the calling method, for the error message.</param>
+	/// <returns><paramref name="path"/> without leading or trailing whitespace or separators.</returns>
+	/// <exception cref="InvalidOperationException"><paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
+	private string DisallowEmpty(string path, string from)
+	{
+		var trimmed = Trim(path);
+		if (string.IsNullOrEmpty(trimmed))
+		{
+			throw new InvalidOperationException($"{from} path cannot be empty.");
+		}
+
+		return trimmed;
+	}
+
+	/// <summary>
 	/// Resolve every route's handler to a <see cref="Handler"/> or a <see cref="HandlerAsync"/> (calling each <see cref="HandlerFactory"/> once),
 	/// then prevent any more routes being added.
 	/// </summary>
