@@ -25,7 +25,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 ## Stack
 
 - .NET 11 (`net11.0`), C# 15: `closed` record hierarchies, collection expression arguments (`[with(StringComparer.Ordinal)]`) and C# unions are all in use.
-- Wrap 2.0.0 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching.
+- Wrap 3.0.0-beta.1 (`Result<T>`, `Maybe<T>`, `Failure`, `R.Fail`, `R.TryAsync`, async LINQ via `Wrap.Linq`). `result is Failure f` works via union pattern matching.
 - Tests: xUnit v3, NSubstitute, Rnd (`Rnd.Str`, `Rnd.Int`, ...), Microsoft.Testing.Platform runner (see `global.json`). Central package management in `Directory.Packages.props`.
 - `GenerateDocumentationFile` is on for every build in `src`, so every build reports missing docs: every public and internal member needs XML docs.
 - Failures come from Wrap's `[Failure("…")]` source generator: `Type` args are passed through as `Type`s, the context is the generated method's name, and the kind is `Unspecified` unless the attribute sets `Kind`.

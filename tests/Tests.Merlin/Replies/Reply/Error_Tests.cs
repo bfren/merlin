@@ -229,6 +229,19 @@ public class Error_Tests
 			Assert.Equal("Value {Thing} is broken.", result.GetProperty("detail").GetString());
 		}
 
+		[Fact]
+		public async Task Client_Error_With_Null_Message_And_Args_Does_Not_Throw()
+		{
+			// Arrange
+			var failure = R.Fail((string)null!, Rnd.Int).WithKind(FailureKind.Invalid);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal(400, result.GetProperty("status").GetInt32());
+		}
+
 		[Theory]
 		[MemberData(nameof(ServerKinds))]
 		public async Task Server_Error_Leaves_Out_Detail(string kind)

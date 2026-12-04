@@ -96,5 +96,39 @@ public partial class StartAsync_Tests
 			Assert.Contains(host.Logs, l => l.Level == LogLevel.Warning && l.Message == message);
 			Assert.Null(done.Exception);
 		}
+
+		/// <summary>
+		/// A reply with a header of its own whose body fails before anything is sent, so the headers are set but the
+		/// response hasn't started.
+		/// </summary>
+		private sealed record class FailingBodyReply : Replies.Reply
+		{
+			public const string HeaderName = "Cache-Control";
+
+			public FailingBodyReply(string headerValue) : base("text/plain; charset=utf-8") =>
+				Headers = Headers.Add(HeaderName, headerValue);
+
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+				throw new InvalidOperationException("The body failed.");
+		}
+
+		[Fact]
+		public async Task Error_Reply_Does_Not_Keep_Headers_Of_Failed_Reply()
+		{
+			// Arrange
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new FailingBodyReply(value)));
+
+			// Act
+			var (response, body, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+			Assert.Equal(500, JsonElement.Parse(body).GetProperty("status").GetInt32());
+			Assert.False(response.Headers.Contains(FailingBodyReply.HeaderName));
+			Assert.Equal("Merlin", response.Headers.Server.ToString());
+			Assert.Null(done.Exception);
+		}
 	}
 }
