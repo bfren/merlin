@@ -17,7 +17,7 @@ internal readonly union MappedHandler(Handler, HandlerAsync, HandlerFactory)
 	/// (before the router is locked).
 	/// </summary>
 	/// <remarks>
-	/// <see cref="Routing.Router.Match"/> treats a route with no resolved handler as no match.
+	/// <see cref="Routes.Router.Match"/> treats a route with no resolved handler as no match.
 	/// </remarks>
 	internal Maybe<RequestHandler> Resolved =>
 		this switch

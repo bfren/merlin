@@ -39,7 +39,7 @@ public partial class StartAsync_Tests
 				throw new ParserException(Message);
 		}
 
-		private static Task<TestHost> StartAsync(Action<Routing.Router>? more = null) =>
+		private static Task<TestHost> StartAsync(Action<Routes.Router>? more = null) =>
 			TestHost.StartAsync(r =>
 			{
 				r.Types.Add<Throws>("throws");

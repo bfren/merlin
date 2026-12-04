@@ -13,7 +13,7 @@ using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Replies;
-using Merlin.Routing;
+using Merlin.Routes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

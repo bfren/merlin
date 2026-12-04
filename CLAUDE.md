@@ -34,7 +34,11 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 
 - `src/Merlin/Domain/`: generally useful types. `Method` and `Status` (Wrap `Monad`s over the method string and status code, with named values like `Method.Get` and `Status.NotFound`; not `HttpMethod`, which would clash with `System.Net.Http` from implicit usings), `Handler`, and `RouteValuesDictionary` (immutable, case-insensitive names; start from `Empty`).
 - `src/Merlin/App.cs`: builds a slim `WebApplication`, locks the router, matches each request and runs its handler.
-- `src/Merlin/Routing/`: `Router` (one trie per HTTP method, keyed in `tries`), `Node` (a point in a trie, with `NodeParam` and `NodeCatchAll` children), `Template` + `Segment` (`Literal`, `Param`, `CatchAll`; a `closed` hierarchy), `ParamType`/`ParamTypes` (typed params via `IParsable<T>`), `RouteBuilder` (fluent `Map(...).Get(...).Post(...)`), `RouteMatch` (`Matched`, `MethodNotAllowed`, `NotFound`; a `closed` hierarchy).
+- `src/Merlin/Routes/`: `Router` (one trie per HTTP method, keyed in `tries`), with a subfolder (and namespace) per role:
+  - `Building/`: `RouteBuilder` (fluent `Map(...).Get(...).Post(...)`).
+  - `Matching/`: `RouteMatch` (`Matched`, `MethodNotAllowed`, `NotFound`; a `closed` hierarchy).
+  - `Templates/`: `Template` + `Segment` (`Literal`, `Param`, `CatchAll`; a `closed` hierarchy), `ParamType`/`ParamTypes` (typed params via `IParsable<T>`).
+  - `Trie/` (internal): `Node` (a point in a trie, with `NodeParam` and `NodeCatchAll` children), `NodeRoute`.
 - `src/Merlin/Replies/`: `Reply` (status, headers, `WriteAsync`), `TextReply`, `JsonReply<T>`. Static helpers on `Reply` all return `Result<Reply>` for consistency.
 - `src/Merlin/Extensions/`: partial static extension classes, one method per file in a folder, e.g. `ReqExtensions/ReqExtensions.Route.cs`.
 - `src/Merlin/Req.cs`: what a handler sees (HTTP context, typed route values, JSON options, cancellation).

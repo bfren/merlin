@@ -79,7 +79,7 @@ public abstract partial record class Reply
 		}
 		catch (Exception ex)
 		{
-			return R.Fail<bool>(ex).AsTask();
+			return ErrorWritingResponse(ex).AsTask<bool>();
 		}
 
 		// the body is still being written (e.g. a large body or a slow client)
@@ -92,10 +92,13 @@ public abstract partial record class Reply
 			}
 			catch (Exception ex)
 			{
-				return R.Fail(ex);
+				return ErrorWritingResponse(ex);
 			}
 		}
 	}
+
+	[Failure("Error writing response body.")]
+	private static partial Failure ErrorWritingResponse(Exception ex);
 
 	/// <summary>
 	/// The result of a write that has finished, shared because it never changes.

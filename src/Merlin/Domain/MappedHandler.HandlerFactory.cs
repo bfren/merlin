@@ -6,7 +6,7 @@ namespace Merlin.Domain;
 /// <summary>
 /// Create a route's handler from the application's services. It is called once, when the router is locked
 /// at startup, so a handler gets its dependencies (e.g. a database connection factory) by closure. The generic
-/// <see cref="Routing.RouteBuilder"/> overloads (e.g. <c>Get&lt;T&gt;(e => e.Get)</c>) use one to resolve an endpoint class.
+/// <see cref="Routes.Building.RouteBuilder"/> overloads (e.g. <c>Get&lt;T&gt;(e => e.Get)</c>) use one to resolve an endpoint class.
 /// </summary>
 /// <remarks>
 /// Only singletons can be resolved: a scoped or transient service fails at startup, because the handler would keep

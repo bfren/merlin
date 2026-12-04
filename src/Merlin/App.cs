@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
-using Merlin.Routing;
+using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +14,7 @@ using Microsoft.Extensions.Hosting;
 namespace Merlin;
 
 /// <summary>
-/// A Merlin application: builds a Kestrel host, holds the <see cref="Routing.Router"/> and JSON options,
+/// A Merlin application: builds a Kestrel host, holds the <see cref="Routes.Router"/> and JSON options,
 /// and dispatches each request to the handler of the route it matches.
 /// </summary>
 public sealed partial class App
