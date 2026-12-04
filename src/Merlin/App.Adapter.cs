@@ -74,7 +74,7 @@ public sealed partial class App
 		}
 
 		// log and replace the reply with the write error
-		await ReplaceWithErrorAsync(ctx, logger, failure);
+		await ReplaceWithErrorAsync(reply, ctx, logger, failure);
 	}
 
 	/// <summary>
@@ -123,10 +123,10 @@ public sealed partial class App
 					(new Req(ctx, logger, m.Values, Json), m.Handler) switch
 					{
 						(Req req, Handler h) =>
-												h(req),
+							h(req),
 
 						(Req req, HandlerAsync h) =>
-												await h(req)
+							await h(req)
 					},
 
 				MethodNotAllowed n =>
@@ -160,15 +160,17 @@ public sealed partial class App
 	/// <para>
 	/// If the response has started, what has been sent is kept. If the failed reply left bytes in the body writer
 	/// without flushing them, they can't be taken back and would be sent ahead of the error reply, so the request is
-	/// aborted instead. Otherwise the response is cleared (status and headers) and the error reply is written; a failure
-	/// writing it is logged too, unless the client has gone.
+	/// aborted instead. Otherwise the headers the failed reply set are removed (headers set before Merlin ran, such as
+	/// CORS, are kept) and the error reply is written, with its own status and headers; a failure writing it is logged
+	/// too, unless the client has gone.
 	/// </para>
 	/// </remarks>
+	/// <param name="original">The handler's result: a reply that failed to write, or the handler's own failure.</param>
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger.</param>
 	/// <param name="failure">Failure from the handler or from writing its reply.</param>
 	/// <returns>A task that completes when the failure has been handled.</returns>
-	private async Task ReplaceWithErrorAsync(HttpContext ctx, ILogger logger, Failure failure)
+	private async Task ReplaceWithErrorAsync(Result<Reply> original, HttpContext ctx, ILogger logger, Failure failure)
 	{
 		logger.TryLog(failure);
 
@@ -191,7 +193,17 @@ public sealed partial class App
 			return;
 		}
 
-		ctx.Response.Clear();
+		// take off the headers the failed reply set, keeping any set before Merlin ran (e.g. CORS);
+		// the error reply sets its own status and headers when it is written
+		if (original is Ok<Reply>(var failed))
+		{
+			foreach (var name in failed.Headers.Keys)
+			{
+				_ = ctx.Response.Headers.Remove(name);
+			}
+		}
+
+		// attempt to write the error reply
 		var written = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
 		if (written is Failure f && !IsCancelled(written, ctx))
 		{
@@ -212,6 +224,7 @@ public sealed partial class App
 
 	[Failure("An exception occurred while matching the route.")]
 	private static partial Failure MatchError(Exception ex);
+
 	[Failure("An exception occurred while handling the request.")]
 	private static partial Failure HandlerError(Exception ex);
 }
