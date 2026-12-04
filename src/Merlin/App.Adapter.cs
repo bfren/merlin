@@ -26,7 +26,8 @@ public sealed partial class App
 	/// (e.g. by a param type's parser) or by the handler becomes a failure too (see <see cref="GetRoute"/> and
 	/// <see cref="GetReply"/>). A cancelled request
 	/// (a <see cref="FailureKind.Cancelled"/> failure, or a client that has gone) is not logged and gets no reply.
-	/// A HEAD request gets the headers without the body.
+	/// A HEAD request gets the headers without the body. Nothing thrown while handling a failure escapes: a logger that
+	/// throws is ignored, and <see cref="Reply.Error"/> doesn't throw.
 	/// </remarks>
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger.</param>
@@ -41,8 +42,8 @@ public sealed partial class App
 			Ok<RouteMatch>(var route) =>
 				await GetReply(route, ctx, logger),
 
-			Failure f =>
-				f
+			Failure matchFailure =>
+				matchFailure
 		};
 
 		// a cancelled request is not an error, nobody is there to read a reply
@@ -68,10 +69,11 @@ public sealed partial class App
 				handlerFailure
 		};
 
-		if (written is Failure failed)
+		if (written is Failure writeFailure)
 		{
-			logger.Log(failed);
-			if (!ctx.Response.HasStarted && Reply.Error(failed) is Ok<Reply>(var error))
+			logger.TryLog(writeFailure);
+
+			if (!ctx.Response.HasStarted && Reply.Error(writeFailure) is Ok<Reply>(var error))
 			{
 				_ = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
 			}
