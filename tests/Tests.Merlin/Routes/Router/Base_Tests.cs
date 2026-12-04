@@ -272,6 +272,9 @@ public class Base_Tests
 		[InlineData("//")]
 		[InlineData(" ")]
 		[InlineData(" / ")]
+		[InlineData("/ /")]
+		[InlineData("/ / /")]
+		[InlineData(" / /\t/ ")]
 		public void Empty_Base_Path_Throws(string basePath)
 		{
 			// Arrange

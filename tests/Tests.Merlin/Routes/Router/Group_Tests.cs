@@ -145,6 +145,9 @@ public class Group_Tests
 	[InlineData("//")]
 	[InlineData(" ")]
 	[InlineData(" / ")]
+	[InlineData("/ /")]
+	[InlineData("/ / /")]
+	[InlineData(" / /\t/ ")]
 	public void Empty_Prefix_Throws(string prefix)
 	{
 		// Arrange

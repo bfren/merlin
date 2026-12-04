@@ -95,6 +95,20 @@ public class Map_Tests
 			// Assert
 			Assert.Equal($"GET {expected} is already mapped.", result);
 		}
+
+		[Fact]
+		public void Invalid_Template_Error_Shows_Source_Without_Empty_Segments()
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Group("/api").Map("/{id"));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal("'/api/{id': unbalanced braces in '{id'.", ex.Message);
+		}
 	}
 
 	public class Nulls

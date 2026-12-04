@@ -83,6 +83,8 @@ public class Group_Tests
 	[InlineData("")]
 	[InlineData("/")]
 	[InlineData(" / ")]
+	[InlineData("/ /")]
+	[InlineData("/ / /")]
 	public void Empty_Nested_Prefix_Throws(string prefix)
 	{
 		// Arrange
@@ -93,6 +95,22 @@ public class Group_Tests
 
 		// Assert
 		Assert.IsType<InvalidOperationException>(result);
+	}
+
+	[Fact]
+	public void Empty_Nested_Prefix_On_Locked_Router_Says_Locked()
+	{
+		// Arrange
+		var router = new Router();
+		var api = router.Group("/api");
+		router.Lock(Substitute.For<IServiceProvider>(), new ServiceCollection());
+
+		// Act
+		var result = Record.Exception(() => api.Group(""));
+
+		// Assert
+		var ex = Assert.IsType<InvalidOperationException>(result);
+		Assert.Contains("locked", ex.Message);
 	}
 
 	[Fact]
