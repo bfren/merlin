@@ -21,13 +21,11 @@ public sealed partial class App
 	/// Handle one request: match it against the routes, run the handler and write its reply.
 	/// </summary>
 	/// <remarks>
-	/// A failure from the handler, or from writing its reply, is logged and replaced with an error reply
-	/// (<see cref="Reply.Error"/>), unless the response has already started. An exception thrown while matching the request
-	/// (e.g. by a param type's parser) or by the handler becomes a failure too (see <see cref="GetRoute"/> and
-	/// <see cref="GetReply"/>). A cancelled request
-	/// (a <see cref="FailureKind.Cancelled"/> failure, or a client that has gone) is not logged and gets no reply.
-	/// A HEAD request gets the headers without the body. Nothing thrown while handling a failure escapes: a logger that
-	/// throws is ignored, and <see cref="Reply.Error"/> doesn't throw.
+	/// An exception thrown while matching the request (e.g. by a param type's parser) or by the handler becomes a failure
+	/// (see <see cref="GetRoute"/> and <see cref="GetReply"/>). A failure from the handler, or from writing its reply, is
+	/// handled by <see cref="ReplaceWithErrorAsync"/>. A cancelled request (a <see cref="FailureKind.Cancelled"/> failure,
+	/// or a client that has gone) is not logged and gets no reply, whether it is cancelled before or during the write.
+	/// A HEAD request gets the headers without the body.
 	/// </remarks>
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger.</param>
@@ -42,12 +40,12 @@ public sealed partial class App
 			Ok<RouteMatch>(var route) =>
 				await GetReply(route, ctx, logger),
 
-			Failure matchFailure =>
-				matchFailure
+			Failure f =>
+				f
 		};
 
 		// a cancelled request is not an error, nobody is there to read a reply
-		if (reply.IsCancelled() || ctx.RequestAborted.IsCancellationRequested)
+		if (IsCancelled(reply, ctx))
 		{
 			return;
 		}
@@ -63,47 +61,20 @@ public sealed partial class App
 		var written = reply switch
 		{
 			Ok<Reply>(var r) =>
-				await Write(r),
+				await r.WriteAsync(ctx.Response, Json, ctx.RequestAborted),
 
 			Failure f =>
 				f
 		};
 
-		// if the reply was written successfully, we're done
-		if (written is not Failure writeFailure)
+		// the same rule again: a write cancelled part way through is not an error either
+		if (written is not Failure failure || IsCancelled(written, ctx))
 		{
 			return;
 		}
 
-		// log the failure, then stop if the response has started or no error reply can be built
-		TryLog(writeFailure);
-		if (ctx.Response.HasStarted || Reply.Error(writeFailure) is not Ok<Reply>(var error))
-		{
-			return;
-		}
-
-		// replace the failed reply with an error reply, and log any further failure from writing it
-		ctx.Response.Clear();
-		if (await Write(error) is Failure errorFailure)
-		{
-			TryLog(errorFailure);
-		}
-
-		// write a reply to this request's response with the app's JSON options, stopping if the client goes;
-		// WriteAsync returns anything thrown as a failure, so this doesn't throw
-		// (a local function called directly, not a delegate, so it allocates no closure)
-		Task<Result<bool>> Write(Reply reply) =>
-			reply.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
-
-		// log a failure unless the client has gone: a write that fails because the request was aborted is a
-		// cancelled request, not an error (see the check above), and anything the logger throws is ignored
-		void TryLog(Failure failure)
-		{
-			if (!ctx.RequestAborted.IsCancellationRequested)
-			{
-				logger.TryLog(failure);
-			}
-		}
+		// log and replace the reply with the write error
+		await ReplaceWithErrorAsync(ctx, logger, failure);
 	}
 
 	/// <summary>
@@ -152,10 +123,10 @@ public sealed partial class App
 					(new Req(ctx, logger, m.Values, Json), m.Handler) switch
 					{
 						(Req req, Handler h) =>
-							h(req),
+												h(req),
 
 						(Req req, HandlerAsync h) =>
-							await h(req)
+												await h(req)
 					},
 
 				MethodNotAllowed n =>
@@ -177,9 +148,70 @@ public sealed partial class App
 	private static readonly Result<Reply> NotFoundReply =
 		Reply.NotFound();
 
+	/// <summary>
+	/// Log a failure, then write an error reply (<see cref="Reply.Error"/>) in place of the reply, if it can still be
+	/// replaced.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Nothing here throws: the logger is called through <see cref="Extensions.LoggerExtensions.TryLog"/>,
+	/// <see cref="Reply.Error"/> doesn't throw, and <see cref="Reply.WriteAsync"/> returns anything thrown as a failure.
+	/// </para>
+	/// <para>
+	/// If the response has started, what has been sent is kept. If the failed reply left bytes in the body writer
+	/// without flushing them, they can't be taken back and would be sent ahead of the error reply, so the request is
+	/// aborted instead. Otherwise the response is cleared (status and headers) and the error reply is written; a failure
+	/// writing it is logged too, unless the client has gone.
+	/// </para>
+	/// </remarks>
+	/// <param name="ctx">HTTP context of the request.</param>
+	/// <param name="logger">Application logger.</param>
+	/// <param name="failure">Failure from the handler or from writing its reply.</param>
+	/// <returns>A task that completes when the failure has been handled.</returns>
+	private async Task ReplaceWithErrorAsync(HttpContext ctx, ILogger logger, Failure failure)
+	{
+		logger.TryLog(failure);
+
+		// what has already been sent stays sent
+		if (ctx.Response.HasStarted)
+		{
+			return;
+		}
+
+		// unflushed bytes from the failed reply would go out ahead of the error reply, making a broken body
+		var writer = ctx.Response.BodyWriter;
+		if (writer.CanGetUnflushedBytes && writer.UnflushedBytes > 0)
+		{
+			ctx.Abort();
+			return;
+		}
+
+		if (Reply.Error(failure) is not Ok<Reply>(var error))
+		{
+			return;
+		}
+
+		ctx.Response.Clear();
+		var written = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+		if (written is Failure f && !IsCancelled(written, ctx))
+		{
+			logger.TryLog(f);
+		}
+	}
+
+	/// <summary>
+	/// Check whether a request has been cancelled: the result is a <see cref="FailureKind.Cancelled"/> failure, or the
+	/// client has gone.
+	/// </summary>
+	/// <typeparam name="T">Result value type.</typeparam>
+	/// <param name="result">Result of a step in handling the request.</param>
+	/// <param name="ctx">HTTP context of the request.</param>
+	/// <returns><see langword="true"/> if the request has been cancelled.</returns>
+	private static bool IsCancelled<T>(Result<T> result, HttpContext ctx) =>
+		result.IsCancelled() || ctx.RequestAborted.IsCancellationRequested;
+
 	[Failure("An exception occurred while matching the route.")]
 	private static partial Failure MatchError(Exception ex);
-
 	[Failure("An exception occurred while handling the request.")]
 	private static partial Failure HandlerError(Exception ex);
 }
