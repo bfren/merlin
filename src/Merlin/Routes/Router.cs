@@ -18,6 +18,9 @@ public sealed partial class Router
 {
 	private bool locked;
 
+	/// <summary>
+	/// The character between path segments, used to split templates and request paths and to join prefixes.
+	/// </summary>
 	internal const char Sep =
 		'/';
 

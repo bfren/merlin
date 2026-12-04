@@ -22,12 +22,14 @@ public sealed partial class App
 			.AddSingleton<T>();
 
 	/// <summary>
-	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it.
+	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it as either type.
 	/// </summary>
 	/// <remarks>
-	/// The same as <c>Builder.Services.AddSingleton&lt;TService, TImplementation&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
+	/// Registers <typeparamref name="TImplementation"/> as a singleton, and <typeparamref name="TService"/> as a singleton
+	/// that returns the same instance, so <c>Get&lt;TService&gt;</c> and <c>Get&lt;TImplementation&gt;</c> share one object.
+	/// Endpoint classes are resolved once, at startup, so they must be singletons.
 	/// </remarks>
-	/// <typeparam name="TService">Service type that routes resolve, e.g. an interface.</typeparam>
+	/// <typeparam name="TService">Service type, e.g. an interface.</typeparam>
 	/// <typeparam name="TImplementation">Implementation type, created by the container from its public constructor.</typeparam>
 	/// <returns>The application's service collection, to add more services.</returns>
 	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()

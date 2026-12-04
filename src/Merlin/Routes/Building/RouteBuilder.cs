@@ -51,7 +51,7 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 	/// <summary>
 	/// Start a group of routes, so groups can be chained: nested in this route's group if it has one, otherwise at the top of the router.
 	/// </summary>
-	/// <param name="path">Path prefix, e.g. <c>/api</c> - leading and trailing slashes are ignored.</param>
+	/// <param name="path">Path prefix, e.g. <c>/api</c> - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the group.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked.</exception>
 	public GroupBuilder Group(string path) =>

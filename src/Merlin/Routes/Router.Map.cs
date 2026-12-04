@@ -17,7 +17,8 @@ public sealed partial class Router
 	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
 	/// </summary>
 	/// <remarks>
-	/// The template is added after the base path, if one has been set with <see cref="Base"/>.
+	/// The template is added after the base path (<c>/</c> unless set with <see cref="Base"/>).
+	/// The first call fixes the base path, so <see cref="Base"/> can't be called after it.
 	/// </remarks>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
@@ -27,13 +28,16 @@ public sealed partial class Router
 		Map(M.None, source, name);
 
 	/// <summary>
-	/// Start mapping a route template in a group - the full template is the base path (if set), then the group prefix (if any), then the template.
+	/// Start mapping a route template in a group - the full template is the base path, then the group prefix (if any), then the template.
 	/// </summary>
-	/// <param name="group">Path prefix of the group, without leading or trailing slashes - <c>None</c> if the route is not in a group.</param>
+	/// <remarks>
+	/// If the base path has not been set it is fixed at <c>/</c> first, even if the template is then rejected.
+	/// </remarks>
+	/// <param name="group">Path prefix of the group - <c>None</c> if the route is not in a group.</param>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
-	/// <returns>A builder to add handlers for each HTTP method.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
+	/// <returns>A builder to add handlers for each HTTP method, which keeps <paramref name="group"/> for the routes chained from it.</returns>
+	/// <exception cref="InvalidOperationException">The router is locked, the prefix or template is invalid, or the name is already in use.</exception>
 	internal RouteBuilder Map(Maybe<string> group, string source, Maybe<string> name = default)
 	{
 		// routes cannot be added once the application has started
