@@ -20,18 +20,18 @@ public sealed partial class Router
 	/// <summary>
 	/// Match an HTTP method and path against the routes.
 	/// </summary>
-	/// <param name="method">HTTP method.</param>
+	/// <param name="requestedMethod">The request's HTTP method.</param>
 	/// <param name="path">Request path.</param>
 	/// <returns>
 	/// <see cref="Matched"/> with the route's handler and captured values; <see cref="MethodNotAllowed"/> if the path
 	/// matches a route for other methods only; otherwise <see cref="NotFound"/>. A route whose handler is not resolved
 	/// yet (before the router is locked) counts as no route.
 	/// </returns>
-	public RouteMatch Match(Method method, string path)
+	public RouteMatch Match(Method requestedMethod, string path)
 	{
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
-		var found = Find(method, path);
-		if (found is None && method == Method.Head)
+		var found = Find(requestedMethod, path);
+		if (found is None && requestedMethod == Method.Head)
 		{
 			found = Find(Method.Get, path);
 		}
@@ -44,14 +44,22 @@ public sealed partial class Router
 
 		// no route for this method: which methods does the path match?
 		List<Method>? allowed = null;
-		foreach (var m in tries.Keys)
+		foreach (var registeredMethod in tries.Keys)
 		{
-			if (Find(m, path) is Some<Matched>)
+			// we already know this method didn't match, so don't check it again
+			if (registeredMethod.Matches(requestedMethod))
 			{
-				(allowed ??= []).Add(m);
+				continue;
+			}
+
+			// try other methods for this path
+			if (Find(registeredMethod, path) is Some<Matched>)
+			{
+				(allowed ??= []).Add(registeredMethod);
 			}
 		}
 
+		// if no paths were found for any method, that means the path doesn't match any route at all
 		if (allowed is null)
 		{
 			return NotFoundMatch;
