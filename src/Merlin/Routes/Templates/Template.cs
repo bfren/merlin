@@ -23,7 +23,7 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="types">Param types the template can use.</param>
 	/// <returns>The parsed template, with <see cref="Source"/> rebuilt from its segments.</returns>
-	/// <exception cref="InvalidOperationException">The template is invalid, uses an unknown param type, or repeats a parameter name.</exception>
+	/// <exception cref="InvalidOperationException">The template is null, invalid, uses an unknown param type, or repeats a parameter name.</exception>
 	public static Template Parse(string source, ParamTypes types)
 	{
 		// split the source into parts

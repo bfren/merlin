@@ -14,10 +14,21 @@ namespace Merlin.Routes.Building;
 /// and the joined template is parsed and checked as if it had been mapped in full.
 /// Routes chained with <see cref="RouteBuilder.Map"/> from a route mapped here stay in this group.
 /// </remarks>
-/// <param name="router">Router the routes are added to.</param>
-/// <param name="group">Path prefix, without leading or trailing slashes.</param>
-public sealed class GroupBuilder(Router router, string group)
+public sealed class GroupBuilder
 {
+	private readonly Router router;
+
+	private readonly string group;
+
+	/// <summary>
+	/// Create a builder for a group - internal, so a group is only started through <see cref="Router.Group(string)"/>,
+	/// which checks the lock and rejects a prefix with no segments.
+	/// </summary>
+	/// <param name="router">Router the routes are added to.</param>
+	/// <param name="group">Path prefix, without leading or trailing slashes.</param>
+	internal GroupBuilder(Router router, string group) =>
+		(this.router, this.group) = (router, group);
+
 	/// <summary>
 	/// Start a group nested in this one: its prefix is this group's prefix followed by <paramref name="path"/>.
 	/// </summary>

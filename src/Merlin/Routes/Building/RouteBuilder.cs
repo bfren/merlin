@@ -19,11 +19,24 @@ namespace Merlin.Routes.Building;
 /// resolved when the router is locked.
 /// Every method returns this builder, and <see cref="Map"/> starts the next route in the same group, so routes can be chained.
 /// </remarks>
-/// <param name="router">Router the handlers are added to.</param>
-/// <param name="group">Path prefix of the group the route was mapped in, without leading or trailing slashes - <c>None</c> if it is not in a group.</param>
-/// <param name="template">Parsed route template.</param>
-public sealed partial class RouteBuilder(Router router, Maybe<string> group, Template template)
+public sealed partial class RouteBuilder
 {
+	private readonly Router router;
+
+	private readonly Maybe<string> group;
+
+	private readonly Template template;
+
+	/// <summary>
+	/// Create a builder for a route - internal, so a route is only started through <see cref="Router.Map(string, Maybe{string})"/>,
+	/// <see cref="GroupBuilder.Map"/> or <see cref="Map"/>, which parse and check the template.
+	/// </summary>
+	/// <param name="router">Router the handlers are added to.</param>
+	/// <param name="group">Path prefix of the group the route was mapped in, without leading or trailing slashes - <c>None</c> if it is not in a group.</param>
+	/// <param name="template">Parsed route template.</param>
+	internal RouteBuilder(Router router, Maybe<string> group, Template template) =>
+		(this.router, this.group, this.template) = (router, group, template);
+
 	/// <summary>
 	/// Handle requests to this route with the given HTTP method.
 	/// </summary>
@@ -63,10 +76,10 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 	/// <summary>
 	/// Start mapping another route template in the same group as this one (if any), so routes can be chained.
 	/// </summary>
-	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
+	/// <param name="template">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder for the new route template.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, Maybe<string> name = default) =>
-		router.Map(group, source, name);
+	public RouteBuilder Map(string template, Maybe<string> name = default) =>
+		router.Map(group, template, name);
 }
