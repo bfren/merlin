@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using Merlin.Domain;
 using Wrap;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Templates;
 
 /// <summary>
 /// A type route parameters can be declared as, e.g. <c>int</c> in <c>{id:int}</c>.

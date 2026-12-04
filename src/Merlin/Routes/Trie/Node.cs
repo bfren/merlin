@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using Wrap;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Trie;
 
 /// <summary>
 /// One point in a route trie: the ways onward from here (literal, parameter and catch-all children),
@@ -20,7 +20,7 @@ internal sealed class Node
 		[with(StringComparer.OrdinalIgnoreCase)];
 
 	/// <summary>
-	/// Gets the parameter children, sorted by <see cref="ParamType.Priority"/> so lower values are tried first.
+	/// Gets the parameter children, sorted by <see cref="Templates.ParamType.Priority"/> so lower values are tried first.
 	/// In case of a tie, the order in which params are added is used.
 	/// </summary>
 	public List<NodeParam> Params { get; } =

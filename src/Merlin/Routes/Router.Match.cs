@@ -5,9 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Merlin.Domain;
+using Merlin.Routes.Matching;
+using Merlin.Routes.Trie;
 using Wrap;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes;
 
 public sealed partial class Router
 {

@@ -4,9 +4,11 @@
 using System;
 using System.Collections.Generic;
 using Merlin.Domain;
+using Merlin.Routes.Templates;
+using Merlin.Routes.Trie;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes;
 
 /// <summary>
 /// The route table: one trie per HTTP method, built from route templates at startup

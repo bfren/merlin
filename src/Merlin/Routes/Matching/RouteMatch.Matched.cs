@@ -3,7 +3,7 @@
 
 using Merlin.Domain;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Matching;
 
 /// <summary>
 /// The request matched a route.

@@ -3,9 +3,10 @@
 
 using System;
 using Merlin.Domain;
+using Merlin.Routes.Templates;
 using Wrap;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Building;
 
 /// <summary>
 /// Adds handlers for HTTP methods to a route template - returned by <see cref="Router.Map"/>.

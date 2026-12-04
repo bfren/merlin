@@ -1,7 +1,7 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Templates;
 
 /// <summary>
 /// Matches fixed text, e.g. <c>posts</c> (case-insensitive).

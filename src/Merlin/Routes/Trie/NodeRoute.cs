@@ -4,7 +4,7 @@
 using System;
 using Merlin.Domain;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Trie;
 
 /// <summary>
 /// A route that ends at a <see cref="Node"/>: its handler and the template it came from.

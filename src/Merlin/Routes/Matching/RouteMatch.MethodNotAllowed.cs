@@ -4,7 +4,7 @@
 using System.Collections.Immutable;
 using Merlin.Domain;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Matching;
 
 /// <summary>
 /// The path matched a route, but not for the request's HTTP method.

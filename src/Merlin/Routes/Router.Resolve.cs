@@ -3,9 +3,10 @@
 
 using System;
 using Merlin.Domain;
+using Merlin.Routes.Trie;
 using Wrap.Extensions;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes;
 
 public sealed partial class Router
 {

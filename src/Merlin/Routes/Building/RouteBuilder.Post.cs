@@ -4,7 +4,7 @@
 using System;
 using Merlin.Domain;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Building;
 
 public sealed partial class RouteBuilder
 {

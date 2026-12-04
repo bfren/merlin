@@ -5,7 +5,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Templates;
 
 /// <summary>
 /// A parsed and validated route template.

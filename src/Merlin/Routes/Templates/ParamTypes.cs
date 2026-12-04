@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Wrap;
 
-namespace Merlin.Routing;
+namespace Merlin.Routes.Templates;
 
 /// <summary>
 /// The param types route templates can use, e.g. <c>int</c> in <c>{id:int}</c>.
