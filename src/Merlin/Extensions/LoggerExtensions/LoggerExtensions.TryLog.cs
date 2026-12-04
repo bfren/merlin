@@ -15,7 +15,8 @@ public static partial class LoggerExtensions
 	/// <remarks>
 	/// Use this where a broken logger must not stop other work: Merlin's adapter uses it so that a logger that throws
 	/// can't stop the client getting its error reply. Whatever the logger throws is discarded, so nothing records that
-	/// logging failed: the logger is the only place it could have gone.
+	/// logging failed: the logger is the only place it could have gone. Only what is thrown during the call is caught:
+	/// a provider that formats the message later, for example on a background thread, does so outside this method.
 	/// </remarks>
 	/// <param name="this">Logger.</param>
 	/// <param name="failure">Failure to log.</param>

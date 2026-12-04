@@ -63,7 +63,7 @@ public sealed partial class App
 		var written = reply switch
 		{
 			Ok<Reply>(var r) =>
-				await r.WriteAsync(ctx.Response, Json, ctx.RequestAborted),
+				await Write(r),
 
 			Failure f =>
 				f
@@ -75,17 +75,34 @@ public sealed partial class App
 			return;
 		}
 
-		// if the response has already started, we can't write an error reply so just log and return
-		logger.TryLog(writeFailure);
+		// log the failure, then stop if the response has started or no error reply can be built
+		TryLog(writeFailure);
 		if (ctx.Response.HasStarted || Reply.Error(writeFailure) is not Ok<Reply>(var error))
 		{
 			return;
 		}
 
 		// replace the failed reply with an error reply, and log any further failure from writing it
-		if (await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted) is Failure errorFailure)
+		ctx.Response.Clear();
+		if (await Write(error) is Failure errorFailure)
 		{
-			logger.TryLog(errorFailure);
+			TryLog(errorFailure);
+		}
+
+		// write a reply to this request's response with the app's JSON options, stopping if the client goes;
+		// WriteAsync returns anything thrown as a failure, so this doesn't throw
+		// (a local function called directly, not a delegate, so it allocates no closure)
+		Task<Result<bool>> Write(Reply reply) =>
+			reply.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
+
+		// log a failure unless the client has gone: a write that fails because the request was aborted is a
+		// cancelled request, not an error (see the check above), and anything the logger throws is ignored
+		void TryLog(Failure failure)
+		{
+			if (!ctx.RequestAborted.IsCancellationRequested)
+			{
+				logger.TryLog(failure);
+			}
 		}
 	}
 

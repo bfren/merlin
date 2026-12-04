@@ -134,11 +134,16 @@ public abstract partial record class Reply
 	/// Args are formatted with Wrap's <c>F.DefaultCulture</c>. A placeholder with no arg left is kept as written, and so
 	/// is one whose arg throws when it is formatted, so this never throws.
 	/// </remarks>
-	/// <param name="message">Failure message.</param>
+	/// <param name="message">Failure message (<see langword="null"/> or empty gives an empty string).</param>
 	/// <param name="args">Failure args (<see langword="null"/> is treated as none).</param>
 	/// <returns>The message with its placeholders filled.</returns>
 	private static string Fill(string message, object?[] args)
 	{
+		if (string.IsNullOrEmpty(message))
+		{
+			return string.Empty;
+		}
+
 		if (args is not { Length: > 0 })
 		{
 			return message;
