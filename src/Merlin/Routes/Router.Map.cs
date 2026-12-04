@@ -16,6 +16,9 @@ public sealed partial class Router
 	/// <summary>
 	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
 	/// </summary>
+	/// <remarks>
+	/// The template is added after the base path, if one has been set with <see cref="Base"/>.
+	/// </remarks>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
@@ -24,8 +27,9 @@ public sealed partial class Router
 		Map(M.None, source, name);
 
 	/// <summary>
-	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
+	/// Start mapping a route template in a group - the full template is the base path (if set), then the group prefix (if any), then the template.
 	/// </summary>
+	/// <param name="group">Path prefix of the group, without leading or trailing slashes - <c>None</c> if the route is not in a group.</param>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
@@ -35,20 +39,20 @@ public sealed partial class Router
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
+		// ensure the base path is set
+		if (basePath is None)
+		{
+			basePath = Sep.ToString();
+		}
+
 		// add group prefix
 		var sourceWithGroup = group.Match(
-			fSome: x => $"{x}{Sep}{Trim(source)}",
-			fNone: () => source
-		);
-
-		// add base path prefix
-		var sourceWithBase = basePath.Match(
-			fSome: x => $"{x}{Sep}{Trim(sourceWithGroup)}",
-			fNone: () => sourceWithGroup
+			fSome: x => $"{Trim(x)}{Sep}{Trim(source)}",
+			fNone: () => Trim(source)
 		);
 
 		// parse the template
-		var template = Template.Parse(sourceWithBase, Sep, Types);
+		var template = Template.Parse($"{basePath}{sourceWithGroup}", Types);
 
 		// template names must be unique
 		if (name is Some<string>(var n) && !names.TryAdd(n, template))
@@ -60,8 +64,13 @@ public sealed partial class Router
 		return new(this, group, template);
 	}
 
+	/// <summary>
+	/// Remove leading and trailing whitespace, then leading and trailing separators, from part of a path.
+	/// </summary>
+	/// <param name="part">Path, prefix or template - <see langword="null"/> is treated as empty.</param>
+	/// <returns>The part without leading or trailing whitespace or separators (whitespace inside the slashes is kept).</returns>
 	private string Trim(string part) =>
-		part.Trim(Sep);
+		(part ?? string.Empty).Trim().Trim(Sep);
 
 	/// <summary>
 	/// Add a handler to the end of a template's path through the trie for an HTTP method,
@@ -103,7 +112,7 @@ public sealed partial class Router
 		{
 			if (node.Route is not None)
 			{
-				throw new InvalidOperationException($"{method} {template.Source} is already mapped.");
+				throw new InvalidOperationException($"{method.Value} {template.Source} is already mapped.");
 			}
 
 			node.Route = new NodeRoute(template.Source, handler);
@@ -130,8 +139,7 @@ public sealed partial class Router
 				: throw new InvalidOperationException($"'{source}': {{{p.Name}}} conflicts with {{{name}}}.");
 		}
 
-		// create a new Node, sorted by ParamType Priority,
-		// or the order in which Nodes to solve a tie
+		// create a new Node, sorted by ParamType Priority, or the order in which Nodes to solve a tie
 		var created = new Node();
 		node.Params.Add(new(p.Name, p.Type, node.Params.Count, created));
 		node.Params.Sort((a, b) => a.Type.Priority == b.Type.Priority

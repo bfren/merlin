@@ -10,7 +10,7 @@ namespace Merlin.Routes.Router_Tests;
 public class Add_Tests
 {
 	private static Exception? Add(Router router, Method method, string source) =>
-		Record.Exception(() => router.Add(method, Template.Parse(source, '/', router.Types), Substitute.For<HandlerAsync>()));
+		Record.Exception(() => router.Add(method, Template.Parse(source, router.Types), Substitute.For<HandlerAsync>()));
 
 	public class Duplicates
 	{
@@ -32,6 +32,21 @@ public class Add_Tests
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
 			Assert.Contains("already mapped", ex.Message);
+		}
+
+		[Fact]
+		public void Duplicate_Error_Names_Method_And_Template()
+		{
+			// Arrange
+			var router = new Router();
+			Add(router, Method.Get, "/posts");
+
+			// Act
+			var result = Add(router, Method.Get, "/posts");
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal("GET /posts is already mapped.", ex.Message);
 		}
 
 		[Fact]

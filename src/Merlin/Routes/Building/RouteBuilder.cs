@@ -10,15 +10,17 @@ using Wrap.Extensions;
 namespace Merlin.Routes.Building;
 
 /// <summary>
-/// Adds handlers for HTTP methods to a route template - returned by <see cref="Router.Map"/>.
+/// Adds handlers for HTTP methods to a route template - returned by <see cref="Router.Map(string, Maybe{string})"/>
+/// and <see cref="GroupBuilder.Map"/>.
 /// </summary>
 /// <remarks>
 /// Each method has four overloads: a synchronous <see cref="Handler"/>, an asynchronous <see cref="HandlerAsync"/>,
 /// and two generic ones that select a synchronous or asynchronous handler from an endpoint class, a singleton
 /// resolved when the router is locked.
-/// Every method returns this builder, and <see cref="Map"/> starts the next route, so routes can be chained.
+/// Every method returns this builder, and <see cref="Map"/> starts the next route in the same group, so routes can be chained.
 /// </remarks>
 /// <param name="router">Router the handlers are added to.</param>
+/// <param name="group">Path prefix of the group the route was mapped in, without leading or trailing slashes - <c>None</c> if it is not in a group.</param>
 /// <param name="template">Parsed route template.</param>
 public sealed partial class RouteBuilder(Router router, Maybe<string> group, Template template)
 {
@@ -46,6 +48,12 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 	private RouteBuilder On(Method method, HandlerFactory f) =>
 		On(method, h: f);
 
+	/// <summary>
+	/// Start a group of routes, so groups can be chained: nested in this route's group if it has one, otherwise at the top of the router.
+	/// </summary>
+	/// <param name="path">Path prefix, e.g. <c>/api</c> - leading and trailing slashes are ignored.</param>
+	/// <returns>A builder to map routes in the group.</returns>
+	/// <exception cref="InvalidOperationException">The router is locked.</exception>
 	public GroupBuilder Group(string path) =>
 		group.Match(
 			fNone: () => router.Group(path),
@@ -53,7 +61,7 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 		);
 
 	/// <summary>
-	/// Start mapping another route template, so routes can be chained.
+	/// Start mapping another route template in the same group as this one (if any), so routes can be chained.
 	/// </summary>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>

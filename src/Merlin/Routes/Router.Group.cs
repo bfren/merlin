@@ -7,6 +7,15 @@ namespace Merlin.Routes;
 
 public sealed partial class Router
 {
+	/// <summary>
+	/// Start a group of routes that share a path prefix, e.g. <c>/api</c>, which can contain params but not a catch-all.
+	/// </summary>
+	/// <remarks>
+	/// Nothing is added to the router until a route is mapped in the group, so the prefix is checked then.
+	/// </remarks>
+	/// <param name="path">Path prefix - leading and trailing slashes are ignored.</param>
+	/// <returns>A builder to map routes in the group.</returns>
+	/// <exception cref="System.InvalidOperationException">The router is locked.</exception>
 	public GroupBuilder Group(string path)
 	{
 		// routes cannot be added once the application has started
@@ -15,6 +24,13 @@ public sealed partial class Router
 		return new(this, Trim(path));
 	}
 
+	/// <summary>
+	/// Start a group nested in an existing one.
+	/// </summary>
+	/// <param name="existing">Path prefix of the existing group, without leading or trailing slashes.</param>
+	/// <param name="path">Path prefix to add - leading and trailing slashes are ignored.</param>
+	/// <returns>A builder to map routes in the nested group.</returns>
+	/// <exception cref="System.InvalidOperationException">The router is locked.</exception>
 	internal GroupBuilder Group(string existing, string path) =>
 		Group($"{existing}{Sep}{Trim(path)}");
 }

@@ -111,6 +111,21 @@ public class Group_Tests
 	}
 
 	[Fact]
+	public void Duplicate_Error_Shows_Full_Template_With_Leading_Slash()
+	{
+		// Arrange
+		var router = new Router();
+		router.Group("/api").Map("/posts").Get(Substitute.For<HandlerAsync>());
+
+		// Act
+		var result = Record.Exception(() => router.Group("/api").Map("/posts").Get(Substitute.For<HandlerAsync>()));
+
+		// Assert
+		var ex = Assert.IsType<InvalidOperationException>(result);
+		Assert.Contains(" /api/posts ", ex.Message);
+	}
+
+	[Fact]
 	public void Grouped_Route_Conflicts_With_Same_Route_Mapped_In_Full()
 	{
 		// Arrange
