@@ -18,6 +18,9 @@ public sealed partial class Router
 {
 	private bool locked;
 
+	private const char Sep =
+		'/';
+
 	private readonly Dictionary<Method, Node> tries =
 		[];
 
