@@ -96,5 +96,112 @@ public partial class StartAsync_Tests
 			Assert.Contains(host.Logs, l => l.Level == LogLevel.Warning && l.Message == message);
 			Assert.Null(done.Exception);
 		}
+
+		/// <summary>
+		/// A reply with a header of its own whose body fails before anything is sent, so the headers are set but the
+		/// response hasn't started.
+		/// </summary>
+		private sealed record class FailingBodyReply : Replies.Reply
+		{
+			public const string HeaderName = "Cache-Control";
+
+			public FailingBodyReply(string headerValue) : base("text/plain; charset=utf-8") =>
+				Headers = Headers.Add(HeaderName, headerValue);
+
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+				throw new InvalidOperationException("The body failed.");
+		}
+
+		[Fact]
+		public async Task Error_Reply_Does_Not_Keep_Headers_Of_Failed_Reply()
+		{
+			// Arrange
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new FailingBodyReply(value)));
+
+			// Act
+			var (response, body, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+			Assert.Equal(500, JsonElement.Parse(body).GetProperty("status").GetInt32());
+			Assert.False(response.Headers.Contains(FailingBodyReply.HeaderName));
+			Assert.Equal("Merlin", response.Headers.Server.ToString());
+			Assert.Null(done.Exception);
+		}
+
+		[Fact]
+		public async Task Error_Reply_Keeps_Headers_Set_Before_Merlin()
+		{
+			// Arrange
+			const string name = "Access-Control-Allow-Origin";
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => R.Fail(Rnd.Str)),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Headers[name] = value)
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(value, Assert.Single(response.Headers.GetValues(name)));
+			Assert.Null(done.Exception);
+		}
+
+		[Fact]
+		public async Task Error_Reply_Keeps_Headers_Set_Before_Merlin_When_Reply_Fails()
+		{
+			// Arrange
+			const string name = "Access-Control-Allow-Origin";
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => new FailingBodyReply(Rnd.Str)),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Headers[name] = value)
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(value, Assert.Single(response.Headers.GetValues(name)));
+			Assert.False(response.Headers.Contains(FailingBodyReply.HeaderName));
+			Assert.Null(done.Exception);
+		}
+
+		/// <summary>
+		/// A reply whose body writes some bytes without flushing them, then fails, as a JSON converter that throws part
+		/// way through would.
+		/// </summary>
+		private sealed record class PartialBodyReply : Replies.Reply
+		{
+			public PartialBodyReply() : base("application/json") { }
+
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken)
+			{
+				var written = System.Text.Encoding.UTF8.GetBytes("{\"partial\":", response.BodyWriter.GetSpan(16));
+				response.BodyWriter.Advance(written);
+				throw new InvalidOperationException("The body failed part way through.");
+			}
+		}
+
+		[Fact]
+		public async Task Failed_Reply_With_Unflushed_Body_Aborts_Request_And_Logs()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new PartialBodyReply()));
+
+			// Act
+			var result = await Record.ExceptionAsync(() => host.Client.GetAsync("/", TestContext.Current.CancellationToken));
+			var done = await host.Completed.ReadAsync(TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.IsType<HttpRequestException>(result);
+			Assert.Contains(host.Logs, l => l.Level == LogLevel.Error && l.Message == "Error writing response body.");
+			Assert.Null(done.Exception);
+		}
 	}
 }

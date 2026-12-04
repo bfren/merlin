@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -197,6 +198,30 @@ internal sealed class TestHost : IAsyncDisposable
 
 		public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
 			WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+	}
+
+	/// <summary>
+	/// Register middleware that runs <paramref name="before"/> on each request just before Merlin's adapter, as an app's
+	/// own middleware would (e.g. to set a CORS header or replace the response body). Pass it as
+	/// <see cref="StartAsync"/>'s <c>services</c>.
+	/// </summary>
+	/// <param name="before">Run on each request's context before Merlin handles it.</param>
+	/// <returns>A function that registers the middleware.</returns>
+	public static Action<IServiceCollection> BeforeMerlin(Action<HttpContext> before) =>
+		services => services.AddSingleton<IStartupFilter>(new Before(before));
+
+	private sealed class Before(Action<HttpContext> before) : IStartupFilter
+	{
+		public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
+			app =>
+			{
+				app.Use((ctx, inner) =>
+				{
+					before(ctx);
+					return inner(ctx);
+				});
+				next(app);
+			};
 	}
 
 	private sealed class LogProvider(ConcurrentQueue<LogEntry> logs) : ILoggerProvider
