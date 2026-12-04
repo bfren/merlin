@@ -219,5 +219,33 @@ public partial class StartAsync_Tests
 			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
 			Assert.Null(done.Exception);
 		}
+
+		/// <summary>
+		/// A reply whose body is cancelled by something other than the client going (e.g. its own timeout), which
+		/// <see cref="Reply.WriteAsync"/> turns into a <see cref="FailureKind.Cancelled"/> failure.
+		/// </summary>
+		private sealed record class CancelledBodyReply : Reply
+		{
+			public CancelledBodyReply() : base("text/plain; charset=utf-8") { }
+
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
+				throw new OperationCanceledException();
+		}
+
+		[Fact]
+		public async Task Cancelled_Write_Is_Not_Logged_As_Error_And_Writes_No_Reply()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new CancelledBodyReply()));
+
+			// Act
+			var (_, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.False(done.Aborted);
+			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
+			Assert.Equal(0, done.BodyBytes);
+			Assert.Null(done.Exception);
+		}
 	}
 }

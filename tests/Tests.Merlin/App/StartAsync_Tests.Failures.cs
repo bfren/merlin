@@ -130,5 +130,37 @@ public partial class StartAsync_Tests
 			Assert.Equal("Merlin", response.Headers.Server.ToString());
 			Assert.Null(done.Exception);
 		}
+
+		/// <summary>
+		/// A reply whose body writes some bytes without flushing them, then fails, as a JSON converter that throws part
+		/// way through would.
+		/// </summary>
+		private sealed record class PartialBodyReply : Replies.Reply
+		{
+			public PartialBodyReply() : base("application/json") { }
+
+			protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken)
+			{
+				var written = System.Text.Encoding.UTF8.GetBytes("{\"partial\":", response.BodyWriter.GetSpan(16));
+				response.BodyWriter.Advance(written);
+				throw new InvalidOperationException("The body failed part way through.");
+			}
+		}
+
+		[Fact]
+		public async Task Failed_Reply_With_Unflushed_Body_Aborts_Request_And_Logs()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new PartialBodyReply()));
+
+			// Act
+			var result = await Record.ExceptionAsync(() => host.Client.GetAsync("/", TestContext.Current.CancellationToken));
+			var done = await host.Completed.ReadAsync(TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.IsType<HttpRequestException>(result);
+			Assert.Contains(host.Logs, l => l.Level == LogLevel.Error && l.Message == "Error writing response body.");
+			Assert.Null(done.Exception);
+		}
 	}
 }
