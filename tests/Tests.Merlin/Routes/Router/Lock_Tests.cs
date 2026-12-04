@@ -587,6 +587,23 @@ public class Lock_Tests
 		}
 
 		[Fact]
+		public void Factory_Throwing_Message_Names_Method_By_Value()
+		{
+			// Arrange
+			var router = new Router();
+			var factory = Substitute.For<HandlerFactory>();
+			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw new InvalidOperationException(Rnd.Str));
+			AddFactory(router, Method.Post, "/posts", factory);
+
+			// Act
+			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal("POST /posts: the handler factory failed.", ex.Message);
+		}
+
+		[Fact]
 		public void Catch_All_Factory_Throwing_Names_Route()
 		{
 			// Arrange

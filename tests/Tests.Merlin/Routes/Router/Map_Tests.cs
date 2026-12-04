@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Merlin.Routes.Router_Tests;
@@ -47,6 +48,95 @@ public class Map_Tests
 		// Assert
 		var ex = Assert.IsType<InvalidOperationException>(result);
 		Assert.Contains("locked", ex.Message);
+	}
+
+	public class Sources
+	{
+		// a duplicate route's error shows the template's source, so map the same route twice and read it
+		private static string SourceOf(string? basePath, string[] groups, string source)
+		{
+			var router = new Router();
+			if (basePath is not null)
+			{
+				_ = router.Base(basePath);
+			}
+
+			void Map()
+			{
+				var builder = groups.Length == 0
+					? router.Map(source)
+					: groups.Skip(1).Aggregate(router.Group(groups[0]), (g, p) => g.Group(p)).Map(source);
+				_ = builder.Get(Substitute.For<HandlerAsync>());
+			}
+
+			Map();
+			var ex = Assert.Throws<InvalidOperationException>(Map);
+			return ex.Message;
+		}
+
+		[Theory]
+		[InlineData(null, new string[0], "/posts", "/posts")]
+		[InlineData(null, new string[0], "posts/", "/posts")]
+		[InlineData(null, new string[0], "/", "/")]
+		[InlineData(null, new[] { "/api" }, "/posts", "/api/posts")]
+		[InlineData(null, new[] { "/api" }, "/", "/api")]
+		[InlineData(null, new[] { "/api" }, "", "/api")]
+		[InlineData(null, new[] { "/api", "/v1/" }, "/posts/", "/api/v1/posts")]
+		[InlineData("/v1", new string[0], "/", "/v1")]
+		[InlineData("/v1", new string[0], "/posts", "/v1/posts")]
+		[InlineData("/v1", new[] { "/api" }, "/posts", "/v1/api/posts")]
+		public void Source_Starts_With_One_Slash_And_Has_No_Empty_Segments(string? basePath, string[] groups, string source, string expected)
+		{
+			// Arrange
+
+			// Act
+			var result = SourceOf(basePath, groups, source);
+
+			// Assert
+			Assert.Equal($"GET {expected} is already mapped.", result);
+		}
+	}
+
+	public class Nulls
+	{
+		[Fact]
+		public void Null_Template_Throws()
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Map(null!));
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
+		}
+
+		[Fact]
+		public void Null_Template_In_Group_Throws()
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Group("/api").Map(null!));
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
+		}
+
+		[Fact]
+		public void Null_Group_Prefix_Throws_On_Map()
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Group(null!).Map("/posts"));
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
+		}
 	}
 
 	public class Names

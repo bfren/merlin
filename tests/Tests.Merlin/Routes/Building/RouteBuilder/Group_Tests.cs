@@ -82,6 +82,36 @@ public class Group_Tests
 		Assert.Same(handler, Assert.IsType<Matched>(router.Match(Method.Get, "/v1/api/b")).Handler.Value);
 	}
 
+	[Theory]
+	[InlineData("")]
+	[InlineData("/")]
+	public void Empty_Prefix_Throws_From_Route_Not_In_Group(string prefix)
+	{
+		// Arrange
+		var builder = new Router().Map("/a");
+
+		// Act
+		var result = Record.Exception(() => builder.Group(prefix));
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("/")]
+	public void Empty_Prefix_Throws_From_Route_In_Group(string prefix)
+	{
+		// Arrange
+		var builder = new Router().Group("/api").Map("/a");
+
+		// Act
+		var result = Record.Exception(() => builder.Group(prefix));
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
+	}
+
 	[Fact]
 	public void Throws_When_Router_Is_Locked()
 	{

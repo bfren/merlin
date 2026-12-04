@@ -195,6 +195,19 @@ public class Base_Tests
 		}
 
 		[Fact]
+		public void Null_Base_Path_Throws()
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Base(null!));
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
+		}
+
+		[Fact]
 		public void Throws_After_Route_Is_Mapped_Without_Handlers()
 		{
 			// Arrange

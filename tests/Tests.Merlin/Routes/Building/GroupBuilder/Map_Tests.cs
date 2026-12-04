@@ -4,6 +4,7 @@
 using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Building.GroupBuilder_Tests;
 
@@ -56,37 +57,6 @@ public class Map_Tests
 			Assert.Same(handler, matched.Handler.Value);
 		}
 
-		[Theory]
-		[InlineData("/")]
-		[InlineData("")]
-		public void Root_Prefix_Is_Same_As_No_Group(string prefix)
-		{
-			// Arrange
-			var router = new Router();
-			var handler = Substitute.For<HandlerAsync>();
-
-			// Act
-			router.Group(prefix).Map("/posts").Get(handler);
-
-			// Assert
-			var matched = Assert.IsType<Matched>(LockAndMatch(router, "/posts"));
-			Assert.Same(handler, matched.Handler.Value);
-		}
-
-		[Fact]
-		public void Root_Prefix_Route_Conflicts_With_Same_Route_On_Router()
-		{
-			// Arrange
-			var router = new Router();
-			router.Map("/posts").Get(Substitute.For<HandlerAsync>());
-
-			// Act
-			var result = Record.Exception(() => router.Group("/").Map("/posts").Get(Substitute.For<HandlerAsync>()));
-
-			// Assert
-			Assert.IsType<InvalidOperationException>(result);
-		}
-
 		[Fact]
 		public void Prefix_Literals_Are_Case_Insensitive()
 		{
@@ -117,7 +87,7 @@ public class Map_Tests
 			router.Group("/users/{id:int}").Map("/posts/{slug}").Get(Substitute.For<HandlerAsync>());
 
 			// Assert
-			var matched = Assert.IsType<Matched>(LockAndMatch(router, $"/users/{id}/posts/{slug}"));
+			var matched = Assert.IsType<Matched>(LockAndMatch(router, string.Create(F.DefaultCulture, $"/users/{id}/posts/{slug}")));
 			Assert.Equal(id, Assert.IsType<int>(matched.Values["id"]));
 			Assert.Equal(slug, Assert.IsType<string>(matched.Values["slug"]));
 		}

@@ -139,6 +139,37 @@ public class Group_Tests
 		Assert.IsType<InvalidOperationException>(result);
 	}
 
+	[Theory]
+	[InlineData("")]
+	[InlineData("/")]
+	[InlineData("//")]
+	[InlineData(" ")]
+	[InlineData(" / ")]
+	public void Empty_Prefix_Throws(string prefix)
+	{
+		// Arrange
+		var router = new Router();
+
+		// Act
+		var result = Record.Exception(() => router.Group(prefix));
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
+	}
+
+	[Fact]
+	public void Null_Prefix_Throws()
+	{
+		// Arrange
+		var router = new Router();
+
+		// Act
+		var result = Record.Exception(() => router.Group(null!));
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
+	}
+
 	[Fact]
 	public void Map_Throws_When_Locked()
 	{

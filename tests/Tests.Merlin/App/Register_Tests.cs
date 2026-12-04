@@ -162,6 +162,36 @@ public class Register_Tests
 		}
 
 		[Fact]
+		public void Same_Type_As_Service_And_Implementation_Is_Registered_Once()
+		{
+			// Arrange
+			var app = new App([]);
+
+			// Act
+			_ = app.Register<Greeter, Greeter>();
+
+			// Assert
+			var d = Single(app, typeof(Greeter));
+			Assert.Equal(ServiceLifetime.Singleton, d.Lifetime);
+			Assert.Equal(typeof(Greeter), d.ImplementationType);
+		}
+
+		[Fact]
+		public void Same_Type_As_Service_And_Implementation_Resolves()
+		{
+			// Arrange
+			var app = new App([]);
+			_ = app.Register<Greeter, Greeter>();
+			using var provider = app.Builder.Services.BuildServiceProvider();
+
+			// Act
+			var result = Record.Exception(() => provider.GetRequiredService<Greeter>());
+
+			// Assert
+			Assert.Null(result);
+		}
+
+		[Fact]
 		public async Task Registered_Implementation_Reaches_Endpoint_Selector_As_Implementation()
 		{
 			// Arrange
