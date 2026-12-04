@@ -154,6 +154,31 @@ public partial class Match_Tests
 		}
 
 		[Fact]
+		public void Int_Beats_Long_And_Long_Gets_Values_Too_Big_For_Int()
+		{
+			// Arrange
+			var router = new Router();
+			var longHandler = NewHandler();
+			var intHandler = NewHandler();
+			router.Map("/x/{l:long}").Get(longHandler);
+			router.Map("/x/{i:int}").Get(intHandler);
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var small = router.Match(Method.Get, "/x/42");
+			var big = router.Match(Method.Get, "/x/3000000000");
+
+			// Assert
+			var s = Assert.IsType<Matched>(small);
+			Assert.Same(intHandler, s.Handler.Value);
+			Assert.Equal(42, s.Values["i"]);
+			var b = Assert.IsType<Matched>(big);
+			Assert.Same(longHandler, b.Handler.Value);
+			Assert.Equal(3_000_000_000L, b.Values["l"]);
+		}
+
+		[Fact]
 		public void Does_Not_Depend_On_Registration_Order()
 		{
 			// Arrange

@@ -2,6 +2,8 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Collections.Concurrent;
+using System.Net.Sockets;
+using System.Text;
 using System.Threading.Channels;
 using Merlin.Domain;
 using Merlin.Routing;
@@ -91,6 +93,20 @@ internal sealed class TestHost : IAsyncDisposable
 		var body = await response.Content.ReadAsStringAsync(ct);
 		var done = await Completed.ReadAsync(ct);
 		return (response, body, done);
+	}
+
+	/// <summary>
+	/// Write <paramref name="request"/> to the server as it is and return the whole response, for requests
+	/// <see cref="HttpClient"/> would change. Doesn't wait for the adapter, which may never see the request.
+	/// </summary>
+	public async Task<string> SendRawAsync(string request)
+	{
+		var ct = TestContext.Current.CancellationToken;
+		using var tcp = new TcpClient();
+		await tcp.ConnectAsync(Client.BaseAddress!.Host, Client.BaseAddress.Port, ct);
+		await using var stream = tcp.GetStream();
+		await stream.WriteAsync(Encoding.ASCII.GetBytes(request), ct);
+		return await new StreamReader(stream).ReadToEndAsync(ct);
 	}
 
 	public async ValueTask DisposeAsync()

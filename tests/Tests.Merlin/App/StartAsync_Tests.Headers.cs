@@ -1,7 +1,6 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System.Net.Sockets;
 using Merlin.Domain;
 using Merlin.Replies;
 using Wrap;
@@ -70,16 +69,10 @@ public partial class StartAsync_Tests
 		public async Task Kestrel_Rejection_Has_No_Server_Header()
 		{
 			// Arrange
-			var ct = TestContext.Current.CancellationToken;
 			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => Reply.Text(Rnd.Str)));
-			var address = host.Client.BaseAddress!;
-			using var tcp = new TcpClient();
-			await tcp.ConnectAsync(address.Host, address.Port, ct);
-			await using var stream = tcp.GetStream();
 
 			// Act: HttpClient always sends Host, so write the request by hand; Kestrel rejects it before Merlin sees it
-			await stream.WriteAsync("GET / HTTP/1.1\r\n\r\n"u8.ToArray(), ct);
-			var response = await new StreamReader(stream).ReadToEndAsync(ct);
+			var response = await host.SendRawAsync("GET / HTTP/1.1\r\n\r\n");
 
 			// Assert
 			Assert.StartsWith("HTTP/1.1 400", response);
