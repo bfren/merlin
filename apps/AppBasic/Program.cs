@@ -28,7 +28,7 @@ static Result<Reply> CalculateAgeInDays(Req req) =>
 	from reply in Reply.Text(text)
 	select reply;
 
-app.Router
+app.Router.Base("/test")
 	.Map("/")
 		.Get(Home)
 	.Map("/hello/{name}")
@@ -37,8 +37,9 @@ app.Router
 					 from json in R.Wrap(new Greeting(name))
 					 from reply in Reply.Json(json)
 					 select reply)
-	.Map("/age/{dob:datetime}")
-		.Get(CalculateAgeInDays);
+	.Group("/calculate")
+		.Map("/age/{dob:datetime}")
+			.Get(CalculateAgeInDays);
 ;
 
 await app.StartAsync();

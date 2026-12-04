@@ -35,20 +35,20 @@ public sealed partial class Router
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		// add base path prefix
-		var sourceWithBase = basePath.Match(
+		// add group prefix
+		var sourceWithGroup = group.Match(
 			fSome: x => $"{x}{Sep}{Trim(source)}",
 			fNone: () => source
 		);
 
-		// add group prefix
-		var sourceWithGroup = group.Match(
-			fSome: x => $"{x}{Sep}{Trim(sourceWithBase)}",
-			fNone: () => sourceWithBase
+		// add base path prefix
+		var sourceWithBase = basePath.Match(
+			fSome: x => $"{x}{Sep}{Trim(sourceWithGroup)}",
+			fNone: () => sourceWithGroup
 		);
 
 		// parse the template
-		var template = Template.Parse(sourceWithGroup, Sep, Types);
+		var template = Template.Parse(sourceWithBase, Sep, Types);
 
 		// template names must be unique
 		if (name is Some<string>(var n) && !names.TryAdd(n, template))

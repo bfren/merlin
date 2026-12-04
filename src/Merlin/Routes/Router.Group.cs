@@ -7,14 +7,14 @@ namespace Merlin.Routes;
 
 public sealed partial class Router
 {
-	public GroupBuilder Group(string group)
+	public GroupBuilder Group(string path)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		return new(this, Trim(group));
+		return new(this, Trim(path));
 	}
 
-	internal GroupBuilder Group(string current, string next) =>
-		Group($"{current}{Sep}{Trim(next)}");
+	internal GroupBuilder Group(string existing, string path) =>
+		Group($"{existing}{Sep}{Trim(path)}");
 }

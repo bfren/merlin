@@ -10,7 +10,7 @@ public sealed partial class Router
 {
 	private Maybe<string> basePath;
 
-	public void Base(string basePath)
+	public Router Base(string basePath)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
@@ -22,5 +22,7 @@ public sealed partial class Router
 		}
 
 		this.basePath = Trim(basePath);
+
+		return this;
 	}
 }

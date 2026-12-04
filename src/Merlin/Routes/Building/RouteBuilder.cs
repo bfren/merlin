@@ -5,6 +5,7 @@ using System;
 using Merlin.Domain;
 using Merlin.Routes.Templates;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Routes.Building;
 
@@ -44,6 +45,12 @@ public sealed partial class RouteBuilder(Router router, Maybe<string> group, Tem
 	/// <returns>This builder, to add more methods.</returns>
 	private RouteBuilder On(Method method, HandlerFactory f) =>
 		On(method, h: f);
+
+	public GroupBuilder Group(string path) =>
+		group.Match(
+			fNone: () => router.Group(path),
+			fSome: x => router.Group(x, path)
+		);
 
 	/// <summary>
 	/// Start mapping another route template, so routes can be chained.

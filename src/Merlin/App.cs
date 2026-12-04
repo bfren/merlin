@@ -67,7 +67,8 @@ public sealed partial class App
 	/// <returns>The application's service collection, to add more services.</returns>
 	public IServiceCollection Register<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
 		where T : class =>
-		Builder.Services.AddSingleton<T>();
+		Builder.Services
+			.AddSingleton<T>();
 
 	/// <summary>
 	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it.
@@ -81,7 +82,8 @@ public sealed partial class App
 	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
 		where TService : class
 		where TImplementation : class, TService =>
-		Builder.Services.AddSingleton<TService, TImplementation>();
+		Register<TImplementation>()
+			.AddSingleton<TService, TImplementation>(s => s.GetRequiredService<TImplementation>());
 
 	/// <summary>
 	/// Build the host (validating service registrations), resolve each route's handler and lock the routes,
