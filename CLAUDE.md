@@ -2,13 +2,13 @@
 
 Merlin is a small, AOT-safe, Hono-like web framework for .NET, built on Ben's Wrap library. A handler is a function from a request to `Task<Result<Reply>>`; Kestrel handles HTTP underneath, and Merlin owns routing, binding, replies and failure handling.
 
-The design overview and the decisions settled so far (with the tests that pin them) are in `docs/design-notes.md`, the design doc. It leaves signatures and step-by-step behaviour to the code, its XML docs and the tests. Read it before making design suggestions. Where it differs from the code, the code is current. Open questions are GitHub issues labelled `decision`, and planned work is an issue too.
+The design overview and the decisions settled so far (with the tests that pin them) are in `docs/design/`, the design docs: an overview in `README.md`, then one file per topic (hosting, replies, routing, binders, dependencies, testing). They leave signatures and step-by-step behaviour to the code, its XML docs and the tests. Before making a design suggestion, read the topic file for the area you are working in, not the whole folder. Where it differs from the code, the code is current. Open questions are GitHub issues labelled `decision`, and planned work is an issue too.
 
-**Each fact is in one place.** Don't repeat in the design doc what an issue, a PR, git or the code already holds.
+**Each fact is in one place.** Don't repeat in the design docs what an issue, a PR, git or the code already holds.
 
 - **The issue holds the question and its answer:** the question, options, sketches and discussion, then a closing comment "Decided: X, because Y". The PR that records it says `Closes #N`.
 - **The PR holds the evidence for the change:** what changed, the tests that pin it, and any measurements.
-- **The design doc holds the current outcome:** one Decisions entry per decision (outcome, a sentence or two of why, the tests, the issue link), and at most a one-line `Open: #N` or `Planned: #N` pointer for each topic's open issues. When a question is settled, delete its pointer; never tick it off or add an audit or history line as well. Rewrite a changed decision in place, naming what it replaces.
+- **The topic's design doc holds the current outcome:** one Decisions entry per decision (outcome, a sentence or two of why, the tests, the issue link), and at most a one-line `Open: #N` or `Planned: #N` pointer for each topic's open issues. When a question is settled, delete its pointer; never tick it off or add an audit or history line as well. Rewrite a changed decision in place, naming what it replaces.
 
 Decisions settled before 2026-12-04 have no issue, so their Decisions entries keep their full reasoning.
 
@@ -67,4 +67,4 @@ Follow the style of Ben's Wrap tests:
 - `// Arrange`, `// Act`, `// Assert` comments; `Rnd` for arbitrary values; `Substitute.For<Handler>()` for distinct handlers.
 - Prefer testing through the public API. Internals are visible to `Tests.Merlin` when needed.
 
-Tests for unwritten code are written first: they build and fail until the code is written. Record a decision that comes up while writing tests under that topic's "Decisions" in `docs/design-notes.md`, naming the tests that pin it; open a `decision` issue for one that is still open.
+Tests for unwritten code are written first: they build and fail until the code is written. Record a decision that comes up while writing tests under that topic's "Decisions" in its topic file in `docs/design/`, naming the tests that pin it; open a `decision` issue for one that is still open.
