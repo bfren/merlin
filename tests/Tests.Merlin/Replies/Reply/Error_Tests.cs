@@ -196,6 +196,39 @@ public class Error_Tests
 			Assert.Equal($"Value {value.ToString(F.DefaultCulture)} is too big.", result.GetProperty("detail").GetString());
 		}
 
+		private sealed class ThrowingToString
+		{
+			public override string ToString() =>
+				throw new InvalidOperationException("ToString is broken.");
+		}
+
+		[Fact]
+		public async Task Client_Error_Detail_Keeps_Placeholder_When_Arg_ToString_Throws()
+		{
+			// Arrange
+			var number = Rnd.Int;
+			var failure = R.Fail("Value {Thing} is not {Number}.", new ThrowingToString(), number).WithKind(FailureKind.Invalid);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal($"Value {{Thing}} is not {number}.", result.GetProperty("detail").GetString());
+		}
+
+		[Fact]
+		public async Task Client_Error_Detail_Keeps_Placeholders_When_Args_Is_Null()
+		{
+			// Arrange
+			var failure = R.Fail("Value {Thing} is broken.", (object[])null!).WithKind(FailureKind.Invalid);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal("Value {Thing} is broken.", result.GetProperty("detail").GetString());
+		}
+
 		[Theory]
 		[MemberData(nameof(ServerKinds))]
 		public async Task Server_Error_Leaves_Out_Detail(string kind)

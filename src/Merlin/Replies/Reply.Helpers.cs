@@ -23,6 +23,7 @@ public abstract partial record class Reply
 	/// and the title is its standard reason phrase. A 4xx reply has the failure's message, with its args filled in (formatted with Wrap's
 	/// <c>F.DefaultCulture</c>), as <c>detail</c>;
 	/// a 5xx or cancelled reply has no <c>detail</c>, so internal details are not sent to the client.
+	/// A placeholder whose arg throws when it is formatted is left as written, so this never throws.
 	/// </remarks>
 	/// <param name="failure">Failure.</param>
 	/// <returns>A problem reply.</returns>
@@ -48,15 +49,6 @@ public abstract partial record class Reply
 		new HtmlReply(content);
 
 	/// <summary>
-	/// Create a JSON reply, serialised when it is written using the application's JSON options.
-	/// </summary>
-	/// <typeparam name="T">Value type - must be registered with one of the application's JSON resolvers.</typeparam>
-	/// <param name="content">Value to serialise.</param>
-	/// <returns>A JSON reply.</returns>
-	public static Result<Reply> Json<T>(T content) =>
-		new JsonReply<T>(content);
-
-	/// <summary>
 	/// Create a 405 Method Not Allowed reply, with an Allow header listing the methods the path does support.
 	/// </summary>
 	/// <param name="allowed">Methods allowed for the path.</param>
@@ -75,6 +67,15 @@ public abstract partial record class Reply
 			r => r with { Headers = r.Headers.SetItem("Allow", methods) }
 		);
 	}
+
+	/// <summary>
+	/// Create a JSON reply, serialised when it is written using the application's JSON options.
+	/// </summary>
+	/// <typeparam name="T">Value type - must be registered with one of the application's JSON resolvers.</typeparam>
+	/// <param name="content">Value to serialise.</param>
+	/// <returns>A JSON reply.</returns>
+	public static Result<Reply> Json<T>(T content) =>
+		new JsonReply<T>(content);
 
 	/// <summary>
 	/// Create a 404 Not Found reply.
@@ -130,20 +131,36 @@ public abstract partial record class Reply
 	/// (<c>"Value {Name} is not {Number}."</c>), so <see cref="string.Format(string, object?[])"/> can't fill them.
 	/// </summary>
 	/// <remarks>
-	/// Args are formatted with Wrap's <c>F.DefaultCulture</c>. A placeholder with no arg left is kept as written.
+	/// Args are formatted with Wrap's <c>F.DefaultCulture</c>. A placeholder with no arg left is kept as written, and so
+	/// is one whose arg throws when it is formatted, so this never throws.
 	/// </remarks>
 	/// <param name="message">Failure message.</param>
-	/// <param name="args">Failure args.</param>
+	/// <param name="args">Failure args (<see langword="null"/> is treated as none).</param>
 	/// <returns>The message with its placeholders filled.</returns>
 	private static string Fill(string message, object?[] args)
 	{
+		if (args is not { Length: > 0 })
+		{
+			return message;
+		}
+
 		var i = 0;
-		return Placeholder().Replace(
-			message,
-			m => i < args.Length
-				? Convert.ToString(args[i++], F.DefaultCulture) ?? string.Empty
-				: m.Value
-		);
+		return Placeholder().Replace(message, m =>
+		{
+			if (i >= args.Length)
+			{
+				return m.Value;
+			}
+
+			try
+			{
+				return Convert.ToString(args[i++], F.DefaultCulture) ?? string.Empty;
+			}
+			catch (Exception)
+			{
+				return m.Value;
+			}
+		});
 	}
 
 	[GeneratedRegex(@"\{[^{}]+\}")] // source-generated, so AOT-safe
