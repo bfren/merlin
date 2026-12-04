@@ -15,6 +15,6 @@ public sealed partial class Router
 		return new(this, Trim(group));
 	}
 
-	internal GroupBuilder NestedGroup(string current, string next) =>
+	internal GroupBuilder Group(string current, string next) =>
 		Group($"{current}{Sep}{Trim(next)}");
 }

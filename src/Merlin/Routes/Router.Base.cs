@@ -10,17 +10,17 @@ public sealed partial class Router
 {
 	private Maybe<string> basePath;
 
-	public void Base(string path)
+	public void Base(string basePath)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		// group names must be unique
-		if (basePath is not None)
+		// base path can only be set once
+		if (this.basePath is not None)
 		{
-			throw new InvalidOperationException($"Base Path has already been set: '{path}'.");
+			throw new InvalidOperationException($"Base Path has already been set: '{basePath}'.");
 		}
 
-		basePath = Trim(path);
+		this.basePath = Trim(basePath);
 	}
 }

@@ -9,7 +9,7 @@ namespace Merlin.Routes.Building;
 public sealed class GroupBuilder(Router router, string group)
 {
 	public GroupBuilder Group(string next) =>
-		router.NestedGroup(group, next);
+		router.Group(group, next);
 
 	/// <summary>
 	/// Start mapping another route template, so routes can be chained.
