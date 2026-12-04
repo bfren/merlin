@@ -123,14 +123,14 @@ public partial class Match_Tests
 			Assert.Equal(ParamNodes(depth), Parses.Count);
 		}
 
-		// a miss walks the method's trie once in Find, then again while looking for allowed methods for 405
+		// a miss walks the method's trie once: the search for allowed methods (for 405) skips the method already tried
 
 		[Theory]
 		[InlineData(1)]
 		[InlineData(2)]
 		[InlineData(3)]
 		[InlineData(4)]
-		public void Not_Found_Walks_Trie_Twice(int depth)
+		public void Not_Found_Walks_Trie_Once(int depth)
 		{
 			// Arrange
 			var (router, _) = Full(depth);
@@ -140,11 +140,11 @@ public partial class Match_Tests
 
 			// Assert
 			Assert.IsType<NotFound>(result);
-			Assert.Equal(2 * ParamNodes(depth), Parses.Count);
+			Assert.Equal(ParamNodes(depth), Parses.Count);
 		}
 
 		[Fact]
-		public void Head_Not_Found_Walks_Get_Trie_Twice()
+		public void Head_Not_Found_Walks_Get_Trie_Once()
 		{
 			// Arrange
 			var (router, _) = Full(3);
@@ -154,7 +154,7 @@ public partial class Match_Tests
 
 			// Assert
 			Assert.IsType<NotFound>(result);
-			Assert.Equal(2 * ParamNodes(3), Parses.Count);
+			Assert.Equal(ParamNodes(3), Parses.Count);
 		}
 	}
 }
