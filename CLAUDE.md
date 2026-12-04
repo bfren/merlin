@@ -35,7 +35,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `src/Merlin/Domain/`: generally useful types. `Method` and `Status` (Wrap `Monad`s over the method string and status code, with named values like `Method.Get` and `Status.NotFound`; not `HttpMethod`, which would clash with `System.Net.Http` from implicit usings), `Handler`, and `RouteValuesDictionary` (immutable, case-insensitive names; start from `Empty`).
 - `src/Merlin/App.cs`: builds a slim `WebApplication`, locks the router, matches each request and runs its handler.
 - `src/Merlin/Routes/`: `Router` (one trie per HTTP method, keyed in `tries`), with a subfolder (and namespace) per role:
-  - `Building/`: `RouteBuilder` (fluent `Map(...).Get(...).Post(...)`).
+  - `Building/`: `RouteBuilder` (fluent `Map(...).Get(...).Post(...)`) and `GroupBuilder` (routes under a shared prefix, from `Router.Group`; groups nest).
   - `Matching/`: `RouteMatch` (`Matched`, `MethodNotAllowed`, `NotFound`; a `closed` hierarchy).
   - `Templates/`: `Template` + `Segment` (`Literal`, `Param`, `CatchAll`; a `closed` hierarchy), `ParamType`/`ParamTypes` (typed params via `IParsable<T>`).
   - `Trie/` (internal): `Node` (a point in a trie, with `NodeParam` and `NodeCatchAll` children), `NodeRoute`.
