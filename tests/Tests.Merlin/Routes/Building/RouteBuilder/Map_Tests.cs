@@ -31,8 +31,8 @@ public class Map_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var a = Template.Parse("/a", '/', router.Types);
-		var b = Template.Parse("/b", '/', router.Types);
+		var a = Template.Parse("/a", router.Types);
+		var b = Template.Parse("/b", router.Types);
 
 		// Act
 		router.Map("/a").Get(Substitute.For<HandlerAsync>())

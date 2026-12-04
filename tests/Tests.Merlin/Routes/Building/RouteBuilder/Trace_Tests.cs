@@ -20,7 +20,7 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", '/', router.Types);
+		var template = Template.Parse("/posts", router.Types);
 		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
@@ -35,7 +35,7 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", '/', router.Types);
+		var template = Template.Parse("/posts", router.Types);
 		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
@@ -50,7 +50,7 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", '/', router.Types);
+		var template = Template.Parse("/posts", router.Types);
 		var builder = new RouteBuilder(router, M.None, template);
 		var other = Method.Post;
 
@@ -98,7 +98,7 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", '/', router.Types);
+		var template = Template.Parse("/posts", router.Types);
 		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
@@ -174,7 +174,7 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", '/', router.Types);
+		var template = Template.Parse("/posts", router.Types);
 		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act

@@ -21,10 +21,10 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 	/// <param name="types">Param types the template can use.</param>
 	/// <returns>The parsed template.</returns>
 	/// <exception cref="InvalidOperationException">The template is invalid, uses an unknown param type, or repeats a parameter name.</exception>
-	public static Template Parse(string source, char separator, ParamTypes types)
+	public static Template Parse(string source, ParamTypes types)
 	{
 		// URL route parts are separated by /
-		var parts = source.Split(separator, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+		var parts = source.Split(Router.Sep, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
 		// parse each segment 
 		var segments = parts
