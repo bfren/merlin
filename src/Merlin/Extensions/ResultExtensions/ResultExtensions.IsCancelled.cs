@@ -1,7 +1,6 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using Merlin.Replies;
 using Wrap;
 
 namespace Merlin.Extensions;
@@ -17,6 +16,6 @@ public static partial class ResultExtensions
 	/// <see cref="FailureKind.Cancelled"/>; <see langword="false"/> if it is an <see cref="Ok{T}"/> reply or a failure of
 	/// any other kind.
 	/// </returns>
-	internal static bool IsCancelled(this Result<Reply> @this) =>
+	internal static bool IsCancelled<T>(this Result<T> @this) =>
 		@this is Failure f && f.Kind == FailureKind.Cancelled;
 }
