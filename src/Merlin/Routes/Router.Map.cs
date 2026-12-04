@@ -7,6 +7,7 @@ using Merlin.Routes.Building;
 using Merlin.Routes.Templates;
 using Merlin.Routes.Trie;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Routes;
 
@@ -19,13 +20,35 @@ public sealed partial class Router
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, Maybe<string> name = default)
+	public RouteBuilder Map(string source, Maybe<string> name = default) =>
+		Map(M.None, source, name);
+
+	/// <summary>
+	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
+	/// </summary>
+	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
+	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
+	/// <returns>A builder to add handlers for each HTTP method.</returns>
+	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
+	internal RouteBuilder Map(Maybe<string> group, string source, Maybe<string> name = default)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
+		// add base path prefix
+		var sourceWithBase = basePath.Match(
+			fSome: x => $"{x}{Sep}{Trim(source)}",
+			fNone: () => source
+		);
+
+		// add group prefix
+		var sourceWithGroup = group.Match(
+			fSome: x => $"{x}{Sep}{Trim(sourceWithBase)}",
+			fNone: () => sourceWithBase
+		);
+
 		// parse the template
-		var template = Template.Parse(source, Types);
+		var template = Template.Parse(sourceWithGroup, Sep, Types);
 
 		// template names must be unique
 		if (name is Some<string>(var n) && !names.TryAdd(n, template))
@@ -34,8 +57,11 @@ public sealed partial class Router
 		}
 
 		// return RouteBuilder
-		return new(this, template);
+		return new(this, group, template);
 	}
+
+	private string Trim(string part) =>
+		part.Trim(Sep);
 
 	/// <summary>
 	/// Add a handler to the end of a template's path through the trie for an HTTP method,

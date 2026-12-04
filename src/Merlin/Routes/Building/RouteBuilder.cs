@@ -19,7 +19,7 @@ namespace Merlin.Routes.Building;
 /// </remarks>
 /// <param name="router">Router the handlers are added to.</param>
 /// <param name="template">Parsed route template.</param>
-public sealed partial class RouteBuilder(Router router, Template template)
+public sealed partial class RouteBuilder(Router router, Maybe<string> group, Template template)
 {
 	/// <summary>
 	/// Handle requests to this route with the given HTTP method.
@@ -53,5 +53,5 @@ public sealed partial class RouteBuilder(Router router, Template template)
 	/// <returns>A builder for the new route template.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
 	public RouteBuilder Map(string source, Maybe<string> name = default) =>
-		router.Map(source, name);
+		router.Map(group, source, name);
 }
