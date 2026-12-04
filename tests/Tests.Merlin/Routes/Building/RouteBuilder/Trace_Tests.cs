@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Building.RouteBuilder_Tests;
 
@@ -19,8 +20,8 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var template = Template.Parse("/posts", '/', router.Types);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Trace(Substitute.For<HandlerAsync>());
@@ -34,8 +35,8 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var template = Template.Parse("/posts", '/', router.Types);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Trace(Substitute.For<Handler>());
@@ -49,8 +50,8 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var template = Template.Parse("/posts", '/', router.Types);
+		var builder = new RouteBuilder(router, M.None, template);
 		var other = Method.Post;
 
 		// Act
@@ -97,8 +98,8 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var template = Template.Parse("/posts", '/', router.Types);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Trace<TestEndpoints>(e => e.Handle);
@@ -173,8 +174,8 @@ public class Trace_Tests
 	{
 		// Arrange
 		var router = new Router();
-		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var template = Template.Parse("/posts", '/', router.Types);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Trace<TestEndpoints>(e => e.HandleSync);

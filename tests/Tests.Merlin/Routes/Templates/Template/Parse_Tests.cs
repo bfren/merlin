@@ -16,7 +16,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Template.Parse(source, new());
+			var result = Template.Parse(source, '/', new());
 
 			// Assert
 			Assert.Empty(result.Segments);
@@ -29,7 +29,7 @@ public class Parse_Tests
 			var source = $"/{Rnd.Str}/{{id:int}}";
 
 			// Act
-			var result = Template.Parse(source, new());
+			var result = Template.Parse(source, '/', new());
 
 			// Assert
 			Assert.Equal(source, result.Source);
@@ -43,7 +43,7 @@ public class Parse_Tests
 			var b = Rnd.Str;
 
 			// Act
-			var result = Template.Parse($"/{a}/{b}", new());
+			var result = Template.Parse($"/{a}/{b}", '/', new());
 
 			// Assert
 			Assert.Equal([new Literal(a), new Literal(b)], result.Segments);
@@ -55,7 +55,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Template.Parse("// posts /", new());
+			var result = Template.Parse("// posts /", '/', new());
 
 			// Assert
 			Assert.Equal(new Literal("posts"), Assert.Single(result.Segments));
@@ -68,7 +68,7 @@ public class Parse_Tests
 			var types = new ParamTypes();
 
 			// Act
-			var result = Template.Parse("/{slug}", types);
+			var result = Template.Parse("/{slug}", '/', types);
 
 			// Assert
 			var param = Assert.IsType<Param>(Assert.Single(result.Segments));
@@ -91,7 +91,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Template.Parse($"/{{id:{type}}}", new());
+			var result = Template.Parse($"/{{id:{type}}}", '/', new());
 
 			// Assert
 			var param = Assert.IsType<Param>(Assert.Single(result.Segments));
@@ -107,7 +107,7 @@ public class Parse_Tests
 			types.Add<decimal>("money");
 
 			// Act
-			var result = Template.Parse("/{price:money}", types);
+			var result = Template.Parse("/{price:money}", '/', types);
 
 			// Assert
 			var param = Assert.IsType<Param>(Assert.Single(result.Segments));
@@ -120,7 +120,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Template.Parse("/files/{path:*}", new());
+			var result = Template.Parse("/files/{path:*}", '/', new());
 
 			// Assert
 			Assert.Equal([new Literal("files"), new CatchAll("path")], result.Segments);
@@ -132,7 +132,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Template.Parse("/{year:int}/{slug}/{path:*}", new());
+			var result = Template.Parse("/{year:int}/{slug}/{path:*}", '/', new());
 
 			// Assert
 			Assert.Equal(3, result.Segments.Length);
@@ -147,7 +147,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Record.Exception(() => Template.Parse("/{path:*}/x", new()));
+			var result = Record.Exception(() => Template.Parse("/{path:*}/x", '/', new()));
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
@@ -164,7 +164,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Record.Exception(() => Template.Parse(source, new()));
+			var result = Record.Exception(() => Template.Parse(source, '/', new()));
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
@@ -181,7 +181,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Record.Exception(() => Template.Parse(source, new()));
+			var result = Record.Exception(() => Template.Parse(source, '/', new()));
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
@@ -195,7 +195,7 @@ public class Parse_Tests
 			var type = Rnd.Str;
 
 			// Act
-			var result = Record.Exception(() => Template.Parse($"/{{id:{type}}}", new()));
+			var result = Record.Exception(() => Template.Parse($"/{{id:{type}}}", '/', new()));
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
@@ -211,7 +211,7 @@ public class Parse_Tests
 			// Arrange
 
 			// Act
-			var result = Record.Exception(() => Template.Parse(source, new()));
+			var result = Record.Exception(() => Template.Parse(source, '/', new()));
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
