@@ -55,7 +55,7 @@ internal readonly record struct NodeRoute(string Source, MappedHandler Handler)
 		}
 		catch (Exception ex)
 		{
-			throw new InvalidOperationException($"{method} {Source}: the handler factory failed.", ex);
+			throw new InvalidOperationException($"{method.Value} {Source}: the handler factory failed.", ex);
 		}
 	}
 }

@@ -23,7 +23,7 @@ public class Parse_Tests
 		}
 
 		[Fact]
-		public void Keeps_Source()
+		public void Keeps_Source_That_Is_Already_Tidy()
 		{
 			// Arrange
 			var source = $"/{Rnd.Str}/{{id:int}}";
@@ -33,6 +33,23 @@ public class Parse_Tests
 
 			// Assert
 			Assert.Equal(source, result.Source);
+		}
+
+		[Theory]
+		[InlineData("posts//{id:int}/", "/posts/{id:int}")]
+		[InlineData(" / a / b / ", "/a/b")]
+		[InlineData("///posts", "/posts")]
+		[InlineData(" / ", "/")]
+		[InlineData("", "/")]
+		public void Rebuilds_Source_From_Segments(string source, string expected)
+		{
+			// Arrange
+
+			// Act
+			var result = Template.Parse(source, new());
+
+			// Assert
+			Assert.Equal(expected, result.Source);
 		}
 
 		[Fact]
@@ -186,6 +203,35 @@ public class Parse_Tests
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);
 			Assert.Contains("unbalanced braces", ex.Message);
+		}
+
+		[Theory]
+		[InlineData("///{id", "'/{id': unbalanced braces in '{id'.")]
+		[InlineData("//a/{}", "'/a/{}': invalid parameter '{}'.")]
+		[InlineData("//{path:*}//b", "'/{path:*}/b': a catch-all must be the last segment.")]
+		[InlineData("//a/{x}//b/{x}", "'/a/{x}/b/{x}' repeats a parameter name.")]
+		public void Error_Shows_Rebuilt_Source(string source, string expected)
+		{
+			// Arrange
+
+			// Act
+			var result = Record.Exception(() => Template.Parse(source, new()));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.StartsWith(expected, ex.Message);
+		}
+
+		[Fact]
+		public void Null_Source_Throws()
+		{
+			// Arrange
+
+			// Act
+			var result = Record.Exception(() => Template.Parse(null!, new()));
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
 		}
 
 		[Fact]

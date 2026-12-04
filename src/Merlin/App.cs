@@ -1,14 +1,12 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Merlin;
@@ -56,32 +54,6 @@ public sealed partial class App
 
 		Router = new();
 	}
-
-	/// <summary>
-	/// Register a class as a singleton, so an endpoint class route (e.g. <c>Get&lt;T&gt;(e => e.Get)</c>) can resolve it.
-	/// </summary>
-	/// <remarks>
-	/// The same as <c>Builder.Services.AddSingleton&lt;T&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
-	/// </remarks>
-	/// <typeparam name="T">Service type, created by the container from its public constructor.</typeparam>
-	/// <returns>The application's service collection, to add more services.</returns>
-	public IServiceCollection Register<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
-		where T : class =>
-		Builder.Services.AddSingleton<T>();
-
-	/// <summary>
-	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it.
-	/// </summary>
-	/// <remarks>
-	/// The same as <c>Builder.Services.AddSingleton&lt;TService, TImplementation&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
-	/// </remarks>
-	/// <typeparam name="TService">Service type that routes resolve, e.g. an interface.</typeparam>
-	/// <typeparam name="TImplementation">Implementation type, created by the container from its public constructor.</typeparam>
-	/// <returns>The application's service collection, to add more services.</returns>
-	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
-		where TService : class
-		where TImplementation : class, TService =>
-		Builder.Services.AddSingleton<TService, TImplementation>();
 
 	/// <summary>
 	/// Build the host (validating service registrations), resolve each route's handler and lock the routes,

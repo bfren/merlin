@@ -34,7 +34,9 @@ public class Lock_Tests
 		return factory;
 	}
 
-	public sealed class Thing;
+	public interface IThing;
+
+	public sealed class Thing : IThing;
 
 	// a router with one route whose factory resolves Thing, recording what it got
 	private static (Router Router, Func<object?> Resolved) MapResolvingThing()
@@ -125,6 +127,24 @@ public class Lock_Tests
 			Assert.Contains(nameof(Thing), inner.Message);
 			Assert.Contains("not registered", inner.Message);
 			Assert.Empty(sp.ReceivedCalls());
+		}
+
+		[Fact]
+		public void Type_Registered_Only_As_Implementation_Of_Another_Service_Throws_Not_Registered()
+		{
+			// Arrange
+			var (router, _) = MapResolvingThing();
+			var services = new ServiceCollection();
+			_ = services.AddSingleton<IThing, Thing>();
+
+			// Act
+			var result = Record.Exception(() => router.Lock(services.BuildServiceProvider(), services));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			var inner = Assert.IsType<InvalidOperationException>(ex.InnerException);
+			Assert.Contains(nameof(Thing), inner.Message);
+			Assert.Contains("not registered: handler factories", inner.Message);
 		}
 
 		[Fact]
@@ -564,6 +584,23 @@ public class Lock_Tests
 			Assert.Contains("POST", ex.Message);
 			Assert.Contains("/posts/{id:int}", ex.Message);
 			Assert.Same(inner, ex.InnerException);
+		}
+
+		[Fact]
+		public void Factory_Throwing_Message_Names_Method_By_Value()
+		{
+			// Arrange
+			var router = new Router();
+			var factory = Substitute.For<HandlerFactory>();
+			factory.When(x => x(Arg.Any<Container>())).Do(_ => throw new InvalidOperationException(Rnd.Str));
+			AddFactory(router, Method.Post, "/posts", factory);
+
+			// Act
+			var result = Record.Exception(() => router.Lock(NewProvider(), new ServiceCollection()));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal("POST /posts: the handler factory failed.", ex.Message);
 		}
 
 		[Fact]

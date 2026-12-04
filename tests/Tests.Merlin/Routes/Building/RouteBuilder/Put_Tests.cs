@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Building.RouteBuilder_Tests;
 
@@ -20,7 +21,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Put(Substitute.For<HandlerAsync>());
@@ -35,7 +36,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Put(Substitute.For<Handler>());
@@ -50,7 +51,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var builder = new RouteBuilder(router, M.None, template);
 		var other = Method.Put == Method.Get ? Method.Post : Method.Get;
 
 		// Act
@@ -98,7 +99,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Put<TestEndpoints>(e => e.Handle);
@@ -174,7 +175,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, template);
+		var builder = new RouteBuilder(router, M.None, template);
 
 		// Act
 		builder.Put<TestEndpoints>(e => e.HandleSync);

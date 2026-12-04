@@ -35,6 +35,21 @@ public class Add_Tests
 		}
 
 		[Fact]
+		public void Duplicate_Error_Names_Method_And_Template()
+		{
+			// Arrange
+			var router = new Router();
+			Add(router, Method.Get, "/posts");
+
+			// Act
+			var result = Add(router, Method.Get, "/posts");
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal("GET /posts is already mapped.", ex.Message);
+		}
+
+		[Fact]
 		public void Method_Is_Case_Sensitive()
 		{
 			// Arrange

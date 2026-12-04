@@ -22,7 +22,7 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 | 8 | Write bodies through `response.BodyWriter`: text and HTML encoded straight into the pipe, JSON serialised to it | `Replies/*.cs` | −40 | −56 | −56 |
 | | **Now** (30 November) | | **120** | **280** | **136** |
 
-Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [design-notes.md](design-notes.md) under Replies, Routing and Hosting.
+Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [Replies](design/replies.md), [Routing](design/routing.md) and [Hosting](design/hosting.md).
 
 The rest of the routes, now:
 
@@ -47,7 +47,7 @@ What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (48 B
 | A small array-backed `RouteValuesDictionary` instead of wrapping `ImmutableDictionary` | Part of the 128 B measured per route value | Its public surface can stay the same |
 | Serialise the 404 problem body once and write the bytes | Part of the 216 B measured for writing it | A special case for one reply |
 | JSON: part of the 136 B per `JsonReply` write is the serializer's own state | Unknown | Inside `System.Text.Json` |
-| Ship server GC and, for AOT, DATAS (`GarbageCollectionAdaptationMode=1`) as defaults, e.g. in a `buildTransitive` props file | No bytes, but memory: a plain-SDK AOT app committed 256 MB under load, 36 MB with both set | Packaging only; an open question in [design-notes.md](design-notes.md) |
+| Ship server GC and, for AOT, DATAS (`GarbageCollectionAdaptationMode=1`) as defaults, e.g. in a `buildTransitive` props file | No bytes, but memory: a plain-SDK AOT app committed 256 MB under load, 36 MB with both set | Packaging only; an open question in [Testing](design/testing.md) (#67) |
 
 A route value itself (the captured string, and a box for a typed value) has to be allocated. Making `Method` a struct would save nothing more now that standard methods are shared instances.
 

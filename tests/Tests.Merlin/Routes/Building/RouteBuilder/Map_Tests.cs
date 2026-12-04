@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin.Domain;
+using Merlin.Routes.Matching;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,6 +41,58 @@ public class Map_Tests
 		// Assert
 		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Get, a, Substitute.For<HandlerAsync>()));
 		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Post, b, Substitute.For<HandlerAsync>()));
+	}
+
+	[Fact]
+	public void Chains_Routes_In_Same_Group()
+	{
+		// Arrange
+		var router = new Router();
+		var a = Substitute.For<HandlerAsync>();
+		var b = Substitute.For<HandlerAsync>();
+
+		// Act
+		router.Group("/api")
+			.Map("/a").Get(a)
+			.Map("/b").Get(b);
+
+		// Assert
+		router.Lock(Substitute.For<IServiceProvider>(), new ServiceCollection());
+		Assert.Same(a, Assert.IsType<Matched>(router.Match(Method.Get, "/api/a")).Handler.Value);
+		Assert.Same(b, Assert.IsType<Matched>(router.Match(Method.Get, "/api/b")).Handler.Value);
+		Assert.IsType<NotFound>(router.Match(Method.Get, "/b"));
+	}
+
+	[Fact]
+	public void Chains_Routes_In_Same_Nested_Group()
+	{
+		// Arrange
+		var router = new Router();
+		var handler = Substitute.For<HandlerAsync>();
+
+		// Act
+		router.Group("/api").Group("/v1")
+			.Map("/a").Get(Substitute.For<HandlerAsync>())
+			.Map("/b").Get(handler);
+
+		// Assert
+		router.Lock(Substitute.For<IServiceProvider>(), new ServiceCollection());
+		Assert.Same(handler, Assert.IsType<Matched>(router.Match(Method.Get, "/api/v1/b")).Handler.Value);
+	}
+
+	[Fact]
+	public void Chained_Name_Is_Shared_With_Router()
+	{
+		// Arrange
+		var router = new Router();
+		var name = Rnd.Str;
+		router.Group("/api").Map("/a").Map("/b", name);
+
+		// Act
+		var result = Record.Exception(() => router.Map("/c", name));
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
 	}
 
 	[Fact]

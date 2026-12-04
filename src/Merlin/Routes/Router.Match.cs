@@ -102,7 +102,7 @@ public sealed partial class Router
 	private static Maybe<Matched> Walk(Node node, string path, int start, RouteValuesDictionary values)
 	{
 		// skip empty segments
-		while (start < path.Length && path[start] == '/')
+		while (start < path.Length && path[start] == Sep)
 		{
 			start++;
 		}
@@ -121,7 +121,7 @@ public sealed partial class Router
 		}
 
 		var rest = path.AsSpan(start);
-		var length = rest.IndexOf('/') is var slash and >= 0
+		var length = rest.IndexOf(Sep) is var slash and >= 0
 			? slash
 			: rest.Length;
 		var part = rest[..length];
@@ -164,11 +164,11 @@ public sealed partial class Router
 	/// <returns>The catch-all value.</returns>
 	private static string CatchAllValue(ReadOnlySpan<char> rest)
 	{
-		rest = rest.TrimEnd('/');
+		rest = rest.TrimEnd(Sep);
 
 		// usually there are no empty segments left, so the value is the rest of the path as it is
 		return rest.Contains("//", StringComparison.Ordinal)
-			? string.Join('/', rest.ToString().Split('/', StringSplitOptions.RemoveEmptyEntries))
+			? string.Join(Sep, rest.ToString().Split(Sep, StringSplitOptions.RemoveEmptyEntries))
 			: rest.ToString();
 	}
 }

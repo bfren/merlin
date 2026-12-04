@@ -10,25 +10,31 @@ namespace Merlin.Routes.Templates;
 /// <summary>
 /// A parsed and validated route template.
 /// </summary>
-/// <param name="Source">Template as written.</param>
+/// <param name="Source">Template with one <c>/</c> before each segment and none after, e.g. <c>/posts/{id:int}</c> (<c>/</c> for the root).</param>
 /// <param name="Segments">Parsed segments, in path order.</param>
 public sealed record class Template(string Source, ImmutableArray<Segment> Segments)
 {
 	/// <summary>
 	/// Parse and validate a route template.
 	/// </summary>
+	/// <remarks>
+	/// Empty segments and whitespace around each segment are dropped, so <c>posts//{id:int}/</c> parses the same as <c>/posts/{id:int}</c>.
+	/// </remarks>
 	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="types">Param types the template can use.</param>
-	/// <returns>The parsed template.</returns>
-	/// <exception cref="InvalidOperationException">The template is invalid, uses an unknown param type, or repeats a parameter name.</exception>
+	/// <returns>The parsed template, with <see cref="Source"/> rebuilt from its segments.</returns>
+	/// <exception cref="InvalidOperationException">The template is null, invalid, uses an unknown param type, or repeats a parameter name.</exception>
 	public static Template Parse(string source, ParamTypes types)
 	{
-		// URL route parts are separated by /
-		var parts = source.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+		// split the source into parts
+		var parts = Router.Split(source);
 
-		// parse each segment 
+		// rebuild the source template
+		var template = $"{Router.Sep}{string.Join(Router.Sep, parts)}";
+
+		// parse each segment
 		var segments = parts
-			.Select((p, i) => ParseSegment(p, isLast: i == parts.Length - 1, types, source))
+			.Select((p, i) => ParseSegment(p, isLast: i == parts.Length - 1, types, template))
 			.ToImmutableArray();
 
 		// ensure each part has a unique name
@@ -39,11 +45,11 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 
 		if (names.Count != names.Distinct(StringComparer.OrdinalIgnoreCase).Count())
 		{
-			throw new InvalidOperationException($"'{source}' repeats a parameter name.");
+			throw new InvalidOperationException($"'{template}' repeats a parameter name.");
 		}
 
 		// return the parsed and validated segment
-		return new(source, segments);
+		return new(template, segments);
 	}
 
 	/// <summary>

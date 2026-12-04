@@ -15,26 +15,51 @@ public sealed partial class Router
 	/// <summary>
 	/// Start mapping a route template - add handlers for each HTTP method with the returned builder.
 	/// </summary>
-	/// <param name="source">Route template, e.g. <c>/posts/{id:int}</c>.</param>
+	/// <remarks>
+	/// The template is added after the base path (<c>/</c> unless set with <see cref="Base"/>).
+	/// The first call fixes the base path, so <see cref="Base"/> can't be called after it.
+	/// </remarks>
+	/// <param name="template">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
 	/// <returns>A builder to add handlers for each HTTP method.</returns>
-	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
-	public RouteBuilder Map(string source, Maybe<string> name = default)
+	/// <exception cref="InvalidOperationException">The router is locked, the template is <see langword="null"/> or invalid, or the name is already in use.</exception>
+	public RouteBuilder Map(string template, Maybe<string> name = default) =>
+		Map(M.None, template, name);
+
+	/// <summary>
+	/// Start mapping a route template in a group - the full template is the base path, then the group prefix (if any), then the template.
+	/// </summary>
+	/// <remarks>
+	/// If the base path has not been set it is fixed at <c>/</c> first, even if the template is then rejected.
+	/// </remarks>
+	/// <param name="group">Path prefix of the group - <c>None</c> if the route is not in a group.</param>
+	/// <param name="template">Route template, e.g. <c>/posts/{id:int}</c>.</param>
+	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
+	/// <returns>A builder to add handlers for each HTTP method, which keeps <paramref name="group"/> for the routes chained from it.</returns>
+	/// <exception cref="InvalidOperationException">The router is locked, the template is <see langword="null"/>, the prefix or template is invalid, or the name is already in use.</exception>
+	internal RouteBuilder Map(Maybe<string> group, string template, Maybe<string> name = default)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		// parse the template
-		var template = Template.Parse(source, Types);
+		// ensure the base path is set
+		if (basePath is None)
+		{
+			basePath = Sep.ToString();
+		}
+
+		// build the full path, which is then split on Router.Sep by Template.Parse
+		var path = $"{basePath}{Sep}{group.UnwrapOr(string.Empty)}{Sep}{Trim(template)}";
+		var parsed = Template.Parse(path, Types);
 
 		// template names must be unique
-		if (name is Some<string>(var n) && !names.TryAdd(n, template))
+		if (name is Some<string>(var n) && !names.TryAdd(n, parsed))
 		{
 			throw new InvalidOperationException($"Route name '{n}' is already in use.");
 		}
 
 		// return RouteBuilder
-		return new(this, template);
+		return new(this, group, parsed);
 	}
 
 	/// <summary>
@@ -77,7 +102,7 @@ public sealed partial class Router
 		{
 			if (node.Route is not None)
 			{
-				throw new InvalidOperationException($"{method} {template.Source} is already mapped.");
+				throw new InvalidOperationException($"{method.Value} {template.Source} is already mapped.");
 			}
 
 			node.Route = new NodeRoute(template.Source, handler);
@@ -104,8 +129,7 @@ public sealed partial class Router
 				: throw new InvalidOperationException($"'{source}': {{{p.Name}}} conflicts with {{{name}}}.");
 		}
 
-		// create a new Node, sorted by ParamType Priority,
-		// or the order in which Nodes to solve a tie
+		// create a new Node, sorted by ParamType Priority, or the order in which Nodes to solve a tie
 		var created = new Node();
 		node.Params.Add(new(p.Name, p.Type, node.Params.Count, created));
 		node.Params.Sort((a, b) => a.Type.Priority == b.Type.Priority
