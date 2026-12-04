@@ -58,25 +58,34 @@ public sealed partial class App
 			ctx.Response.Body = Stream.Null;
 		}
 
-		// write reply to the HTTP response and log any Failure values
+		// write reply to the HTTP response
 		// (pattern matching rather than BindAsync, so a request allocates no closures)
 		var written = reply switch
 		{
 			Ok<Reply>(var r) =>
 				await r.WriteAsync(ctx.Response, Json, ctx.RequestAborted),
 
-			Failure handlerFailure =>
-				handlerFailure
+			Failure f =>
+				f
 		};
 
-		if (written is Failure writeFailure)
+		// if the reply was written successfully, we're done
+		if (written is not Failure writeFailure)
 		{
-			logger.TryLog(writeFailure);
+			return;
+		}
 
-			if (!ctx.Response.HasStarted && Reply.Error(writeFailure) is Ok<Reply>(var error))
-			{
-				_ = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
-			}
+		// if the response has already started, we can't write an error reply so just log and return
+		logger.TryLog(writeFailure);
+		if (ctx.Response.HasStarted || Reply.Error(writeFailure) is not Ok<Reply>(var error))
+		{
+			return;
+		}
+
+		// replace the failed reply with an error reply, and log any further failure from writing it
+		if (await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted) is Failure errorFailure)
+		{
+			logger.TryLog(errorFailure);
 		}
 	}
 
