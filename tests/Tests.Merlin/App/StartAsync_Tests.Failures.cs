@@ -131,6 +131,47 @@ public partial class StartAsync_Tests
 			Assert.Null(done.Exception);
 		}
 
+		[Fact]
+		public async Task Error_Reply_Keeps_Headers_Set_Before_Merlin()
+		{
+			// Arrange
+			const string name = "Access-Control-Allow-Origin";
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => R.Fail(Rnd.Str)),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Headers[name] = value)
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(value, Assert.Single(response.Headers.GetValues(name)));
+			Assert.Null(done.Exception);
+		}
+
+		[Fact]
+		public async Task Error_Reply_Keeps_Headers_Set_Before_Merlin_When_Reply_Fails()
+		{
+			// Arrange
+			const string name = "Access-Control-Allow-Origin";
+			var value = Rnd.Str;
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => new FailingBodyReply(Rnd.Str)),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Headers[name] = value)
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(value, Assert.Single(response.Headers.GetValues(name)));
+			Assert.False(response.Headers.Contains(FailingBodyReply.HeaderName));
+			Assert.Null(done.Exception);
+		}
+
 		/// <summary>
 		/// A reply whose body writes some bytes without flushing them, then fails, as a JSON converter that throws part
 		/// way through would.

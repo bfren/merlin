@@ -176,5 +176,22 @@ public partial class StartAsync_Tests
 			// Act & Assert
 			await AssertErrorReply(host, 500);
 		}
+
+		[Fact]
+		public async Task Unwritable_Seekable_Body_Does_Not_Escape()
+		{
+			// Arrange
+			// a body some middleware has replaced with one that can seek but not be written or resized
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => R.Fail(Rnd.Str)),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Body = new MemoryStream([], writable: false))
+			);
+
+			// Act
+			var (_, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Null(done.Exception);
+		}
 	}
 }
