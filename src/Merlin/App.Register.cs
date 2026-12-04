@@ -36,7 +36,7 @@ public sealed partial class App
 		where TService : class
 		where TImplementation : class, TService
 	{
-		// only add service factory if they are not of the same type 
+		// only add service factory if they are not of the same type
 		if (typeof(TService) != typeof(TImplementation))
 		{
 			_ = Builder.Services.AddSingleton<TService, TImplementation>(s => s.GetRequiredService<TImplementation>());

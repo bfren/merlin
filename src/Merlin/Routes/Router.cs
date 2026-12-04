@@ -49,11 +49,30 @@ public sealed partial class Router
 	}
 
 	/// <summary>
+	/// Split part of a path into its segments, dropping empty ones and the whitespace around each.
+	/// </summary>
+	/// <param name="part">Path, prefix or template.</param>
+	/// <returns>The segments, in order - empty if <paramref name="part"/> is only whitespace and separators.</returns>
+	/// <exception cref="InvalidOperationException"><paramref name="part"/> is <see langword="null"/>.</exception>
+	internal static string[] Split(string part) =>
+		part?.Split(Sep, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+			?? throw new InvalidOperationException("A route template part cannot be null.");
+
+	/// <summary>
+	/// Join the segments of part of a path with one separator, without a leading or trailing one.
+	/// </summary>
+	/// <param name="part">Path, prefix or template.</param>
+	/// <returns>The segments joined with <c>/</c> - empty if <paramref name="part"/> is only whitespace and separators.</returns>
+	/// <exception cref="InvalidOperationException"><paramref name="part"/> is <see langword="null"/>.</exception>
+	private static string Trim(string part) =>
+		string.Join(Sep, Split(part));
+
+	/// <summary>
 	/// Trim a base path or group prefix, and throw if nothing is left.
 	/// </summary>
 	/// <param name="path">Base path or group prefix.</param>
 	/// <param name="from">Name of the calling method, for the error message.</param>
-	/// <returns><paramref name="path"/> without leading or trailing whitespace or separators.</returns>
+	/// <returns>The segments of <paramref name="path"/> joined with <c>/</c>, without a leading or trailing one.</returns>
 	/// <exception cref="InvalidOperationException"><paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
 	private string DisallowEmpty(string path, string from)
 	{

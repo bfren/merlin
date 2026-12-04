@@ -63,15 +63,6 @@ public sealed partial class Router
 	}
 
 	/// <summary>
-	/// Remove leading and trailing whitespace, then leading and trailing separators, from part of a path.
-	/// </summary>
-	/// <param name="part">Path, prefix or template.</param>
-	/// <returns>The part without leading or trailing whitespace or separators (whitespace inside the slashes is kept).</returns>
-	/// <exception cref="InvalidOperationException"><paramref name="part"/> is <see langword="null"/>.</exception>
-	private string Trim(string part) =>
-		part?.Trim().Trim(Sep) ?? throw new InvalidOperationException("A route template part cannot be null.");
-
-	/// <summary>
 	/// Add a handler to the end of a template's path through the trie for an HTTP method,
 	/// creating nodes as needed.
 	/// </summary>

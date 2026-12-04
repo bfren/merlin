@@ -26,12 +26,15 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 	/// <exception cref="InvalidOperationException">The template is invalid, uses an unknown param type, or repeats a parameter name.</exception>
 	public static Template Parse(string source, ParamTypes types)
 	{
-		// URL route parts are separated by /
-		var parts = source.Split(Router.Sep, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+		// split the source into parts
+		var parts = Router.Split(source);
 
-		// parse each segment 
+		// rebuild the source template
+		var template = $"{Router.Sep}{string.Join(Router.Sep, parts)}";
+
+		// parse each segment
 		var segments = parts
-			.Select((p, i) => ParseSegment(p, isLast: i == parts.Length - 1, types, source))
+			.Select((p, i) => ParseSegment(p, isLast: i == parts.Length - 1, types, template))
 			.ToImmutableArray();
 
 		// ensure each part has a unique name
@@ -42,11 +45,11 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 
 		if (names.Count != names.Distinct(StringComparer.OrdinalIgnoreCase).Count())
 		{
-			throw new InvalidOperationException($"'{source}' repeats a parameter name.");
+			throw new InvalidOperationException($"'{template}' repeats a parameter name.");
 		}
 
 		// return the parsed and validated segment
-		return new($"{Router.Sep}{string.Join(Router.Sep, parts)}", segments);
+		return new(template, segments);
 	}
 
 	/// <summary>

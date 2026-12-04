@@ -11,7 +11,7 @@ public sealed partial class Router
 	/// Start a group of routes that share a path prefix, e.g. <c>/api</c>, which can contain params (a catch-all must be last, so only if routes add nothing after it).
 	/// </summary>
 	/// <remarks>
-	/// Nothing is added to the router until a route is mapped in the group, so the prefix is checked then.
+	/// A prefix with no segments throws straight away. Nothing is added to the router until a route is mapped in the group, so the rest of the prefix is checked then.
 	/// </remarks>
 	/// <param name="path">Path prefix - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the group.</returns>
@@ -31,6 +31,11 @@ public sealed partial class Router
 	/// <param name="path">Path prefix to add - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the nested group.</returns>
 	/// <exception cref="System.InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
-	internal GroupBuilder Group(string existing, string path) =>
-		Group($"{existing}{Sep}{DisallowEmpty(path, nameof(Group))}");
+	internal GroupBuilder Group(string existing, string path)
+	{
+		// routes cannot be added once the application has started
+		EnsureUnlocked();
+
+		return new(this, $"{existing}{Sep}{DisallowEmpty(path, nameof(Group))}");
+	}
 }
