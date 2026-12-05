@@ -101,7 +101,7 @@ public sealed partial class Router
 	/// <returns>The route's handler and captured values, or none if no route matches.</returns>
 	private static Maybe<Matched> Walk(Node node, string path, int start, RouteValuesDictionary values)
 	{
-		// skip empty segments
+		// skip empty segments (the slash before this segment, and any extra slashes, so //posts matches /posts)
 		while (start < path.Length && path[start] == Sep)
 		{
 			start++;
@@ -112,40 +112,53 @@ public sealed partial class Router
 		{
 			return node.Route switch
 			{
+				// a route ends at this node and its handler has been resolved
 				Some<NodeRoute>({ Handler.Resolved: Some<RequestHandler>(var h) }) =>
 					new Matched(h, values),
 
+				// no route ends here (or the router isn't locked yet), so the caller backtracks
 				_ =>
 					M.None
 			};
 		}
 
+		// the segment to match at this node runs from start to the next slash, or to the end of the path;
+		// it is read in place as a span, so no string is made unless a value is captured
 		var rest = path.AsSpan(start);
 		var length = rest.IndexOf(Sep) is var slash and >= 0
 			? slash
 			: rest.Length;
 		var part = rest[..length];
+
+		// where the walk carries on from: the slash after this segment (skipped by the next Walk), or the end of the path
 		var next = start + length;
 
+		// 1. a literal child that matches the segment (ignoring case) is tried first;
+		// if the rest of the path can't reach a route through it, fall through and try the params
 		if (node.Literals.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(part, out var literal)
 			&& Walk(literal, path, next, values) is Some<Matched> l)
 		{
 			return l;
 		}
 
+		// 2. then each param child, already sorted by priority (lowest first, then the order they were added)
 		foreach (var (name, type, _, child) in node.Params)
 		{
+			// the segment doesn't parse as this param's type, so this param can't match: try the next one
 			if (!type.TryParse(part, out var value))
 			{
 				continue;
 			}
 
+			// capture the parsed value and walk on: values is immutable, so if this branch dead-ends
+			// the value is dropped and the next param starts again from the values this node was given
 			if (Walk(child, path, next, values.Add(name, value)) is Some<Matched> p)
 			{
 				return p;
 			}
 		}
 
+		// 3. last, the catch-all: it takes the rest of the path, so nothing is walked after it;
 		// at least one segment is left here, which a catch-all needs
 		return node.CatchAll switch
 		{
