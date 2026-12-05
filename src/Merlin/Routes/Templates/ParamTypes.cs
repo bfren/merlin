@@ -14,9 +14,17 @@ namespace Merlin.Routes.Templates;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Built in: int, guid, bool, dateonly and timeonly (priority 10), long and datetime (20), decimal (30), double (40),
-/// and string (100) which an untyped <c>{name}</c> uses. Names ignore case. Values parse with Wrap's
-/// <c>F.DefaultCulture</c> (en-GB unless changed).
+/// Built in: <c>int</c>, <c>guid</c>, <c>bool</c>, <c>dateonly</c> and <c>timeonly</c> (priority 10), <c>long</c> and
+/// <c>datetime</c> (20), <c>decimal</c> (30), <c>double</c> (40), and <c>string</c> (100), which an untyped <c>{name}</c>
+/// uses. Names ignore case. Values parse with Wrap's <c>F.DefaultCulture</c> (en-GB unless changed), read each time a
+/// value is parsed, so changing it changes how routes read values.
+/// </para>
+/// <para>
+/// Numbers follow each type's own parsing rules, with the culture's symbols. <c>int</c> and <c>long</c> accept digits,
+/// a leading sign and surrounding spaces. <c>decimal</c> and <c>double</c> also accept a decimal point, and the culture's
+/// group separator without checking group sizes, so under en-GB <c>1,000</c> is 1000 and <c>1,5</c> is 15.
+/// <c>double</c> also accepts exponents (<c>1e5</c>) and the culture's NaN and infinity symbols; <c>decimal</c> accepts
+/// neither.
 /// </para>
 /// <para>
 /// <c>datetime</c> is a <see cref="DateTimeOffset"/>: an offset is kept as sent, and a value without one is UTC, not the
