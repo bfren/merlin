@@ -180,6 +180,59 @@ public partial class Match_Tests
 		}
 
 		[Fact]
+		public void Long_Beats_Decimal_And_Decimal_Gets_Fractions()
+		{
+			// Arrange
+			var router = new Router();
+			var decimalHandler = NewHandler();
+			var longHandler = NewHandler();
+			router.Map("/x/{m:decimal}").Get(decimalHandler);
+			router.Map("/x/{l:long}").Get(longHandler);
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var whole = router.Match(Method.Get, "/x/42");
+			var fraction = router.Match(Method.Get, "/x/1.5");
+
+			// Assert
+			var w = Assert.IsType<Matched>(whole);
+			Assert.Same(longHandler, w.Handler.Value);
+			Assert.Equal(42L, w.Values["l"]);
+			var f = Assert.IsType<Matched>(fraction);
+			Assert.Same(decimalHandler, f.Handler.Value);
+			Assert.Equal(1.5m, f.Values["m"]);
+		}
+
+		[Theory]
+		[InlineData("1e5", 1e5)]   // decimal does not accept exponents
+		[InlineData("79228162514264337593543950336", 79228162514264337593543950336d)]   // decimal.MaxValue + 1
+		public void Decimal_Beats_Double_And_Double_Gets_Exponents_And_Values_Too_Big_For_Decimal(
+			string segment, double expected)
+		{
+			// Arrange
+			var router = new Router();
+			var doubleHandler = NewHandler();
+			var decimalHandler = NewHandler();
+			router.Map("/x/{d:double}").Get(doubleHandler);
+			router.Map("/x/{m:decimal}").Get(decimalHandler);
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var fraction = router.Match(Method.Get, "/x/1.5");
+			var other = router.Match(Method.Get, $"/x/{segment}");
+
+			// Assert
+			var f = Assert.IsType<Matched>(fraction);
+			Assert.Same(decimalHandler, f.Handler.Value);
+			Assert.Equal(1.5m, f.Values["m"]);
+			var o = Assert.IsType<Matched>(other);
+			Assert.Same(doubleHandler, o.Handler.Value);
+			Assert.Equal(expected, o.Values["d"]);
+		}
+
+		[Fact]
 		public void Does_Not_Depend_On_Registration_Order()
 		{
 			// Arrange
