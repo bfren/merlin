@@ -124,4 +124,133 @@ public class Problem_Tests
 			Assert.Equal(/*lang=json,strict*/ """{"title":"Not Found","status":404}""", body);
 		}
 	}
+
+	public class Extension_Members
+	{
+		private const string StandardMemberMessage =
+			"A Problem's Additional dictionary cannot contain the following as a key: {Keys}.";
+
+		private static Problem With(Dictionary<string, JsonElement> additional) =>
+			NewProblem() with { Additional = additional };
+
+		[Theory]
+		[InlineData("type")]
+		[InlineData("title")]
+		[InlineData("status")]
+		[InlineData("detail")]
+		[InlineData("instance")]
+		[InlineData("Title")]
+		[InlineData("STATUS")]
+		public void Standard_Member_Name_In_Any_Case_Returns_Failure(string name)
+		{
+			// Arrange
+			var problem = With(new() { [name] = JsonElement.Parse("1") });
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			result.AssertFailure(StandardMemberMessage, name);
+		}
+
+		[Fact]
+		public void Failure_Lists_Every_Standard_Member_Name()
+		{
+			// Arrange
+			var problem = With(new()
+			{
+				["title"] = JsonElement.Parse("1"),
+				["traceId"] = JsonElement.Parse("2"),
+				["Detail"] = JsonElement.Parse("3")
+			});
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			var failure = result.AssertFailure();
+			var keys = Assert.IsType<string>(Assert.Single(failure.Args)).Split(", ");
+			Assert.Equal(["Detail", "title"], keys.Order(StringComparer.Ordinal));
+		}
+
+		[Fact]
+		public void Failure_Is_A_Server_Error()
+		{
+			// Arrange
+			var problem = With(new() { ["title"] = JsonElement.Parse("1") });
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			// a 4xx error reply would send the failure's message to the client
+			var reply = Reply.Error(result.AssertFailure()).AssertOk();
+			Assert.Equal(500, reply.Status.Value);
+		}
+
+		[Fact]
+		public void Default_Value_Returns_Failure()
+		{
+			// Arrange
+			var name = Rnd.Str;
+			var problem = With(new() { [name] = default, ["traceId"] = JsonElement.Parse("1") });
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			var failure = result.AssertFailure("A Problem's Additional dictionary cannot contain undefined values: {Keys}.", name);
+			Assert.Equal(Wrap.FailureKind.Unexpected, failure.Kind);
+		}
+
+		[Fact]
+		public void Other_Names_Return_Reply()
+		{
+			// Arrange
+			var problem = With(new() { ["titles"] = JsonElement.Parse("1"), ["traceId"] = JsonElement.Parse("2") });
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			var reply = Assert.IsType<JsonReply<Problem>>(result.AssertOk());
+			Assert.Equal(problem.Title, reply.Content.Title);
+			Assert.Equal(problem.Additional.OrderBy(x => x.Key), reply.Content.Additional.OrderBy(x => x.Key));
+		}
+
+		[Fact]
+		public async Task Later_Changes_To_Dictionary_Are_Not_Written()
+		{
+			// Arrange
+			var additional = new Dictionary<string, JsonElement> { ["traceId"] = JsonElement.Parse("1") };
+			var reply = Reply.Problem(With(additional)).AssertOk();
+			additional["title"] = JsonElement.Parse("\"changed\"");
+			additional["undefined"] = default;
+
+			// Act
+			var (result, _, body) = await WriteAsync(reply);
+
+			// Assert
+			result.AssertOk();
+			using var json = JsonDocument.Parse(body);
+			Assert.Equal(1, json.RootElement.GetProperty("traceId").GetInt32());
+			Assert.False(json.RootElement.TryGetProperty("undefined", out _));
+			Assert.Single(json.RootElement.EnumerateObject(), x => x.Name == "title");
+		}
+
+		[Fact]
+		public async Task Null_Is_Treated_As_Empty()
+		{
+			// Arrange
+			var problem = new Problem { Title = "Not Found", Status = 404, Additional = null! };
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			var (written, _, body) = await WriteAsync(result.AssertOk());
+			written.AssertOk();
+			Assert.Equal(/*lang=json,strict*/ """{"title":"Not Found","status":404}""", body);
+		}
+	}
 }
