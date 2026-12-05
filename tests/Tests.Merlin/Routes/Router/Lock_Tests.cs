@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Merlin.Routes.Router_Tests;
 
-public class Lock_Tests
+public partial class Lock_Tests
 {
 	private static IServiceProvider NewProvider() =>
 		Substitute.For<IServiceProvider>();

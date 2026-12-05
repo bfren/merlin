@@ -39,7 +39,20 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 
 		// ensure each part has a unique name
 		var names = segments
-			.Select(s => s switch { Param p => p.Name, CatchAll p => p.Name, _ => null })
+			.Select(s => s switch
+			{
+				Param p =>
+					p.Name,
+
+				OptionalParam p =>
+					p.Name,
+
+				CatchAll p =>
+					p.Name,
+
+				_ =>
+					null
+			})
 			.OfType<string>()
 			.ToList();
 
@@ -67,14 +80,25 @@ public sealed record class Template(string Source, ImmutableArray<Segment> Segme
 			['{', .. var inner, '}'] =>
 				inner.Split(':') switch
 				{
+					[var name] when name.EndsWith('?') =>
+						throw new InvalidOperationException($"'{source}': an optional parameter must have a type, e.g. {{slug:string?}}."),
+
 					[var name] when name.Length > 0 =>
 						new Param(name, types.Get("string")),
 
 					[var name, "*"] when name.Length > 0 && isLast =>
 						new CatchAll(name),
 
+					[var _, "*?"] =>
+						throw new InvalidOperationException($"'{source}': a catch-all must not be optional."),
+
 					[var _, "*"] when !isLast =>
 						throw new InvalidOperationException($"'{source}': a catch-all must be the last segment."),
+
+					[var name, var type] when name.Length > 0 && type.EndsWith('?') =>
+						isLast
+							? new OptionalParam(name, types.Get(type[..^1]))
+							: throw new InvalidOperationException($"'{source}': an optional parameter must be the last segment."),
 
 					[var name, var type] when name.Length > 0 =>
 						new Param(name, types.Get(type)),

@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Diagnostics;
 using Merlin.Domain;
 using Merlin.Routes.Building;
 using Merlin.Routes.Templates;
@@ -75,6 +76,14 @@ public sealed partial class Router
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
+		// an optional param is two routes: one without its segment and one with it as a required param
+		if (template.Segments is [.. var before, OptionalParam optional])
+		{
+			Add(method, template with { Segments = [.. before] }, handler);
+			Add(method, template with { Segments = [.. before, new Param(optional.Name, optional.Type)] }, handler);
+			return;
+		}
+
 		// get existing node if a template with this method has already been added
 		var node = tries.TryGetValue(method, out var n) ? n : tries[method] = new();
 
@@ -93,7 +102,11 @@ public sealed partial class Router
 					ParamChild(node, p, template.Source),
 
 				CatchAll c =>
-					SetCatchAll(node, c, handler, template.Source)
+					SetCatchAll(node, c, handler, template.Source),
+
+				// expanded into two routes at the top of Add, so should never reach here
+				OptionalParam =>
+					throw new UnreachableException()
 			};
 		}
 
