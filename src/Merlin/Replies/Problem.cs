@@ -1,6 +1,7 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace Merlin.Replies;
@@ -48,4 +49,8 @@ public sealed record class Problem
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 	public string? Instance { get; init; } =
 		null;
+
+	[JsonExtensionData]
+	public Dictionary<string, object> Additional { get; init; } =
+		[];
 }
