@@ -3,7 +3,7 @@
 
 namespace Merlin.Routes.Templates.Template_Tests;
 
-public class Parse_Tests
+public partial class Parse_Tests
 {
 	public class Valid
 	{

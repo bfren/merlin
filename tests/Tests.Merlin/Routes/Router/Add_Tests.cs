@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Merlin.Routes.Router_Tests;
 
-public class Add_Tests
+public partial class Add_Tests
 {
 	private static Exception? Add(Router router, Method method, string source) =>
 		Record.Exception(() => router.Add(method, Template.Parse(source, router.Types), Substitute.For<HandlerAsync>()));
