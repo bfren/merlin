@@ -119,7 +119,7 @@ public partial class Match_Tests
 		public class DateOnly
 		{
 			[Fact]
-			public void Uses_Default_Culture()
+			public void Ignores_Current_Culture()
 			{
 				// Arrange
 				// a route segment can't hold "/", so use the dashed form en-GB also reads
@@ -171,6 +171,165 @@ public partial class Match_Tests
 
 				// Assert
 				_ = Assert.IsType<NotFound>(result);
+			}
+		}
+
+		public class Decimals
+		{
+			[Theory]
+			[InlineData("42", "42")]
+			[InlineData("1.5", "1.5")]
+			[InlineData("-1.5", "-1.5")]
+			[InlineData("1,000", "1000")]   // the culture's group separator
+			[InlineData("1,000.5", "1000.5")]
+			[InlineData("1,5", "15")]   // group sizes are not checked
+			public void Captures_Value(string value, string expected)
+			{
+				// Arrange
+				var path = $"/prices/{value}";
+
+				// Act
+				var result = MatchOne("/prices/{p:decimal}", path);
+
+				// Assert
+				Assert.Equal(decimal.Parse(expected, F.DefaultCulture), Value<decimal>(result, "p"));
+			}
+
+			[Fact]
+			public void Ignores_Current_Culture()
+			{
+				// Arrange
+				var value = "1.5";
+				using var culture = TestCulture.SetCurrent("de-DE");
+				// de-DE reads "." as a group separator
+				Assert.Equal(15m, decimal.Parse(value, CultureInfo.CurrentCulture));
+
+				// Act
+				var result = MatchOne("/prices/{p:decimal}", $"/prices/{value}");
+
+				// Assert
+				Assert.Equal(1.5m, Value<decimal>(result, "p"));
+			}
+
+			[Theory]
+			[InlineData("1e5")]   // no exponents
+			[InlineData("NaN")]
+			[InlineData("79228162514264337593543950336")]   // decimal.MaxValue + 1
+			[InlineData("abc")]
+			public void Does_Not_Match_Other_Values(string value)
+			{
+				// Arrange
+				var path = $"/prices/{value}";
+
+				// Act
+				var result = MatchOne("/prices/{p:decimal}", path);
+
+				// Assert
+				_ = Assert.IsType<NotFound>(result);
+			}
+		}
+
+		public class Doubles
+		{
+			[Theory]
+			[InlineData("42", 42d)]
+			[InlineData("1.5", 1.5d)]
+			[InlineData("-1.5", -1.5d)]
+			[InlineData("1e5", 1e5d)]
+			[InlineData("1e300", 1e300d)]
+			[InlineData("1,000", 1000d)]   // the culture's group separator
+			[InlineData("1,5", 15d)]   // group sizes are not checked
+			public void Captures_Value(string value, double expected)
+			{
+				// Arrange
+				var path = $"/points/{value}";
+
+				// Act
+				var result = MatchOne("/points/{d:double}", path);
+
+				// Assert
+				Assert.Equal(expected, Value<double>(result, "d"));
+			}
+
+			[Fact]
+			public void Captures_Not_A_Number_And_Infinity_With_Culture_Symbols()
+			{
+				// Arrange
+				var nan = F.DefaultCulture.NumberFormat.NaNSymbol;
+				var infinity = F.DefaultCulture.NumberFormat.PositiveInfinitySymbol;
+
+				// Act
+				var nanResult = MatchOne("/points/{d:double}", $"/points/{nan}");
+				var infinityResult = MatchOne("/points/{d:double}", $"/points/{infinity}");
+
+				// Assert
+				Assert.True(double.IsNaN(Value<double>(nanResult, "d")));
+				Assert.True(double.IsPositiveInfinity(Value<double>(infinityResult, "d")));
+			}
+
+			[Fact]
+			public void Ignores_Current_Culture()
+			{
+				// Arrange
+				var value = "1.5";
+				using var culture = TestCulture.SetCurrent("de-DE");
+				// de-DE reads "." as a group separator
+				Assert.Equal(15d, double.Parse(value, CultureInfo.CurrentCulture));
+
+				// Act
+				var result = MatchOne("/points/{d:double}", $"/points/{value}");
+
+				// Assert
+				Assert.Equal(1.5d, Value<double>(result, "d"));
+			}
+
+			[Theory]
+			[InlineData("1.5.5")]
+			[InlineData("abc")]
+			public void Does_Not_Match_Other_Values(string value)
+			{
+				// Arrange
+				var path = $"/points/{value}";
+
+				// Act
+				var result = MatchOne("/points/{d:double}", path);
+
+				// Assert
+				_ = Assert.IsType<NotFound>(result);
+			}
+		}
+
+		[Collection(nameof(DefaultCultureCollection))]
+		public class Numbers_Follow_Default_Culture
+		{
+			[Fact]
+			public void Decimal_Uses_Changed_Separators()
+			{
+				// Arrange
+				using var culture = TestCulture.SetDefault("de-DE");
+
+				// Act
+				var comma = MatchOne("/prices/{p:decimal}", "/prices/1,5");
+				var point = MatchOne("/prices/{p:decimal}", "/prices/1.5");
+
+				// Assert
+				Assert.Equal(1.5m, Value<decimal>(comma, "p"));
+				Assert.Equal(15m, Value<decimal>(point, "p"));   // "." is the de-DE group separator
+			}
+
+			[Fact]
+			public void Double_Uses_Changed_Separators()
+			{
+				// Arrange
+				using var culture = TestCulture.SetDefault("de-DE");
+
+				// Act
+				var comma = MatchOne("/points/{d:double}", "/points/1,5");
+				var point = MatchOne("/points/{d:double}", "/points/1.5");
+
+				// Assert
+				Assert.Equal(1.5d, Value<double>(comma, "d"));
+				Assert.Equal(15d, Value<double>(point, "d"));   // "." is the de-DE group separator
 			}
 		}
 
