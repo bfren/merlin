@@ -8,6 +8,8 @@ public class Get_Tests
 	[Theory]
 	[InlineData("int", typeof(int), 10)]
 	[InlineData("long", typeof(long), 20)]
+	[InlineData("decimal", typeof(decimal), 30)]
+	[InlineData("double", typeof(double), 40)]
 	[InlineData("guid", typeof(Guid), 10)]
 	[InlineData("bool", typeof(bool), 10)]
 	[InlineData("dateonly", typeof(DateOnly), 10)]
