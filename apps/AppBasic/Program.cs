@@ -39,7 +39,11 @@ app.Router.Base("/test")
 					 select reply)
 	.Group("/calculate")
 		.Map("/age/{dob:datetime}")
-			.Get(CalculateAgeInDays);
+			.Get(CalculateAgeInDays)
+		.Map("/nothing/{num:int?}")
+			.Get(req => from num in req.RouteOrNone<int>("num")
+						from reply in Reply.Text(num.ToString())
+						select reply);
 ;
 
 await app.StartAsync();
