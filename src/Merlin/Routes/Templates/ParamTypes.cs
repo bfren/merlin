@@ -14,9 +14,9 @@ namespace Merlin.Routes.Templates;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Built in: <c>int</c>, <c>guid</c>, <c>bool</c>, <c>dateonly</c> and <c>timeonly</c> (priority 10), <c>long</c> and
-/// <c>datetime</c> (20), and <c>string</c> (100), which an untyped <c>{name}</c> uses. Names ignore case. Values parse with
-/// Wrap's <c>F.DefaultCulture</c> (en-GB unless changed).
+/// Built in: int, guid, bool, dateonly and timeonly (priority 10), long and datetime (20), decimal (30), double (40),
+/// and string (100) which an untyped <c>{name}</c> uses. Names ignore case. Values parse with Wrap's
+/// <c>F.DefaultCulture</c> (en-GB unless changed).
 /// </para>
 /// <para>
 /// <c>datetime</c> is a <see cref="DateTimeOffset"/>: an offset is kept as sent, and a value without one is UTC, not the
@@ -34,6 +34,8 @@ public sealed class ParamTypes
 	{
 		["int"] = ParamType.Create<int>("int", 10),
 		["long"] = ParamType.Create<long>("long", 20),
+		["decimal"] = ParamType.Create<decimal>("decimal", 30),
+		["double"] = ParamType.Create<double>("double", 40),
 		["guid"] = ParamType.Create<Guid>("guid", 10),
 		["bool"] = ParamType.Create<bool>("bool", 10),
 		["dateonly"] = ParamType.Create<DateOnly>("dateonly", 10),
@@ -52,7 +54,7 @@ public sealed class ParamTypes
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates, e.g. <c>postid</c> for <c>{id:postid}</c>.</param>
-	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-20, <c>string</c> 100).</param>
+	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>string</c> 100).</param>
 	/// <exception cref="InvalidOperationException"><paramref name="name"/> is reserved.</exception>
 	/// <exception cref="ArgumentException">A param type called <paramref name="name"/> already exists.</exception>
 	public void Add<T>(string name, int priority = 50)
