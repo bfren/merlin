@@ -4,6 +4,7 @@
 using System.Text.Json;
 using System.Threading;
 using Merlin.Domain;
+using Merlin.Routes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -47,6 +48,12 @@ public sealed record class Req
 		Http.Request.Query;
 
 	/// <summary>
+	/// Gets the application's router, used to build URLs from route names.
+	/// </summary>
+	internal Router Router =>
+		field;
+
+	/// <summary>
 	/// Gets the typed values captured from the path when the route matched, keyed by parameter name.
 	/// </summary>
 	public RouteValuesDictionary RouteValues { get; }
@@ -58,12 +65,13 @@ public sealed record class Req
 		Http.RequestAborted;
 
 	/// <summary>
-	/// Create a request from the HTTP context, a logger, the captured route values and the JSON options.
+	/// Create a request from the HTTP context, a logger, the router, the captured route values and the JSON options.
 	/// </summary>
 	/// <param name="http">HTTP context for the current request.</param>
 	/// <param name="logger">Logger for the application.</param>
+	/// <param name="router">The application's router, used to build URLs from route names.</param>
 	/// <param name="values">Route values captured by the router.</param>
 	/// <param name="json">JSON options used by binders.</param>
-	public Req(HttpContext http, ILogger logger, RouteValuesDictionary values, JsonSerializerOptions json) =>
-		(Http, Logger, RouteValues, JsonOptions) = (http, logger, values, json);
+	public Req(HttpContext http, ILogger logger, Router router, RouteValuesDictionary values, JsonSerializerOptions json) =>
+		(Http, Logger, Router, RouteValues, JsonOptions) = (http, logger, router, values, json);
 }
