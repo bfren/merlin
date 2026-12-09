@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -106,6 +107,8 @@ public class Json_Tests
 
 	private const string Unregistered = "Type {Type} is not registered for JSON.";
 
+	private const string NotReadable = "Request body could not be read.";
+
 	private static void AssertFailure<T>(Wrap.Result<T> result, Wrap.FailureKind kind, string message, params object[] args)
 	{
 		var failure = result.AssertFailure(message, args);
@@ -204,6 +207,22 @@ public class Json_Tests
 
 			// Assert
 			Assert.Equal(Wrap.FailureKind.Cancelled, result.AssertFailure().Kind);
+		}
+
+		// past Kestrel's MaxRequestBodySize (413), or a malformed chunked body (400): the client's fault (#93)
+		[Theory]
+		[InlineData(StatusCodes.Status413PayloadTooLarge)]
+		[InlineData(StatusCodes.Status400BadRequest)]
+		public async Task Bad_Request_Body_Is_Invalid(int status)
+		{
+			// Arrange
+			var req = NewReq(Json, new BadHttpRequestException(Rnd.Str, status));
+
+			// Act
+			var result = await req.Json<PostDto>();
+
+			// Assert
+			AssertFailure(result, Wrap.FailureKind.Invalid, NotReadable);
 		}
 
 		[Fact]
