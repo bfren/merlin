@@ -47,7 +47,7 @@ What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (48 B
 | A small array-backed `RouteValuesDictionary` instead of wrapping `ImmutableDictionary` | Part of the 128 B measured per route value | Its public surface can stay the same |
 | Serialise the 404 problem body once and write the bytes | Part of the 216 B measured for writing it | A special case for one reply |
 | JSON: part of the 136 B per `JsonReply` write is the serializer's own state | Unknown | Inside `System.Text.Json` |
-| Ship server GC and, for AOT, DATAS (`GarbageCollectionAdaptationMode=1`) as defaults, e.g. in a `buildTransitive` props file | No bytes, but memory: a plain-SDK AOT app committed 256 MB under load, 36 MB with both set | Done for server GC, which turns DATAS on by itself on .NET 11 ([Hosting](design/hosting.md), #67) |
+| Server GC as the default for apps, which on .NET 11 turns DATAS on by itself (`buildTransitive/Merlin.targets`) | No bytes, and less memory or the same: 29 MB under load against 35 MB with workstation GC for Merlin AOT, measured on 9 December on a Mac. An earlier run committed 256 MB with workstation GC, which didn't reproduce there | Done ([Hosting](design/hosting.md), #67); comparing throughput needs Linux with the app and `wrk` on separate cores |
 
 A route value itself (the captured string, and a box for a typed value) has to be allocated. Making `Method` a struct would save nothing more now that standard methods are shared instances.
 
