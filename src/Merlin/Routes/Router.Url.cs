@@ -55,59 +55,9 @@ public sealed partial class Router
 		var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var s in template.Segments)
 		{
-			switch (s)
+			if (AppendSegment(url, used, s, values, template.Source) is Some<Failure>(var f))
 			{
-				case Literal l:
-					_ = url.Append(Sep).Append(l.Value);
-					break;
-
-				case Param p:
-					switch (ParamValue(p.Name, p.Type, values, template.Source))
-					{
-						case Ok<string>(var x):
-							used.Add(p.Name);
-							_ = url.Append(Sep).Append(x);
-							break;
-
-						case Failure f:
-							return f;
-					}
-					break;
-
-				case OptionalParam p when GetValue(p.Name, values) is not null:
-					switch (ParamValue(p.Name, p.Type, values, template.Source))
-					{
-						case Ok<string>(var x):
-							used.Add(p.Name);
-							_ = url.Append(Sep).Append(x);
-							break;
-
-						case Failure f:
-							return f;
-					}
-					break;
-
-				case CatchAll c:
-					// a catch-all keeps its slashes, so split the value and escape each part (Match drops empty parts too)
-					var parts = GetValue(c.Name, values) is { } v
-						? ParamType.DefaultFormatValue(v).Split(Sep, StringSplitOptions.RemoveEmptyEntries)
-						: [];
-
-					// a catch-all needs at least one segment
-					if (parts.Length == 0)
-					{
-						return RouteValueIsMissing(c.Name, template.Source);
-					}
-
-					foreach (var part in parts)
-					{
-						used.Add(c.Name);
-						_ = url.Append(Sep).Append(Uri.EscapeDataString(part));
-					}
-					break;
-
-				default:
-					break;
+				return f;
 			}
 		}
 
@@ -140,28 +90,87 @@ public sealed partial class Router
 		Url(name, [.. values.Select(kvp => (kvp.Key, kvp.Value))]);
 
 	/// <summary>
-	/// Get a parameter's value from <paramref name="values"/>, formatted, checked and escaped.
+	/// Add one template segment to the URL path: a literal as it is, a parameter's value formatted, checked and escaped,
+	/// and a catch-all's value with each of its segments escaped (empty segments are dropped).
 	/// </summary>
+	/// <param name="url">URL path, which the segment is appended to.</param>
+	/// <param name="used">Names of the parameters the path used (case is ignored).</param>
+	/// <param name="segment">Template segment.</param>
+	/// <param name="values">Values passed to <see cref="Url(string, ReadOnlySpan{ValueTuple{string, object}})"/>.</param>
+	/// <param name="source">Route template, for the failure message.</param>
+	/// <returns>
+	/// <see cref="None"/> once the segment has been added, or left out because it is an optional parameter with no value;
+	/// or a failure if a required parameter or catch-all has no value, or a parameter's value is not valid
+	/// (see <see cref="AppendParam"/>).
+	/// </returns>
+	private static Maybe<Failure> AppendSegment(StringBuilder url, HashSet<string> used, Segment segment, ReadOnlySpan<(string key, object? val)> values, string source)
+	{
+		switch (segment)
+		{
+			case Literal l:
+				_ = url.Append(Sep).Append(l.Value);
+				return M.None;
+
+			case Param p:
+				return AppendParam(url, used, p.Name, p.Type, values, source);
+
+			case OptionalParam p when GetValue(p.Name, values) is not null:
+				return AppendParam(url, used, p.Name, p.Type, values, source);
+
+			case CatchAll c:
+				// a catch-all keeps its slashes, so split the value and escape each part (Match drops empty parts too)
+				var parts = GetValue(c.Name, values) is { } v
+					? ParamType.DefaultFormatValue(v).Split(Sep, StringSplitOptions.RemoveEmptyEntries)
+					: [];
+
+				// a catch-all needs at least one segment
+				if (parts.Length == 0)
+				{
+					return RouteValueIsMissing(c.Name, source);
+				}
+
+				foreach (var part in parts)
+				{
+					_ = used.Add(c.Name);
+					_ = url.Append(Sep).Append(Uri.EscapeDataString(part));
+				}
+				return M.None;
+
+			default:
+				return M.None;
+		}
+	}
+
+	/// <summary>
+	/// Format, check and escape a parameter's value from <paramref name="values"/>, then add it to the URL path
+	/// and the parameter's name to <paramref name="used"/>.
+	/// </summary>
+	/// <param name="url">URL path, which the value is appended to.</param>
+	/// <param name="used">Names of the parameters the path used (case is ignored).</param>
 	/// <param name="name">Parameter name.</param>
 	/// <param name="type">Parameter type, which the formatted value must parse as.</param>
 	/// <param name="values">Values passed to <see cref="Url(string, ReadOnlySpan{ValueTuple{string, object}})"/>.</param>
 	/// <param name="source">Route template, for the failure message.</param>
 	/// <returns>
-	/// The escaped value; or a failure if there is no value or it is <see langword="null"/>, or if the formatted value
-	/// is empty, contains <c>/</c> or does not parse as <paramref name="type"/>.
+	/// <see cref="None"/> once the value has been added; or a failure, adding nothing, if there is no value or it is
+	/// <see langword="null"/>, or if the formatted value is empty, contains <c>/</c> or does not parse as <paramref name="type"/>.
 	/// </returns>
-	private static Result<string> ParamValue(string name, ParamType type, ReadOnlySpan<(string key, object? val)> values, string source) =>
-		GetValue(name, values) switch
+	private static Maybe<Failure> AppendParam(StringBuilder url, HashSet<string> used, string name, ParamType type, ReadOnlySpan<(string key, object? val)> values, string source)
+	{
+		switch (GetValue(name, values))
 		{
-			null =>
-				RouteValueIsMissing(name, source),
+			case null:
+				return RouteValueIsMissing(name, source);
 
-			{ } v when type.FormatValue(v) is { Length: > 0 } s && !s.Contains(Sep) && type.TryParse(s, out _) =>
-				Uri.EscapeDataString(s),
+			case { } v when type.FormatValue(v) is { Length: > 0 } s && !s.Contains(Sep) && type.TryParse(s, out _):
+				_ = used.Add(name);
+				_ = url.Append(Sep).Append(Uri.EscapeDataString(s));
+				return M.None;
 
-			_ =>
-				RouteValueIsNotValid(name, type.Type, source)
-		};
+			default:
+				return RouteValueIsNotValid(name, type.Type, source);
+		}
+	}
 
 	/// <summary>
 	/// Find the first value with a name, ignoring case.
