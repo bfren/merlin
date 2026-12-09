@@ -32,7 +32,9 @@ namespace Merlin.Routes.Templates;
 /// written in the round-trip <c>O</c> form: an offset is kept as sent, and a value without one is UTC, not the server's
 /// time zone. It reads <c>yyyy-MM-ddTHH:mm</c>, with optional seconds and fractional seconds, and an optional <c>Z</c> or
 /// offset: what <c>&lt;input type="datetime-local"&gt;</c>, JavaScript's <c>toISOString()</c> and the <c>O</c> form send.
-/// A space instead of <c>T</c>, a plain date (use <c>dateonly</c>) and a time on its own do not match.
+/// A space instead of <c>T</c>, a plain date (use <c>dateonly</c>) and a time on its own do not match. To build a URL,
+/// pass a <see cref="DateTimeOffset"/> (or text): a <see cref="DateTime"/> does not say which instant it means, so it is
+/// not a valid value.
 /// </para>
 /// <para>
 /// Priority only matters between sibling parameters: routes with a parameter in the same position, under the same path,
@@ -107,7 +109,18 @@ public sealed partial class ParamTypes
 			var ok = DateTimeOffset.TryParseExact(s, DateTimeParseFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d);
 			v = ok ? d : null;
 			return ok;
-		}, FormatWith<DateTimeOffset>(DateTimeFormat)),
+		}, static v => v switch
+		{
+			DateTimeOffset x =>
+				x.ToString(DateTimeFormat, CultureInfo.InvariantCulture),
+
+			// a DateTime does not say which instant it means, so write nothing and let building the URL fail
+			DateTime =>
+				string.Empty,
+
+			_ =>
+				ParamType.DefaultFormatValue(v)
+		}),
 		["string"] = ParamType.Create<string>("string", 100)   // the default for {name}
 	};
 
