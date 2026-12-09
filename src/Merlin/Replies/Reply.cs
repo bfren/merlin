@@ -38,6 +38,18 @@ public abstract partial record class Reply
 		Headers = DefaultHeaders.TryGetValue(contentType, out var headers) ? headers : BuildHeaders(contentType);
 
 	/// <summary>
+	/// Create a reply with no body, which has Merlin's default headers but no Content-Type.
+	/// </summary>
+	protected Reply() =>
+		Headers = NoBodyHeaders;
+
+	/// <summary>
+	/// Default headers for a reply with no body, built once and shared.
+	/// </summary>
+	private static readonly ImmutableDictionary<string, string> NoBodyHeaders =
+		BuildHeaders(null);
+
+	/// <summary>
 	/// Default headers for Merlin's own content types, built once: the dictionaries are immutable, so every reply can share them.
 	/// </summary>
 	/// <remarks>
@@ -50,13 +62,16 @@ public abstract partial record class Reply
 	/// <summary>
 	/// Build Merlin's default headers for a content type.
 	/// </summary>
-	/// <param name="contentType">Value of the Content-Type header.</param>
-	/// <returns>Content-Type, Server and X-Clacks-Overhead headers.</returns>
-	private static ImmutableDictionary<string, string> BuildHeaders(string contentType) =>
-		ImmutableDictionary<string, string>.Empty
-			.Add("Content-Type", contentType)
+	/// <param name="contentType">Value of the Content-Type header, or <see langword="null"/> for a reply with no body.</param>
+	/// <returns>Content-Type (unless <paramref name="contentType"/> is <see langword="null"/>), Server and X-Clacks-Overhead headers.</returns>
+	private static ImmutableDictionary<string, string> BuildHeaders(string? contentType)
+	{
+		var headers = ImmutableDictionary<string, string>.Empty
 			.Add("Server", "Merlin")
 			.Add("X-Clacks-Overhead", "GNU Terry Pratchett");
+
+		return contentType is null ? headers : headers.Add("Content-Type", contentType);
+	}
 
 	/// <summary>
 	/// Write the status code, headers and body to the response.
