@@ -33,7 +33,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 						y.ToString(ParamTypes.DateOnlyFormat, CultureInfo.InvariantCulture),
 
 					DateTime y =>
-						y.ToString(ParamTypes.ClockTimeFormat, CultureInfo.InvariantCulture),
+						y.ToString(ParamTypes.ZonelessDateTimeFormat, CultureInfo.InvariantCulture),
 
 					DateTimeOffset y =>
 						y.ToString(ParamTypes.DateTimeFormat, CultureInfo.InvariantCulture),

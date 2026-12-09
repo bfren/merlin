@@ -60,7 +60,7 @@ public sealed partial class ParamTypes
 	/// catch-all value): a <see cref="DateTime"/> is a clock time, and with a zone <see cref="DateTime.TryParse(string?, IFormatProvider?, out DateTime)"/>
 	/// would read it back converted to the server's time zone.
 	/// </summary>
-	internal const string ClockTimeFormat =
+	internal const string ZonelessDateTimeFormat =
 		"yyyy-MM-dd'T'HH':'mm':'ss.FFFFFFF";
 
 	/// <summary>
