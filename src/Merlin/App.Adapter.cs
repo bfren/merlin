@@ -120,7 +120,7 @@ public sealed partial class App
 			return route switch
 			{
 				Matched m =>
-					(new Req(ctx, logger, m.Values, Json), m.Handler) switch
+					(new Req(ctx, logger, Router, m.Values, Json), m.Handler) switch
 					{
 						(Req req, Handler h) =>
 							h(req),

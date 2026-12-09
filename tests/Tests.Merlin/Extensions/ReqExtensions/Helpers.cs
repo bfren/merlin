@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Merlin.Domain;
+using Merlin.Routes;
 using Microsoft.AspNetCore.Http;
 using Wrap;
 
@@ -17,7 +18,7 @@ internal static class Helpers
 	{
 		var http = new DefaultHttpContext();
 		http.Request.QueryString = new(query);
-		return new(http, null!, routeValues ?? RouteValuesDictionary.Empty, new JsonSerializerOptions());
+		return new(http, null!, new Router(), routeValues ?? RouteValuesDictionary.Empty, new JsonSerializerOptions());
 	}
 
 	/// <summary>
@@ -40,6 +41,7 @@ internal static class Helpers
 		return new(
 			http,
 			null!,
+			new Router(),
 			RouteValuesDictionary.Empty,
 			options ?? AppJson
 		);

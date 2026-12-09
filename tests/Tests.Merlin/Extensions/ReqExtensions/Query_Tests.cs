@@ -1,7 +1,6 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System.Globalization;
 using Wrap;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
@@ -72,22 +71,17 @@ public class Query_Tests
 		}
 
 		[Fact]
-		public void Uses_Default_Culture()
+		public void Returns_Parsed_Iso_Date()
 		{
 			// Arrange
-			var date = new DateOnly(2026, 11, 25);
-			var input = date.ToString(F.DefaultCulture);
-			var req = NewReq(query: $"?from={Uri.EscapeDataString(input)}");
-			using var culture = TestCulture.SetCurrent("en-US");
-			// only the default culture can read it (en-GB writes 25/11/2026)
-			Assert.False(DateOnly.TryParse(input, CultureInfo.InvariantCulture, out _));
-			Assert.False(DateOnly.TryParse(input, CultureInfo.CurrentCulture, out _));
+			// <input type="date"> sends yyyy-mm-dd whatever the user's locale
+			var req = NewReq(query: "?from=2026-11-25");
 
 			// Act
 			var result = req.Query<DateOnly>("from");
 
 			// Assert
-			result.AssertOk(date);
+			result.AssertOk(new DateOnly(2026, 11, 25));
 		}
 
 		[Fact]
@@ -143,6 +137,46 @@ public class Query_Tests
 
 			// Assert
 			result.AssertOk(string.Empty);
+		}
+	}
+
+	[Collection(nameof(DefaultCultureCollection))]
+	public class Culture
+	{
+		[Fact]
+		public void Number_Ignores_Current_And_Default_Culture()
+		{
+			// Arrange
+			// <input type="number"> sends a "." decimal point whatever the user's locale
+			var req = NewReq(query: "?price=1.5");
+			using var current = TestCulture.SetCurrent("de-DE");
+			using var @default = TestCulture.SetDefault("de-DE");
+			// de-DE reads "." as a group separator
+			Assert.Equal(15m, decimal.Parse("1.5", F.DefaultCulture));
+
+			// Act
+			var result = req.Query<decimal>("price");
+
+			// Assert
+			result.AssertOk(1.5m);
+		}
+
+		[Fact]
+		public void Date_Ignores_Current_And_Default_Culture()
+		{
+			// Arrange
+			var input = "25/11/2026";
+			var req = NewReq(query: $"?from={Uri.EscapeDataString(input)}");
+			using var current = TestCulture.SetCurrent("en-GB");
+			using var @default = TestCulture.SetDefault("en-GB");
+			// en-GB reads it as 25 November
+			Assert.True(DateOnly.TryParse(input, F.DefaultCulture, out _));
+
+			// Act
+			var result = req.Query<DateOnly>("from");
+
+			// Assert
+			result.AssertFailure(Message, "from", typeof(DateOnly));
 		}
 	}
 

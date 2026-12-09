@@ -1,10 +1,10 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Globalization;
 using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Microsoft.Extensions.DependencyInjection;
-using Wrap;
 
 namespace Merlin.Routes.Building.GroupBuilder_Tests;
 
@@ -87,7 +87,7 @@ public class Map_Tests
 			router.Group("/users/{id:int}").Map("/posts/{slug}").Get(Substitute.For<HandlerAsync>());
 
 			// Assert
-			var matched = Assert.IsType<Matched>(LockAndMatch(router, string.Create(F.DefaultCulture, $"/users/{id}/posts/{slug}")));
+			var matched = Assert.IsType<Matched>(LockAndMatch(router, string.Create(CultureInfo.InvariantCulture, $"/users/{id}/posts/{slug}")));
 			Assert.Equal(id, Assert.IsType<int>(matched.Values["id"]));
 			Assert.Equal(slug, Assert.IsType<string>(matched.Values["slug"]));
 		}

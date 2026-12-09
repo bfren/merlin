@@ -56,7 +56,7 @@ var logger = NullLogger.Instance;
 Console.WriteLine("-- pieces");
 Row("Method.Wrap(\"GET\")", () => Method.Wrap("GET"));
 Row("\"/hello/bob\".Split('/')", () => _ = "/hello/bob".Split('/', StringSplitOptions.RemoveEmptyEntries));
-Row("new Req(...)", () => _ = new Req(ctx, logger, RouteValuesDictionary.Empty, json));
+Row("new Req(...)", () => _ = new Req(ctx, logger, app.Router, RouteValuesDictionary.Empty, json));
 Row("RouteValuesDictionary.Empty.Add(name, value)", () => RouteValuesDictionary.Empty.Add("name", "bob"));
 Row("Reply.Text(\"Hello, World!\")", () => Reply.Text("Hello, World!"));
 Row("  of which: Reply headers (ImmutableDictionary, 3 x Add)", () => ImmutableDictionary<string, string>.Empty

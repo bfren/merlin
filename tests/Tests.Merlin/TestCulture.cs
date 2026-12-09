@@ -9,8 +9,8 @@ namespace Merlin;
 internal static class TestCulture
 {
 	/// <summary>
-	/// Set the current culture until the returned value is disposed, so a test can show that
-	/// <c>F.DefaultCulture</c> is used rather than the server's culture.
+	/// Set the current culture until the returned value is disposed, so a test can show that the server's culture is
+	/// ignored.
 	/// </summary>
 	public static IDisposable SetCurrent(string name)
 	{
@@ -20,7 +20,8 @@ internal static class TestCulture
 	}
 
 	/// <summary>
-	/// Set <c>F.DefaultCulture</c> until the returned value is disposed, so a test can show that parsing follows it.
+	/// Set <c>F.DefaultCulture</c> until the returned value is disposed, so a test can show that text shown to people follows
+	/// it, and that URLs ignore it.
 	/// It is shared by every test, so only call this from a class in the <see cref="DefaultCultureCollection"/>.
 	/// </summary>
 	public static IDisposable SetDefault(string name)
