@@ -15,17 +15,42 @@ public partial class StartAsync_Tests
 	public class Cancellation
 	{
 		[Fact]
-		public async Task Cancelled_Kind_Is_Not_Logged_As_Error_And_Writes_No_Reply()
+		public async Task Cancelled_Kind_On_Live_Request_Is_Logged_And_Writes_Error_Reply()
 		{
 			// Arrange
-			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => R.Fail(Rnd.Str).WithKind(FailureKind.Cancelled)));
+			var message = Rnd.Str;
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => R.Fail(message).WithKind(FailureKind.Cancelled)));
 
 			// Act
-			var (_, _, done) = await host.SendAsync(Method.Get, "/");
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
 
 			// Assert
-			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
-			Assert.Equal(0, done.BodyBytes);
+			Assert.Equal(StatusCodes.Status500InternalServerError, (int)response.StatusCode);
+			Assert.Contains(host.Logs, l => l.Message == message);
+			Assert.Null(done.Exception);
+		}
+
+		[Fact]
+		public async Task Handler_Deadline_On_Live_Request_Is_Logged_And_Writes_Error_Reply()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(async _ =>
+			{
+				using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(10));
+				var result = await R.TryAsync(async () =>
+				{
+					await Task.Delay(Timeout.Infinite, cts.Token);
+					return Rnd.Str;
+				});
+				return result is Failure f ? f : Reply.Text(Rnd.Str);
+			}));
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(StatusCodes.Status500InternalServerError, (int)response.StatusCode);
+			Assert.Contains(host.Logs, l => l.Exception is OperationCanceledException);
 			Assert.Null(done.Exception);
 		}
 
@@ -233,18 +258,18 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Cancelled_Write_Is_Not_Logged_As_Error_And_Writes_No_Reply()
+		public async Task Cancelled_Write_On_Live_Request_Is_Logged_And_Writes_Error_Reply()
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => new CancelledBodyReply()));
 
 			// Act
-			var (_, _, done) = await host.SendAsync(Method.Get, "/");
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
 
 			// Assert
 			Assert.False(done.Aborted);
-			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
-			Assert.Equal(0, done.BodyBytes);
+			Assert.Equal(StatusCodes.Status500InternalServerError, (int)response.StatusCode);
+			Assert.Contains(host.Logs, l => l.Exception is OperationCanceledException);
 			Assert.Null(done.Exception);
 		}
 	}
