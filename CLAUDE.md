@@ -54,6 +54,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - Not found and method not allowed are replies from the router, not Failures. Failures are logged (`ILogger.Log(Failure)`) and become error replies.
 - Handlers: one argument (`Req`); cancellation is `req.Cancellation`. `RouteBuilder` has sync overloads (`Func<Req, Result<Reply>>`) wrapped in `Task.FromResult`.
 - URL generation (`Router.Url`, `req.Url`): a value only has to parse as its param type, not equal it, so `"42"` fills `{id:int}`; a `/` in a single-segment value is a Failure, because `Match` would hand the handler `%2F`. Each value is formatted by its param type's formatter, so dates and times are ISO and round-trip (#85); a `{x:datetime}` param refuses a `DateTime`. A query value has no param type, so it round-trips only when read as the type it was written as: a `DateTime` read with `Query<DateTimeOffset>` gets the server's offset, and a `DateTimeOffset` read with `Query<DateTime>` gets server local time. Intended, not a bug (#39, #85).
+- File and redirect replies (#40): `Reply.File(root, path)` compares the resolved path with the root case-sensitively (so on macOS or Windows a path that comes back into the root in another case is a 404) and doesn't resolve symbolic links; a `StreamReply` that is never written leaves its stream open; `Reply.Redirect` refuses a tab and any other character outside printable ASCII. All intended and documented in the XML docs, not bugs.
 
 ## Current state
 
