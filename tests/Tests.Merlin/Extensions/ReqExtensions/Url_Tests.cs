@@ -177,4 +177,43 @@ public class Url_Tests
 		Assert.Equal(value.Ticks, at.Ticks);
 		Assert.NotEqual(DateTimeKind.Local, at.Kind);
 	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(2)]
+	[InlineData(-5)]
+	public async Task Query_DateTimeOffset_Reaches_Handler_With_The_Same_Instant_And_Offset(int offsetHours)
+	{
+		// Arrange
+		var value = new DateTimeOffset(2026, 11, 28, 10, 0, 0, 123, TimeSpan.FromHours(offsetHours));
+		DateTimeOffset? captured = null;
+		await using var host = await TestHost.StartAsync(r =>
+		{
+			r.Map("/target", "target").Get(req =>
+			{
+				if (req.Query<DateTimeOffset>("at") is Ok<DateTimeOffset>(var at))
+				{
+					captured = at;
+				}
+
+				return Reply.Text(string.Empty);
+			});
+			r.Map("/make").Get(req =>
+				from url in req.Url("target", ("at", value))
+				from reply in Reply.Text(url)
+				select reply
+			);
+		});
+		var (_, url, _) = await host.SendAsync(Method.Get, "/make");
+
+		// Act
+		var (response, _, _) = await host.SendAsync(Method.Get, url);
+
+		// Assert
+		// a query value round-trips when it is read as the type it was written as
+		Assert.Equal(200, (int)response.StatusCode);
+		var at = Assert.NotNull(captured);
+		Assert.Equal(value.UtcTicks, at.UtcTicks);
+		Assert.Equal(value.Offset, at.Offset);
+	}
 }
