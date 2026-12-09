@@ -29,8 +29,9 @@ namespace Merlin.Routes.Templates;
 /// Dates and times are ISO 8601. <c>dateonly</c> is <c>yyyy-MM-dd</c> only. <c>timeonly</c> is written
 /// <c>HH:mm:ss</c>, with fractional seconds when there are any. <c>datetime</c> is a <see cref="DateTimeOffset"/>,
 /// written in the round-trip <c>O</c> form: an offset is kept as sent, and a value without one is UTC, not the server's
-/// time zone. Any form <see cref="DateTimeOffset"/> can parse is accepted, so a plain date is midnight UTC (a sibling
-/// <c>dateonly</c> is tried first), and a time on its own is that time today.
+/// time zone. It reads <c>yyyy-MM-ddTHH:mm</c>, with optional seconds and fractional seconds, and an optional <c>Z</c> or
+/// offset: what <c>&lt;input type="datetime-local"&gt;</c>, JavaScript's <c>toISOString()</c> and the <c>O</c> form send.
+/// A space instead of <c>T</c>, a plain date (use <c>dateonly</c>) and a time on its own do not match.
 /// </para>
 /// <para>
 /// Priority only matters between sibling parameters: routes with a parameter in the same position, under the same path,
@@ -50,6 +51,13 @@ public sealed partial class ParamTypes
 	/// </summary>
 	internal const string DateTimeFormat =
 		"O";
+
+	/// <summary>
+	/// ISO 8601 date and time forms <c>datetime</c> accepts: minutes, with optional seconds and fraction, and an optional
+	/// offset (without one, the value is UTC).
+	/// </summary>
+	internal static readonly string[] DateTimeParseFormats =
+		["yyyy-MM-dd'T'HH':'mmK", "yyyy-MM-dd'T'HH':'mm':'ss.FFFFFFFK"];
 
 	/// <summary>
 	/// ISO 8601 time, used to format <c>timeonly</c> values: fractional seconds are written only when there are any, and
@@ -75,7 +83,7 @@ public sealed partial class ParamTypes
 		["timeonly"] = ParamType.Create<TimeOnly>("timeonly", 10, FormatWith<TimeOnly>(TimeOnlyFormat)),
 		["datetime"] = new("datetime", typeof(DateTimeOffset), 20, static (s, [NotNullWhen(true)] out v) =>
 		{
-			var ok = DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d);
+			var ok = DateTimeOffset.TryParseExact(s, DateTimeParseFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d);
 			v = ok ? d : null;
 			return ok;
 		}, FormatWith<DateTimeOffset>(DateTimeFormat)),
