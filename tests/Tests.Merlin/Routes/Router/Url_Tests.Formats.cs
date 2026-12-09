@@ -94,7 +94,10 @@ public partial class Url_Tests
 				{ new TimeOnly(10, 30), "10:30:00" },
 				{ new TimeOnly(10, 30, 15, 250), "10:30:15.25" },
 				{ new DateTimeOffset(2026, 11, 28, 10, 0, 0, TimeSpan.FromHours(2)), "2026-11-28T10:00:00.0000000+02:00" },
-				{ new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc), "2026-11-28T10:00:00.0000000Z" }
+				// a DateTime is a clock time, written without a zone so binders read the same clock time back
+				{ new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc), "2026-11-28T10:00:00" },
+				{ new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Local), "2026-11-28T10:00:00" },
+				{ new DateTime(2026, 11, 28, 10, 0, 0, 250, DateTimeKind.Unspecified), "2026-11-28T10:00:00.25" }
 			};
 
 		[Theory]

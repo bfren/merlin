@@ -102,6 +102,29 @@ public partial class Match_Tests
 			Assert.Equal(42, matched.Values["id"]);
 		}
 
+		// dates and times are read in exact ISO forms, which have no room for spaces
+		[Theory]
+		[InlineData("dateonly", " 2026-11-25")]
+		[InlineData("dateonly", "2026-11-25 ")]
+		[InlineData("timeonly", " 10:30")]
+		[InlineData("timeonly", "10:30 ")]
+		[InlineData("datetime", " 2026-11-28T10:00Z")]
+		[InlineData("datetime", "2026-11-28T10:00Z ")]
+		public void Date_And_Time_Params_Do_Not_Allow_Spaces(string type, string value)
+		{
+			// Arrange
+			var router = new Router();
+			router.Map($"/events/{{at:{type}}}").Get(NewHandler());
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var result = router.Match(Method.Get, $"/events/{value}");
+
+			// Assert
+			_ = Assert.IsType<NotFound>(result);
+		}
+
 		[Fact]
 		public void Space_Segment_Is_Not_Removed()
 		{

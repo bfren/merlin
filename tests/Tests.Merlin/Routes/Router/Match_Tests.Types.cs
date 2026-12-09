@@ -191,11 +191,27 @@ public partial class Match_Tests
 				Assert.Equal(new System.TimeOnly(hour, minute, second), Value<System.TimeOnly>(result, "at"));
 			}
 
+			[Fact]
+			public void Captures_Fractional_Seconds()
+			{
+				// Arrange
+				var path = "/opens/10:30:15.25";
+
+				// Act
+				var result = MatchOne("/opens/{at:timeonly}", path);
+
+				// Assert
+				Assert.Equal(new System.TimeOnly(10, 30, 15, 250), Value<System.TimeOnly>(result, "at"));
+			}
+
 			[Theory]
 			[InlineData("2026-11-28")]
 			[InlineData("12")]
 			[InlineData("25:00")]
 			[InlineData("10:60")]
+			[InlineData("10:30 PM")]   // not ISO
+			[InlineData("10:30 AM")]
+			[InlineData("9:30")]   // ISO hours have two digits
 			public void Does_Not_Match_Other_Values(string value)
 			{
 				// Arrange

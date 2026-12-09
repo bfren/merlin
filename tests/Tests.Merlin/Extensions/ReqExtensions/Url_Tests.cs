@@ -4,6 +4,7 @@
 using Merlin.App_Tests;
 using Merlin.Domain;
 using Merlin.Replies;
+using Wrap;
 using Wrap.Linq;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -135,5 +136,45 @@ public class Url_Tests
 		// Assert
 		Assert.Equal(200, (int)response.StatusCode);
 		Assert.Equal(value, captured);
+	}
+
+	[Theory]
+	[InlineData(DateTimeKind.Utc)]
+	[InlineData(DateTimeKind.Local)]
+	[InlineData(DateTimeKind.Unspecified)]
+	public async Task Query_DateTime_Reaches_Handler_With_The_Same_Clock_Time(DateTimeKind kind)
+	{
+		// Arrange
+		var value = new DateTime(2026, 11, 28, 10, 0, 0, kind);
+		DateTime? captured = null;
+		await using var host = await TestHost.StartAsync(r =>
+		{
+			r.Map("/target", "target").Get(req =>
+			{
+				if (req.Query<DateTime>("at") is Ok<DateTime>(var at))
+				{
+					captured = at;
+				}
+
+				return Reply.Text(string.Empty);
+			});
+			r.Map("/make").Get(req =>
+				from url in req.Url("target", ("at", value))
+				from reply in Reply.Text(url)
+				select reply
+			);
+		});
+		var (_, url, _) = await host.SendAsync(Method.Get, "/make");
+
+		// Act
+		var (response, _, _) = await host.SendAsync(Method.Get, url);
+
+		// Assert
+		// a zone in the URL would make DateTime.TryParse convert to the server's time zone (Kind Local), which shifts
+		// the clock time on any server not on UTC
+		Assert.Equal(200, (int)response.StatusCode);
+		var at = Assert.NotNull(captured);
+		Assert.Equal(value.Ticks, at.Ticks);
+		Assert.NotEqual(DateTimeKind.Local, at.Kind);
 	}
 }
