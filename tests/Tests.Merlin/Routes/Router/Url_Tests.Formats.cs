@@ -74,6 +74,64 @@ public partial class Url_Tests
 		}
 
 		[Fact]
+		public void Formats_DateTimeOffset_With_Its_Offset()
+		{
+			// Arrange
+			var router = MapOne("/events/{at:datetime}", "events");
+
+			// Act
+			var result = router.Url("events", ("at", new DateTimeOffset(2026, 11, 28, 10, 0, 0, TimeSpan.FromHours(2))));
+
+			// Assert
+			result.AssertOk("/events/2026-11-28T10%3A00%3A00.0000000%2B02%3A00");
+		}
+
+		// a datetime param is a DateTimeOffset, and a DateTime does not say which instant it means: written with no zone
+		// it would be read as UTC, so a Local value would point an hour or more away
+		[Theory]
+		[InlineData(DateTimeKind.Utc)]
+		[InlineData(DateTimeKind.Local)]
+		[InlineData(DateTimeKind.Unspecified)]
+		public void DateTime_Value_For_DateTime_Param_Returns_Failure(DateTimeKind kind)
+		{
+			// Arrange
+			var router = MapOne("/events/{at:datetime}", "events");
+
+			// Act
+			var result = router.Url("events", ("at", new DateTime(2026, 11, 28, 10, 0, 0, kind)));
+
+			// Assert
+			result.AssertFailure(NotValid, "at", typeof(DateTimeOffset), "/events/{at:datetime}");
+		}
+
+		[Fact]
+		public void DateTime_Value_For_Optional_DateTime_Param_Returns_Failure()
+		{
+			// Arrange
+			var router = MapOne("/events/{at:datetime?}", "events");
+
+			// Act
+			var result = router.Url("events", ("at", new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc)));
+
+			// Assert
+			result.AssertFailure(NotValid, "at", typeof(DateTimeOffset), "/events/{at:datetime?}");
+		}
+
+		[Fact]
+		public void Text_Value_For_DateTime_Param_Is_Used_As_Written()
+		{
+			// Arrange
+			var router = MapOne("/events/{at:datetime}", "events");
+
+			// Act
+			var result = router.Url("events", ("at", "2026-11-28T10:00Z"));
+
+			// Assert
+			// only a DateTime is refused: text that parses as the param type fills it, as "42" fills {id:int}
+			result.AssertOk("/events/2026-11-28T10%3A00Z");
+		}
+
+		[Fact]
 		public void Formats_Value_Of_Another_Type_With_ToString()
 		{
 			// Arrange
