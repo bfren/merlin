@@ -14,6 +14,8 @@ public partial class Form_Tests
 
 	private const string InvalidField = "Form field {Name} is not valid.";
 
+	private const string NotReadable = "Request body could not be read.";
+
 	private static Task<Wrap.Result<PostDto>> Bind(string body) =>
 		Bind<PostDto>(body);
 

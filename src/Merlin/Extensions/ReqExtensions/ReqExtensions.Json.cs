@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
@@ -20,7 +21,7 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <returns>
 	/// The deserialised value, or a failure if the type is not registered, the body is not JSON,
-	/// is empty, or cannot be deserialised.
+	/// is empty, cannot be read (e.g. it is larger than the server allows) or cannot be deserialised.
 	/// </returns>
 	public static Task<Result<T>> Json<T>(this Req @this) =>
 		@this.JsonOptions.TryGetTypeInfo<T>(out var info)
@@ -37,7 +38,8 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="info">Source-generated type information for <typeparamref name="T"/>.</param>
 	/// <returns>
-	/// The deserialised value, or a failure if the body is not JSON, is empty, or cannot be deserialised.
+	/// The deserialised value, or a failure if the body is not JSON, is empty, cannot be read (e.g. it is larger
+	/// than the server allows) or cannot be deserialised.
 	/// </returns>
 	private static async Task<Result<T>> Json<T>(this Req @this, JsonTypeInfo<T> info)
 	{
@@ -76,6 +78,11 @@ public static partial class ReqExtensions
 		{
 			return InvalidJson(ex.Path ?? "$");
 		}
+		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+		{
+			// a body that breaks one of ASP.NET's limits, or is malformed, is the client's fault
+			return JsonBodyIsNotReadable();
+		}
 		catch (Exception ex)
 		{
 			return R.DefaultExceptionHandler(ex);
@@ -90,4 +97,7 @@ public static partial class ReqExtensions
 
 	[Failure("Request body is not valid JSON at {Path}.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure InvalidJson(string path);
+
+	[Failure("Request body could not be read.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure JsonBodyIsNotReadable();
 }

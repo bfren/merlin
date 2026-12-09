@@ -48,6 +48,38 @@ internal static class Helpers
 	}
 
 	/// <summary>
+	/// Build a request whose body throws <paramref name="exception"/> when it is read, as Kestrel's body does
+	/// past <c>MaxRequestBodySize</c> or for a malformed chunked body.
+	/// </summary>
+	public static Req NewReq(string contentType, Exception exception)
+	{
+		var http = new DefaultHttpContext();
+		http.Request.ContentType = contentType;
+		http.Request.Body = new ThrowingStream(exception);
+		return new(http, null!, new Router(), RouteValuesDictionary.Empty, AppJson);
+	}
+
+	/// <summary>
+	/// A request body that throws on every read.
+	/// </summary>
+	private sealed class ThrowingStream(Exception exception) : Stream
+	{
+		public override bool CanRead => true;
+		public override bool CanSeek => false;
+		public override bool CanWrite => false;
+		public override long Length => throw new NotSupportedException();
+		public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+		public override void Flush() { }
+		public override int Read(byte[] buffer, int offset, int count) => throw exception;
+		public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => throw exception;
+		public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => throw exception;
+		public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+		public override void SetLength(long value) => throw new NotSupportedException();
+		public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+	}
+
+	/// <summary>
 	/// The context a binder's failure should have.
 	/// </summary>
 	public static string? ContextOf(string function) =>

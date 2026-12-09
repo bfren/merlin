@@ -3,9 +3,12 @@
 
 using System.Text.Json;
 using Merlin.Domain;
+using Merlin.Extensions;
+using Merlin.Replies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Wrap;
+using Wrap.Extensions;
 using static Merlin.Replies.Reply_Tests.Error_Tests.Status;
 
 namespace Merlin.App_Tests;
@@ -73,6 +76,26 @@ public partial class StartAsync_Tests
 
 			// Assert
 			Assert.DoesNotContain(message, body);
+		}
+
+		[Fact]
+		public async Task Form_Over_Value_Count_Limit_Is_400_And_Not_Logged_As_Error()
+		{
+			// Arrange
+			// #93: ReadFormAsync throws InvalidDataException past FormOptions.ValueCountLimit (1,024)
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Post(
+				async req => (await req.Form<TestDto>()).Bind(_ => Reply.Text("ok"))
+			));
+			var fields = Enumerable.Range(0, 1_025).Select(i => new KeyValuePair<string, string>($"f{i}", "x"));
+			var ct = TestContext.Current.CancellationToken;
+
+			// Act
+			using var response = await host.Client.PostAsync("/", new FormUrlEncodedContent(fields), ct);
+			_ = await host.Completed.ReadAsync(ct);
+
+			// Assert
+			Assert.Equal(400, (int)response.StatusCode);
+			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
 		}
 
 		[Fact]
