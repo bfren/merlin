@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!--
+    Merlin's GC default (#67): server GC, as Microsoft.NET.Sdk.Web sets, because an app on Microsoft.NET.Sdk
+    gets workstation GC and the setting is fixed at build time under native AOT. .NET 11 turns DATAS
+    (GarbageCollectionAdaptationMode=1) on by itself under server GC, so that isn't set here.
+    Imported after the project, so a value the app sets wins; <MerlinGcDefaults>false</MerlinGcDefaults> turns this off.
+  -->
+  <PropertyGroup Condition="'$(MerlinGcDefaults)' != 'false'">
+    <ServerGarbageCollection Condition="'$(ServerGarbageCollection)' == ''">true</ServerGarbageCollection>
+  </PropertyGroup>
+</Project>
