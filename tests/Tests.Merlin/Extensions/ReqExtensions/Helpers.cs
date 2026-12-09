@@ -22,6 +22,22 @@ internal static class Helpers
 	}
 
 	/// <summary>
+	/// Build a request with the given headers, in order; a repeated name adds another value, as a repeated header
+	/// line does. Cookies are sent as a <c>Cookie</c> header (e.g. <c>("Cookie", "a=1; b=2")</c>).
+	/// </summary>
+	public static Req NewReqWithHeaders(params (string Name, string Value)[] headers)
+	{
+		var http = new DefaultHttpContext();
+		foreach (var (name, value) in headers)
+		{
+			// Append drops an empty value, but Kestrel keeps an empty header line as ""
+			http.Request.Headers[name] = new([.. http.Request.Headers[name], value]);
+		}
+
+		return new(http, null!, new Router(), RouteValuesDictionary.Empty, new JsonSerializerOptions());
+	}
+
+	/// <summary>
 	/// The options a real app has when it is given <see cref="BinderJson"/>.
 	/// </summary>
 	public static JsonSerializerOptions AppJson { get; } =
