@@ -18,9 +18,10 @@ public sealed partial class Router
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// The URL is the route's full path, so it includes the base path and any group prefixes. Each value is formatted with
-	/// Wrap's <c>F.DefaultCulture</c>, checked by parsing it as its parameter's type, and escaped. A catch-all value keeps
-	/// its slashes: each of its segments is escaped, and empty segments are dropped.
+	/// The URL is the route's full path, so it includes the base path and any group prefixes. Each value is formatted by
+	/// its parameter's type (<see cref="ParamType.FormatValue"/>), checked by parsing it as that type, and escaped. A
+	/// catch-all value keeps its slashes: each of its segments is escaped, and empty segments are dropped. Catch-all and
+	/// query string values are formatted with the invariant culture.
 	/// </para>
 	/// <para>
 	/// A <see langword="null"/> value counts as missing: an optional parameter's segment is left out, and it is not added
@@ -89,7 +90,7 @@ public sealed partial class Router
 				case CatchAll c:
 					// a catch-all keeps its slashes, so split the value and escape each part (Match drops empty parts too)
 					var parts = GetValue(c.Name, values) is { } v
-						? Format(v).Split(Sep, StringSplitOptions.RemoveEmptyEntries)
+						? ParamType.DefaultFormatValue(v).Split(Sep, StringSplitOptions.RemoveEmptyEntries)
 						: [];
 
 					// a catch-all needs at least one segment
@@ -155,26 +156,11 @@ public sealed partial class Router
 			null =>
 				RouteValueIsMissing(name, source),
 
-			{ } v when Format(v) is { Length: > 0 } s && !s.Contains(Sep) && type.TryParse(s, out _) =>
+			{ } v when type.FormatValue(v) is { Length: > 0 } s && !s.Contains(Sep) && type.TryParse(s, out _) =>
 				Uri.EscapeDataString(s),
 
 			_ =>
 				RouteValueIsNotValid(name, type.Type, source)
-		};
-
-	/// <summary>
-	/// Format a value for a URL with Wrap's <c>F.DefaultCulture</c>.
-	/// </summary>
-	/// <param name="value">Value.</param>
-	/// <returns>The formatted value - empty if <paramref name="value"/> formats as <see langword="null"/>.</returns>
-	private static string Format(object value) =>
-		value switch
-		{
-			IFormattable f =>
-				f.ToString(null, F.DefaultCulture),
-
-			_ =>
-				value.ToString() ?? string.Empty
 		};
 
 	/// <summary>
@@ -215,7 +201,7 @@ public sealed partial class Router
 			_ = url.Append(first ? '?' : '&')
 				.Append(Uri.EscapeDataString(key))
 				.Append('=')
-				.Append(Uri.EscapeDataString(Format(val)));
+				.Append(Uri.EscapeDataString(ParamType.DefaultFormatValue(val)));
 			first = false;
 		}
 	}

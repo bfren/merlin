@@ -3,8 +3,8 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Merlin.Domain;
-using Wrap;
 
 namespace Merlin.Routes.Templates;
 
@@ -15,11 +15,42 @@ namespace Merlin.Routes.Templates;
 /// <param name="Type">Type that values are parsed into.</param>
 /// <param name="Priority">Order in which sibling parameters are tried during matching - lower first.</param>
 /// <param name="TryParse">Parser for segment text.</param>
-public sealed record class ParamType(string Name, Type Type, int Priority, TryParseValue TryParse)
+/// <param name="FormatValue">Formatter for a value, used to build URLs: it should write text <paramref name="TryParse"/> reads.</param>
+public sealed record class ParamType(string Name, Type Type, int Priority, TryParseValue TryParse, FormatValue FormatValue)
 {
 	/// <summary>
-	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with Wrap's
-	/// <c>F.DefaultCulture</c>.
+	/// Format a value with the invariant culture: dates and times as ISO 8601 (the formats in <see cref="ParamTypes"/>),
+	/// other <see cref="IFormattable"/> values with no format string, and anything else with <see cref="object.ToString"/>.
+	/// </summary>
+	internal static readonly FormatValue DefaultFormatValue =
+		v => v switch
+		{
+			IFormattable x =>
+				x switch
+				{
+					DateOnly y =>
+						y.ToString(ParamTypes.DateOnlyFormat, CultureInfo.InvariantCulture),
+
+					DateTime y =>
+						y.ToString(ParamTypes.DateTimeFormat, CultureInfo.InvariantCulture),
+
+					DateTimeOffset y =>
+						y.ToString(ParamTypes.DateTimeFormat, CultureInfo.InvariantCulture),
+
+					TimeOnly y =>
+						y.ToString(ParamTypes.TimeOnlyFormat, CultureInfo.InvariantCulture),
+
+					{ } y =>
+						y.ToString(null, CultureInfo.InvariantCulture),
+				},
+
+			_ =>
+				v?.ToString() ?? string.Empty
+		};
+
+	/// <summary>
+	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with the
+	/// invariant culture, and formatting values with the invariant culture.
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates.</param>
@@ -27,9 +58,22 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 	/// <returns>A param type.</returns>
 	public static ParamType Create<T>(string name, int priority)
 		where T : ISpanParsable<T> =>
+		Create<T>(name, priority, DefaultFormatValue);
+
+	/// <summary>
+	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with the
+	/// invariant culture.
+	/// </summary>
+	/// <typeparam name="T">Value type.</typeparam>
+	/// <param name="name">Name used in route templates.</param>
+	/// <param name="priority">Order in which sibling parameters are tried during matching - lower first.</param>
+	/// <param name="formatValue">Formatter for a value, used to build URLs: it should write text the parser reads.</param>
+	/// <returns>A param type.</returns>
+	public static ParamType Create<T>(string name, int priority, FormatValue formatValue)
+		where T : ISpanParsable<T> =>
 		new(name, typeof(T), priority, (s, [NotNullWhen(true)] out v) =>
 		{
-			if (T.TryParse(s, F.DefaultCulture, out var t))
+			if (T.TryParse(s, CultureInfo.InvariantCulture, out var t))
 			{
 				v = t;
 				return true;
@@ -37,5 +81,5 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 
 			v = null;
 			return false;
-		});
+		}, formatValue);
 }

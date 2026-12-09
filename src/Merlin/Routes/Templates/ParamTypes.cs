@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Wrap;
+using Merlin.Domain;
 
 namespace Merlin.Routes.Templates;
 
@@ -16,28 +16,48 @@ namespace Merlin.Routes.Templates;
 /// <para>
 /// Built in: <c>int</c>, <c>guid</c>, <c>bool</c>, <c>dateonly</c> and <c>timeonly</c> (priority 10), <c>long</c> and
 /// <c>datetime</c> (20), <c>decimal</c> (30), <c>double</c> (40), and <c>string</c> (100), which an untyped <c>{name}</c>
-/// uses. Names ignore case. Values parse with Wrap's <c>F.DefaultCulture</c> (en-GB unless changed), read each time a
-/// value is parsed, so changing it changes how routes read values.
+/// uses. Names ignore case. Values parse and format with the invariant culture, whatever the app's
+/// <c>F.DefaultCulture</c> or the server's culture, because clients write URLs that way whatever the user's locale.
 /// </para>
 /// <para>
-/// Numbers follow each type's own parsing rules, with the culture's symbols. <c>int</c> and <c>long</c> accept digits,
-/// a leading sign and surrounding spaces. <c>decimal</c> and <c>double</c> also accept a decimal point, and the culture's
-/// group separator without checking group sizes, so under en-GB <c>1,000</c> is 1000 and <c>1,5</c> is 15.
-/// <c>double</c> also accepts exponents (<c>1e5</c>) and the culture's NaN and infinity symbols; <c>decimal</c> accepts
-/// neither.
+/// Numbers follow each type's own parsing rules, with the invariant symbols. <c>int</c> and <c>long</c> accept digits,
+/// a leading sign and surrounding spaces. <c>decimal</c> and <c>double</c> also accept a <c>.</c> decimal point, and the
+/// <c>,</c> group separator without checking group sizes, so <c>1,000</c> is 1000 and <c>1,5</c> is 15. <c>double</c>
+/// also accepts exponents (<c>1e5</c>), <c>NaN</c> and <c>Infinity</c>; <c>decimal</c> accepts neither.
 /// </para>
 /// <para>
-/// <c>datetime</c> is a <see cref="DateTimeOffset"/>: an offset is kept as sent, and a value without one is UTC, not the
-/// server's time zone. Any form <see cref="DateTimeOffset"/> can parse is accepted, so a plain date is midnight UTC (a
-/// sibling <c>dateonly</c> is tried first), and a time on its own is that time today.
+/// Dates and times are ISO 8601. <c>dateonly</c> is <c>yyyy-MM-dd</c> only. <c>timeonly</c> is written
+/// <c>HH:mm:ss</c>, with fractional seconds when there are any. <c>datetime</c> is a <see cref="DateTimeOffset"/>,
+/// written in the round-trip <c>O</c> form: an offset is kept as sent, and a value without one is UTC, not the server's
+/// time zone. Any form <see cref="DateTimeOffset"/> can parse is accepted, so a plain date is midnight UTC (a sibling
+/// <c>dateonly</c> is tried first), and a time on its own is that time today.
 /// </para>
 /// <para>
 /// Priority only matters between sibling parameters: routes with a parameter in the same position, under the same path,
 /// for the same method.
 /// </para>
 /// </remarks>
-public sealed class ParamTypes
+public sealed partial class ParamTypes
 {
+	/// <summary>
+	/// ISO 8601 date, used to parse and format <c>dateonly</c> values.
+	/// </summary>
+	internal const string DateOnlyFormat =
+		"yyyy-MM-dd";
+
+	/// <summary>
+	/// ISO 8601 round-trip date and time, with offset, used to format <c>datetime</c> values.
+	/// </summary>
+	internal const string DateTimeFormat =
+		"O";
+
+	/// <summary>
+	/// ISO 8601 time, used to format <c>timeonly</c> values: fractional seconds are written only when there are any, and
+	/// <c>:</c> is quoted because unquoted it means the culture's time separator.
+	/// </summary>
+	internal const string TimeOnlyFormat =
+		"HH':'mm':'ss.FFFFFFF";
+
 	private readonly Dictionary<string, ParamType> types = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["int"] = ParamType.Create<int>("int", 10),
@@ -46,38 +66,39 @@ public sealed class ParamTypes
 		["double"] = ParamType.Create<double>("double", 40),
 		["guid"] = ParamType.Create<Guid>("guid", 10),
 		["bool"] = ParamType.Create<bool>("bool", 10),
-		["dateonly"] = ParamType.Create<DateOnly>("dateonly", 10),
-		["timeonly"] = ParamType.Create<TimeOnly>("timeonly", 10),
-		["datetime"] = new("datetime", typeof(DateTimeOffset), 20, static (s, [NotNullWhen(true)] out v) =>
+		["dateonly"] = new("dateonly", typeof(DateOnly), 10, static (s, [NotNullWhen(true)] out v) =>
 		{
-			var ok = DateTimeOffset.TryParse(s, F.DefaultCulture, DateTimeStyles.AssumeUniversal, out var d);
+			var ok = DateOnly.TryParseExact(s, DateOnlyFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d);
 			v = ok ? d : null;
 			return ok;
-		}),
-		["string"] = ParamType.Create<string>("string", 100),   // the default for {name}
+		}, FormatWith<DateOnly>(DateOnlyFormat)),
+		["timeonly"] = ParamType.Create<TimeOnly>("timeonly", 10, FormatWith<TimeOnly>(TimeOnlyFormat)),
+		["datetime"] = new("datetime", typeof(DateTimeOffset), 20, static (s, [NotNullWhen(true)] out v) =>
+		{
+			var ok = DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d);
+			v = ok ? d : null;
+			return ok;
+		}, FormatWith<DateTimeOffset>(DateTimeFormat)),
+		["string"] = ParamType.Create<string>("string", 100)
 	};
 
 	/// <summary>
-	/// Add a param type.
+	/// Build a formatter that writes a <typeparamref name="T"/> with <paramref name="format"/> and the invariant culture,
+	/// and any other value as <see cref="ParamType.DefaultFormatValue"/> does.
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
-	/// <param name="name">Name used in route templates, e.g. <c>postid</c> for <c>{id:postid}</c>.</param>
-	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>string</c> 100).</param>
-	/// <exception cref="InvalidOperationException"><paramref name="name"/> is reserved.</exception>
-	/// <exception cref="ArgumentException">A param type called <paramref name="name"/> already exists.</exception>
-	public void Add<T>(string name, int priority = 50)
-		where T : ISpanParsable<T>
-	{
-		// check for reserved names to avoid breaking segment parsing
-		var reserved = new[] { "*" };
-		if (reserved.Contains(name))
+	/// <param name="format">Format string.</param>
+	/// <returns>A formatter.</returns>
+	private static FormatValue FormatWith<T>(string format)
+		where T : IFormattable =>
+		v => v switch
 		{
-			throw new InvalidOperationException($"Route param types cannot be {string.Join(',', reserved)}.");
-		}
+			T x =>
+				x.ToString(format, CultureInfo.InvariantCulture),
 
-		// throws on adding a duplicate
-		types.Add(name, ParamType.Create<T>(name, priority));
-	}
+			_ =>
+				ParamType.DefaultFormatValue(v)
+		};
 
 	/// <summary>
 	/// Get a param type by name.
