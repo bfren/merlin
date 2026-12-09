@@ -53,7 +53,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - Registration errors (bad template, duplicate route or name, sibling param conflict, `Map` after start) throw at startup.
 - Not found and method not allowed are replies from the router, not Failures. Failures are logged (`ILogger.Log(Failure)`) and become error replies.
 - Handlers: one argument (`Req`); cancellation is `req.Cancellation`. `RouteBuilder` has sync overloads (`Func<Req, Result<Reply>>`) wrapped in `Task.FromResult`.
-- URL generation (`Router.Url`, `req.Url`): a value only has to parse as its param type, not equal it, so `"42"` fills `{id:int}`; a `/` in a single-segment value is a Failure, because `Match` would hand the handler `%2F`. Each value is formatted by its param type's formatter, so dates and times are ISO and round-trip (#85): intended, not a bug (#39).
+- URL generation (`Router.Url`, `req.Url`): a value only has to parse as its param type, not equal it, so `"42"` fills `{id:int}`; a `/` in a single-segment value is a Failure, because `Match` would hand the handler `%2F`. Each value is formatted by its param type's formatter, so dates and times are ISO and round-trip (#85); a `{x:datetime}` param refuses a `DateTime`. A query value has no param type, so it round-trips only when read as the type it was written as: a `DateTime` read with `Query<DateTimeOffset>` gets the server's offset, and a `DateTimeOffset` read with `Query<DateTime>` gets server local time. Intended, not a bug (#39, #85).
 
 ## Current state
 
