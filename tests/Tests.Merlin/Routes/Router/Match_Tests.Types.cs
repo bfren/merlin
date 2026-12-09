@@ -70,9 +70,10 @@ public partial class Match_Tests
 			}
 
 			[Theory]
-			[InlineData("2026-11-28 10:00:00")]
-			[InlineData("2026-11-28T10:00")]
-			public void Accepts_Other_Timestamp_Forms_As_Utc(string value)
+			[InlineData("2026-11-28T10:00")]   // <input type="datetime-local"> leaves out zero seconds
+			[InlineData("2026-11-28T10:00Z")]
+			[InlineData("2026-11-28T10:00:00.0000000Z")]
+			public void Accepts_Minutes_With_Or_Without_Seconds_And_Fraction(string value)
 			{
 				// Arrange
 				var path = $"/events/{value}";
@@ -84,22 +85,46 @@ public partial class Match_Tests
 				Assert.Equal(new DateTimeOffset(2026, 11, 28, 10, 0, 0, TimeSpan.Zero), Value<DateTimeOffset>(result, "at"));
 			}
 
-			[Fact]
-			public void Plain_Date_Is_Midnight_Utc()
+			[Theory]
+			[InlineData("2026-11-28T10:00+02:00")]
+			[InlineData("2026-11-28T10:00:00+0200")]
+			[InlineData("2026-11-28T10:00:00.0000000+02:00")]   // what Url writes
+			public void Accepts_Offset_With_Any_Precision(string value)
 			{
 				// Arrange
-				var path = "/events/2026-11-28";
+				var path = $"/events/{value}";
 
 				// Act
 				var result = MatchOne("/events/{at:datetime}", path);
 
 				// Assert
-				Assert.Equal(new DateTimeOffset(2026, 11, 28, 0, 0, 0, TimeSpan.Zero), Value<DateTimeOffset>(result, "at"));
+				var at = Value<DateTimeOffset>(result, "at");
+				Assert.Equal(TimeSpan.FromHours(2), at.Offset);
+				Assert.Equal(new DateTimeOffset(2026, 11, 28, 10, 0, 0, TimeSpan.FromHours(2)), at);
+			}
+
+			[Theory]
+			[InlineData("2026-11-28 10:00:00")]   // space instead of T
+			[InlineData("2026-11-28")]   // a plain date: use dateonly
+			[InlineData("10:30")]   // a time on its own would mean a different moment each day
+			[InlineData("2026-11-28T10")]   // no minutes
+			[InlineData("2026-11-28t10:00:00z")]   // lower case
+			public void Does_Not_Match_Other_Forms(string value)
+			{
+				// Arrange
+				var path = $"/events/{value}";
+
+				// Act
+				var result = MatchOne("/events/{at:datetime}", path);
+
+				// Assert
+				_ = Assert.IsType<NotFound>(result);
 			}
 
 			[Theory]
 			[InlineData("2026-13-01T10:00:00Z")]
 			[InlineData("2026-11-31T10:00:00Z")]
+			[InlineData("2026-11-28T25:00:00Z")]
 			[InlineData("not-a-date")]
 			[InlineData("42")]
 			public void Does_Not_Match_Invalid_Value(string value)
