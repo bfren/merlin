@@ -37,7 +37,8 @@ build() {
 	for b in $BUILDS; do
 		local aot=false; [ "$b" = aot ] && aot=true
 		echo "building $project ($b)" >&2
-		dotnet publish "$here/$project" -c Release -p:PublishAot=$aot -o "$out/$project-$b" --nologo -v q >/dev/null
+		# -f because apps/Directory.Build.props sets TargetFrameworks, and publish needs one
+		dotnet publish "$here/$project" -f net11.0 -c Release -p:PublishAot=$aot -o "$out/$project-$b" --nologo -v q >/dev/null
 	done
 }
 
