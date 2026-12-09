@@ -20,10 +20,10 @@ public abstract partial record class Reply
 	/// Create an RFC 9457 problem reply for a failure.
 	/// </summary>
 	/// <remarks>
-	/// The status comes from the failure's <see cref="FailureKind"/> (500 for unexpected, unspecified and custom kinds),
+	/// The status comes from the failure's <see cref="FailureKind"/> (500 for cancelled, unexpected, unspecified and custom kinds),
 	/// and the title is its standard reason phrase. A 4xx reply has the failure's message, with its args filled in (formatted with Wrap's
 	/// <c>F.DefaultCulture</c>), as <c>detail</c>;
-	/// a 5xx or cancelled reply has no <c>detail</c>, so internal details are not sent to the client.
+	/// a 5xx reply has no <c>detail</c>, so internal details are not sent to the client.
 	/// A placeholder whose arg throws when it is formatted is left as written, so this never throws.
 	/// </remarks>
 	/// <param name="failure">Failure.</param>
@@ -35,7 +35,7 @@ public abstract partial record class Reply
 		{
 			Title = ReasonPhrases.GetReasonPhrase(status.Value),
 			Status = status.Value,
-			Detail = status.Value < 500 && failure.Kind != FailureKind.Cancelled
+			Detail = status.Value < 500
 				? Fill(failure.Message, failure.Args)
 				: null
 		});
@@ -155,10 +155,9 @@ public abstract partial record class Reply
 		[FailureKind.Forbidden] = Status.Forbidden,
 		[FailureKind.NotFound] = Status.NotFound,
 		[FailureKind.Conflict] = Status.Conflict,
-		[FailureKind.Cancelled] = Status.ClientClosedRequest,
 		[FailureKind.Unavailable] = Status.ServiceUnavailable,
 		[FailureKind.Timeout] = Status.GatewayTimeout,
-		// Unexpected, Unspecified and custom kinds fall through to 500
+		// Cancelled, Unexpected, Unspecified and custom kinds fall through to 500
 	};
 
 	/// <summary>

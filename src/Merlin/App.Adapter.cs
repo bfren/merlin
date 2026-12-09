@@ -23,9 +23,10 @@ public sealed partial class App
 	/// <remarks>
 	/// An exception thrown while matching the request (e.g. by a param type's parser) or by the handler becomes a failure
 	/// (see <see cref="GetRoute"/> and <see cref="GetReply"/>). A failure from the handler, or from writing its reply, is
-	/// handled by <see cref="ReplaceWithErrorAsync"/>. A cancelled request (a <see cref="FailureKind.Cancelled"/> failure,
-	/// or a client that has gone) is not logged and gets no reply, whether it is cancelled before or during the write.
-	/// A HEAD request gets the headers without the body.
+	/// handled by <see cref="ReplaceWithErrorAsync"/>, whatever its kind: a <see cref="FailureKind.Cancelled"/> failure is
+	/// no exception. A request whose client has gone (<see cref="HttpContext.RequestAborted"/> is cancelled) is not logged
+	/// and gets no reply, whether the client goes before or during the write. A HEAD request gets the headers without
+	/// the body.
 	/// </remarks>
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger.</param>
@@ -44,8 +45,8 @@ public sealed partial class App
 				f
 		};
 
-		// a cancelled request is not an error, nobody is there to read a reply
-		if (IsCancelled(reply, ctx))
+		// a client that has gone is not an error, nobody is there to read a reply
+		if (ctx.RequestAborted.IsCancellationRequested)
 		{
 			return;
 		}
@@ -67,8 +68,8 @@ public sealed partial class App
 				f
 		};
 
-		// the same rule again: a write cancelled part way through is not an error either
-		if (written is not Failure failure || IsCancelled(written, ctx))
+		// the same rule again: a client that goes part way through the write is not an error either
+		if (written is not Failure failure || ctx.RequestAborted.IsCancellationRequested)
 		{
 			return;
 		}
@@ -207,22 +208,11 @@ public sealed partial class App
 
 		// attempt to write the error reply
 		var written = await error.WriteAsync(ctx.Response, Json, ctx.RequestAborted);
-		if (written is Failure f && !IsCancelled(written, ctx))
+		if (written is Failure f && !ctx.RequestAborted.IsCancellationRequested)
 		{
 			logger.TryLog(f);
 		}
 	}
-
-	/// <summary>
-	/// Check whether a request has been cancelled: the result is a <see cref="FailureKind.Cancelled"/> failure, or the
-	/// client has gone.
-	/// </summary>
-	/// <typeparam name="T">Result value type.</typeparam>
-	/// <param name="result">Result of a step in handling the request.</param>
-	/// <param name="ctx">HTTP context of the request.</param>
-	/// <returns><see langword="true"/> if the request has been cancelled.</returns>
-	private static bool IsCancelled<T>(Result<T> result, HttpContext ctx) =>
-		result.IsCancelled() || ctx.RequestAborted.IsCancellationRequested;
 
 	[Failure("An exception occurred while matching the route.")]
 	private static partial Failure MatchError(Exception ex);

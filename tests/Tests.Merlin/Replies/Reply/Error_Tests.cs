@@ -40,7 +40,7 @@ public class Error_Tests
 				{ nameof(FailureKind.Forbidden), StatusCodes.Status403Forbidden },
 				{ nameof(FailureKind.NotFound), StatusCodes.Status404NotFound },
 				{ nameof(FailureKind.Conflict), StatusCodes.Status409Conflict },
-				{ nameof(FailureKind.Cancelled), StatusCodes.Status499ClientClosedRequest },
+				{ nameof(FailureKind.Cancelled), StatusCodes.Status500InternalServerError },
 				{ nameof(FailureKind.Unavailable), StatusCodes.Status503ServiceUnavailable },
 				{ nameof(FailureKind.Timeout), StatusCodes.Status504GatewayTimeout },
 				{ nameof(FailureKind.Unexpected), StatusCodes.Status500InternalServerError },
@@ -269,7 +269,7 @@ public class Error_Tests
 			var result = await ProblemAsync(failure);
 
 			// Assert
-			// 499 is a 4xx, but the client has gone and the message may be an exception's
+			// a 5xx, and the message may be an exception's
 			Assert.False(result.TryGetProperty("detail", out _));
 			Assert.DoesNotContain(message, result.GetRawText());
 		}
@@ -311,7 +311,7 @@ public class Error_Tests
 				{ nameof(FailureKind.Forbidden), "Forbidden" },
 				{ nameof(FailureKind.NotFound), "Not Found" },
 				{ nameof(FailureKind.Conflict), "Conflict" },
-				{ nameof(FailureKind.Cancelled), "Client Closed Request" },
+				{ nameof(FailureKind.Cancelled), "Internal Server Error" },
 				{ nameof(FailureKind.Unavailable), "Service Unavailable" },
 				{ nameof(FailureKind.Timeout), "Gateway Timeout" },
 				{ nameof(FailureKind.Unexpected), "Internal Server Error" },
