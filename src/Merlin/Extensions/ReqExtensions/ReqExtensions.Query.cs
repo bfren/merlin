@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Globalization;
 using Wrap;
 using Wrap.Extensions;
 
@@ -13,7 +14,7 @@ public static partial class ReqExtensions
 	/// Get a required query string value, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with Wrap's <c>F.DefaultCulture</c>. A repeated key (<c>?page=1&amp;page=2</c>) uses the first value.
+	/// Values parse with the invariant culture. A repeated key (<c>?page=1&amp;page=2</c>) uses the first value.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -32,8 +33,8 @@ public static partial class ReqExtensions
 	/// Get an optional query string value, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// A value that cannot be parsed is treated the same as a missing value. Values parse with Wrap's <c>F.DefaultCulture</c>,
-	/// and a repeated key uses the first value.
+	/// A value that cannot be parsed is treated the same as a missing value. Values parse with the invariant culture, and
+	/// a repeated key uses the first value.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -43,7 +44,7 @@ public static partial class ReqExtensions
 		where T : IParsable<T> =>
 		@this.Query.TryGetValue(name, out var x) switch
 		{
-			true when T.TryParse(x[0]?.ToString(), F.DefaultCulture, out var y) =>
+			true when T.TryParse(x[0]?.ToString(), CultureInfo.InvariantCulture, out var y) =>
 				y,
 
 			_ =>
