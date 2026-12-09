@@ -26,8 +26,9 @@ namespace Merlin.Routes.Templates;
 /// also accepts exponents (<c>1e5</c>), <c>NaN</c> and <c>Infinity</c>; <c>decimal</c> accepts neither.
 /// </para>
 /// <para>
-/// Dates and times are ISO 8601. <c>dateonly</c> is <c>yyyy-MM-dd</c> only. <c>timeonly</c> is written
-/// <c>HH:mm:ss</c>, with fractional seconds when there are any. <c>datetime</c> is a <see cref="DateTimeOffset"/>,
+/// Dates and times are ISO 8601, read in exact forms with no spaces around them. <c>dateonly</c> is <c>yyyy-MM-dd</c>
+/// only. <c>timeonly</c> is written <c>HH:mm:ss</c>, with fractional seconds when there are any, and reads <c>HH:mm</c>
+/// too (what <c>&lt;input type="time"&gt;</c> sends). <c>datetime</c> is a <see cref="DateTimeOffset"/>,
 /// written in the round-trip <c>O</c> form: an offset is kept as sent, and a value without one is UTC, not the server's
 /// time zone. It reads <c>yyyy-MM-ddTHH:mm</c>, with optional seconds and fractional seconds, and an optional <c>Z</c> or
 /// offset: what <c>&lt;input type="datetime-local"&gt;</c>, JavaScript's <c>toISOString()</c> and the <c>O</c> form send.
@@ -53,11 +54,12 @@ public sealed partial class ParamTypes
 		"O";
 
 	/// <summary>
-	/// ISO 8601 date and time forms <c>datetime</c> accepts: minutes, with optional seconds and fraction, and an optional
-	/// offset (without one, the value is UTC).
+	/// ISO 8601 date and time with no zone, used to format a <see cref="DateTime"/> that has no param type (a query or
+	/// catch-all value): a <see cref="DateTime"/> is a clock time, and with a zone <see cref="DateTime.TryParse(string?, IFormatProvider?, out DateTime)"/>
+	/// would read it back converted to the server's time zone.
 	/// </summary>
-	internal static readonly string[] DateTimeParseFormats =
-		["yyyy-MM-dd'T'HH':'mmK", "yyyy-MM-dd'T'HH':'mm':'ss.FFFFFFFK"];
+	internal const string ClockTimeFormat =
+		"yyyy-MM-dd'T'HH':'mm':'ss.FFFFFFF";
 
 	/// <summary>
 	/// ISO 8601 time, used to format <c>timeonly</c> values: fractional seconds are written only when there are any, and
@@ -65,6 +67,20 @@ public sealed partial class ParamTypes
 	/// </summary>
 	internal const string TimeOnlyFormat =
 		"HH':'mm':'ss.FFFFFFF";
+
+	/// <summary>
+	/// ISO 8601 date and time forms <c>datetime</c> accepts: minutes, with optional seconds and fraction, and an optional
+	/// offset (without one, the value is UTC).
+	/// </summary>
+	private static readonly string[] DateTimeParseFormats =
+		["yyyy-MM-dd'T'HH':'mmK", "yyyy-MM-dd'T'HH':'mm':'ss.FFFFFFFK"];
+
+	/// <summary>
+	/// ISO 8601 time forms <c>timeonly</c> accepts: minutes, with optional seconds and fraction - <c>&lt;input type="time"&gt;</c>
+	/// sends <c>10:30</c>.
+	/// </summary>
+	private static readonly string[] TimeOnlyParseFormats =
+		["HH':'mm", TimeOnlyFormat];
 
 	private readonly Dictionary<string, ParamType> types = new(StringComparer.OrdinalIgnoreCase)
 	{
@@ -80,14 +96,19 @@ public sealed partial class ParamTypes
 			v = ok ? d : null;
 			return ok;
 		}, FormatWith<DateOnly>(DateOnlyFormat)),
-		["timeonly"] = ParamType.Create<TimeOnly>("timeonly", 10, FormatWith<TimeOnly>(TimeOnlyFormat)),
+		["timeonly"] = new("timeonly", typeof(TimeOnly), 10, static (s, [NotNullWhen(true)] out v) =>
+		{
+			var ok = TimeOnly.TryParseExact(s, TimeOnlyParseFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t);
+			v = ok ? t : null;
+			return ok;
+		}, FormatWith<TimeOnly>(TimeOnlyFormat)),
 		["datetime"] = new("datetime", typeof(DateTimeOffset), 20, static (s, [NotNullWhen(true)] out v) =>
 		{
 			var ok = DateTimeOffset.TryParseExact(s, DateTimeParseFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d);
 			v = ok ? d : null;
 			return ok;
 		}, FormatWith<DateTimeOffset>(DateTimeFormat)),
-		["string"] = ParamType.Create<string>("string", 100)
+		["string"] = ParamType.Create<string>("string", 100)   // the default for {name}
 	};
 
 	/// <summary>

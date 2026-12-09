@@ -19,8 +19,9 @@ namespace Merlin.Routes.Templates;
 public sealed record class ParamType(string Name, Type Type, int Priority, TryParseValue TryParse, FormatValue FormatValue)
 {
 	/// <summary>
-	/// Format a value with the invariant culture: dates and times as ISO 8601 (the formats in <see cref="ParamTypes"/>),
-	/// other <see cref="IFormattable"/> values with no format string, and anything else with <see cref="object.ToString"/>.
+	/// Format a value with the invariant culture: dates and times as ISO 8601 (the formats in <see cref="ParamTypes"/>,
+	/// with a <see cref="DateTime"/> written as a clock time with no zone), other <see cref="IFormattable"/> values with no
+	/// format string, and anything else with <see cref="object.ToString"/>.
 	/// </summary>
 	internal static readonly FormatValue DefaultFormatValue =
 		v => v switch
@@ -32,7 +33,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 						y.ToString(ParamTypes.DateOnlyFormat, CultureInfo.InvariantCulture),
 
 					DateTime y =>
-						y.ToString(ParamTypes.DateTimeFormat, CultureInfo.InvariantCulture),
+						y.ToString(ParamTypes.ClockTimeFormat, CultureInfo.InvariantCulture),
 
 					DateTimeOffset y =>
 						y.ToString(ParamTypes.DateTimeFormat, CultureInfo.InvariantCulture),

@@ -4,7 +4,8 @@
 namespace Merlin.Domain;
 
 /// <summary>
-/// Format a value.
+/// Format a route value as URL text, before it is escaped: the text must be what the param type's
+/// <see cref="TryParseValue"/> reads, or building the URL fails.
 /// </summary>
 /// <param name="value">The value to format.</param>
 /// <returns>Formatted string.</returns>
