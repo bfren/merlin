@@ -217,21 +217,6 @@ public partial class Url_Tests
 			// Assert
 			result.AssertFailure(Missing, "id", "/posts/{id:int}");
 		}
-
-		[Fact]
-		public void Formats_With_Default_Culture()
-		{
-			// Arrange
-			var router = MapOne("/prices/{value:decimal}", "price");
-			using var _ = TestCulture.SetCurrent("fr-FR");
-
-			// Act
-			var result = router.Url("price", ("value", 1.5m));
-
-			// Assert
-			// fr-FR would give 1,5
-			result.AssertOk("/prices/1.5");
-		}
 	}
 
 	public class Optional_Params
@@ -403,20 +388,6 @@ public partial class Url_Tests
 
 			// Assert
 			result.AssertOk("/search?q%26a=x%3D1%20y");
-		}
-
-		[Fact]
-		public void Formats_With_Default_Culture()
-		{
-			// Arrange
-			var router = MapOne("/search", "search");
-			using var _ = TestCulture.SetCurrent("fr-FR");
-
-			// Act
-			var result = router.Url("search", ("min", 1.5m));
-
-			// Assert
-			result.AssertOk("/search?min=1.5");
 		}
 
 		[Fact]

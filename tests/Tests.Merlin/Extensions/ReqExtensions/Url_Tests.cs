@@ -102,7 +102,9 @@ public class Url_Tests
 			{ "double", 2.5d },
 			{ "guid", Guid.NewGuid() },
 			{ "bool", true },
-			// dateonly, timeonly and datetime need each param type to format its own values: #85
+			{ "dateonly", new DateOnly(2026, 12, 7) },
+			{ "timeonly", new TimeOnly(10, 30, 15, 250) },
+			{ "datetime", new DateTimeOffset(2026, 11, 28, 10, 0, 0, 123, TimeSpan.FromHours(2)) },
 			{ "string", "a b?c#d" }
 		};
 
