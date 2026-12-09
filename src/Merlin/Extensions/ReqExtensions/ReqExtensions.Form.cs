@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -23,7 +24,8 @@ public static partial class ReqExtensions
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <returns>
-	/// The bound value, or a failure if the body is not a form or a field cannot be converted.
+	/// The bound value, or a failure if the type is not registered, the body is not a form or cannot be read
+	/// (e.g. it breaks one of the server's form or body size limits), or a field cannot be converted.
 	/// </returns>
 	public static Task<Result<T>> Form<T>(this Req @this) =>
 		@this.JsonOptions.TryGetTypeInfo<T>(out var info)
@@ -41,7 +43,8 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="info">Source-generated type information for <typeparamref name="T"/>.</param>
 	/// <returns>
-	/// The bound value, or a failure if the body is not a form or a field cannot be converted.
+	/// The bound value, or a failure if the body is not a form or cannot be read (e.g. it breaks one of the
+	/// server's form or body size limits), or a field cannot be converted.
 	/// </returns>
 	private static async Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info)
 	{
@@ -77,6 +80,11 @@ public static partial class ReqExtensions
 				? path[2..].Split('[')[0]
 				: path
 			);
+		}
+		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+		{
+			// a body that breaks one of ASP.NET's limits, or is malformed, is the client's fault
+			return FormBodyIsNotReadable();
 		}
 		catch (Exception ex)
 		{
@@ -179,4 +187,7 @@ public static partial class ReqExtensions
 
 	[Failure("Form field {Name} is not valid.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure InvalidField(string name);
+
+	[Failure("Request body could not be read.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure FormBodyIsNotReadable();
 }
