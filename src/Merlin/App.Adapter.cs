@@ -160,9 +160,10 @@ public sealed partial class App
 	/// <see cref="Reply.Error"/> doesn't throw, and <see cref="Reply.WriteAsync"/> returns anything thrown as a failure.
 	/// </para>
 	/// <para>
-	/// If the response has started, what has been sent is kept. If the failed reply left bytes in the body writer
-	/// without flushing them, they can't be taken back and would be sent ahead of the error reply, so the request is
-	/// aborted instead. Otherwise the headers the failed reply set are removed (headers set before Merlin ran, such as
+	/// If the response has started, it can't be replaced: a handler that wrote the body itself keeps what it sent, but
+	/// a reply that failed part way is aborted, so the client sees a broken connection rather than a clean, cut-off body.
+	/// If the failed reply left bytes in the body writer without flushing them, they can't be taken back and would be
+	/// sent ahead of the error reply, so the request is aborted instead. Otherwise the headers the failed reply set are removed (headers set before Merlin ran, such as
 	/// CORS, are kept) and the error reply is written, with its own status and headers; a failure writing it is logged
 	/// too, unless the client has gone.
 	/// </para>
@@ -177,9 +178,14 @@ public sealed partial class App
 	{
 		logger.TryLog(failure);
 
-		// what has already been sent stays sent
+		// a started response can't be replaced: abort a reply that failed part way, so it doesn't end cleanly
 		if (ctx.Response.HasStarted)
 		{
+			if (original is Ok<Reply>)
+			{
+				ctx.Abort();
+			}
+
 			return;
 		}
 
