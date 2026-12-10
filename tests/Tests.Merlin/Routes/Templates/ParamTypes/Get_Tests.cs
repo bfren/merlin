@@ -123,7 +123,7 @@ public class Get_Tests
 		Assert.False(result);
 	}
 
-	[Collection(nameof(DefaultCultureCollection))]
+	[Collection(nameof(DisplayCultureCollection))]
 	public class Culture
 	{
 		[Theory]
@@ -133,7 +133,7 @@ public class Get_Tests
 			// Arrange
 			var type = new ParamTypes().Get(name);
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 
 			// Act
 			var formatted = type.FormatValue(value);

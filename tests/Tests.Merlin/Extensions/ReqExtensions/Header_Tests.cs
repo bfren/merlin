@@ -111,7 +111,7 @@ public class Header_Tests
 		}
 	}
 
-	[Collection(nameof(DefaultCultureCollection))]
+	[Collection(nameof(DisplayCultureCollection))]
 	public class Culture
 	{
 		[Fact]
@@ -120,9 +120,9 @@ public class Header_Tests
 			// Arrange
 			var req = NewReqWithHeaders(("X-Price", "1.5"));
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 			// de-DE reads "." as a group separator
-			Assert.Equal(15m, decimal.Parse("1.5", F.DefaultCulture));
+			Assert.Equal(15m, decimal.Parse("1.5", F.DisplayCulture));
 
 			// Act
 			var result = req.Header<decimal>("X-Price");

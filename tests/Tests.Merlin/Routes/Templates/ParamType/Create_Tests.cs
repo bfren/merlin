@@ -127,7 +127,7 @@ public class Create_Tests
 		Assert.Equal(formatted, result);
 	}
 
-	[Collection(nameof(DefaultCultureCollection))]
+	[Collection(nameof(DisplayCultureCollection))]
 	public class Culture
 	{
 		[Fact]
@@ -136,9 +136,9 @@ public class Create_Tests
 			// Arrange
 			var type = ParamType.Create<decimal>(Rnd.Str, Rnd.Int);
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 			// de-DE reads "." as a group separator
-			Assert.Equal(15m, decimal.Parse("1.5", F.DefaultCulture));
+			Assert.Equal(15m, decimal.Parse("1.5", F.DisplayCulture));
 
 			// Act
 			var result = type.TryParse("1.5", out var parsed);
@@ -154,9 +154,9 @@ public class Create_Tests
 			// Arrange
 			var type = ParamType.Create<decimal>(Rnd.Str, Rnd.Int);
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 			// de-DE writes 1,5
-			Assert.Equal("1,5", 1.5m.ToString(F.DefaultCulture));
+			Assert.Equal("1,5", 1.5m.ToString(F.DisplayCulture));
 
 			// Act
 			var result = type.FormatValue(1.5m);

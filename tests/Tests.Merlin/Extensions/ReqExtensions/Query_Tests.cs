@@ -140,7 +140,7 @@ public class Query_Tests
 		}
 	}
 
-	[Collection(nameof(DefaultCultureCollection))]
+	[Collection(nameof(DisplayCultureCollection))]
 	public class Culture
 	{
 		[Fact]
@@ -150,9 +150,9 @@ public class Query_Tests
 			// <input type="number"> sends a "." decimal point whatever the user's locale
 			var req = NewReq(query: "?price=1.5");
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 			// de-DE reads "." as a group separator
-			Assert.Equal(15m, decimal.Parse("1.5", F.DefaultCulture));
+			Assert.Equal(15m, decimal.Parse("1.5", F.DisplayCulture));
 
 			// Act
 			var result = req.Query<decimal>("price");
@@ -168,9 +168,9 @@ public class Query_Tests
 			var input = "25/11/2026";
 			var req = NewReq(query: $"?from={Uri.EscapeDataString(input)}");
 			using var current = TestCulture.SetCurrent("en-GB");
-			using var @default = TestCulture.SetDefault("en-GB");
+			using var @default = TestCulture.SetDisplay("en-GB");
 			// en-GB reads it as 25 November
-			Assert.True(DateOnly.TryParse(input, F.DefaultCulture, out _));
+			Assert.True(DateOnly.TryParse(input, F.DisplayCulture, out _));
 
 			// Act
 			var result = req.Query<DateOnly>("from");

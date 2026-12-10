@@ -350,14 +350,14 @@ public partial class Match_Tests
 			}
 		}
 
-		[Collection(nameof(DefaultCultureCollection))]
+		[Collection(nameof(DisplayCultureCollection))]
 		public class Ignores_Default_Culture
 		{
 			[Fact]
 			public void Decimal_Uses_Invariant_Separators()
 			{
 				// Arrange
-				using var culture = TestCulture.SetDefault("de-DE");
+				using var culture = TestCulture.SetDisplay("de-DE");
 
 				// Act
 				var point = MatchOne("/prices/{p:decimal}", "/prices/1.5");
@@ -372,7 +372,7 @@ public partial class Match_Tests
 			public void Double_Uses_Invariant_Separators()
 			{
 				// Arrange
-				using var culture = TestCulture.SetDefault("de-DE");
+				using var culture = TestCulture.SetDisplay("de-DE");
 
 				// Act
 				var point = MatchOne("/points/{d:double}", "/points/1.5");
@@ -388,7 +388,7 @@ public partial class Match_Tests
 			{
 				// Arrange
 				using var current = TestCulture.SetCurrent("en-US");
-				using var @default = TestCulture.SetDefault("de-DE");
+				using var @default = TestCulture.SetDisplay("de-DE");
 
 				// Act
 				var result = MatchOne("/events/{day:dateonly}", "/events/2026-11-25");

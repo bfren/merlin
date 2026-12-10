@@ -17,7 +17,7 @@ namespace Merlin.Routes.Templates;
 /// Built in: <c>int</c>, <c>guid</c>, <c>bool</c>, <c>dateonly</c> and <c>timeonly</c> (priority 10), <c>long</c> and
 /// <c>datetime</c> (20), <c>decimal</c> (30), <c>double</c> (40), and <c>string</c> (100), which an untyped <c>{name}</c>
 /// uses. Names ignore case. Values parse and format with the invariant culture, whatever the app's
-/// <c>F.DefaultCulture</c> or the server's culture, because clients write URLs that way whatever the user's locale.
+/// <c>F.DisplayCulture</c> or the server's culture, because clients write URLs that way whatever the user's locale.
 /// </para>
 /// <para>
 /// Numbers follow each type's own parsing rules, with the invariant symbols. <c>int</c> and <c>long</c> accept digits,

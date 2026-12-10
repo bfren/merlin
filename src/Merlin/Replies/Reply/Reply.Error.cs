@@ -19,7 +19,7 @@ public abstract partial record class Reply
 	/// <remarks>
 	/// The status comes from the failure's <see cref="FailureKind"/> (500 for cancelled, unexpected, unspecified and custom kinds),
 	/// and the title is its standard reason phrase. A 4xx reply has the failure's message, with its args filled in (formatted with Wrap's
-	/// <c>F.DefaultCulture</c>), as <c>detail</c>;
+	/// <c>F.DisplayCulture</c>), as <c>detail</c>;
 	/// a 5xx reply has no <c>detail</c>, so internal details are not sent to the client.
 	/// A placeholder whose arg throws when it is formatted is left as written, so this never throws.
 	/// </remarks>
@@ -55,7 +55,7 @@ public abstract partial record class Reply
 	/// (<c>"Value {Name} is not {Number}."</c>), so <see cref="string.Format(string, object?[])"/> can't fill them.
 	/// </summary>
 	/// <remarks>
-	/// Args are formatted with Wrap's <c>F.DefaultCulture</c>. A placeholder with no arg left is kept as written, and so
+	/// Args are formatted with Wrap's <c>F.DisplayCulture</c>. A placeholder with no arg left is kept as written, and so
 	/// is one whose arg throws when it is formatted, so this never throws.
 	/// </remarks>
 	/// <param name="message">Failure message (<see langword="null"/> or empty gives an empty string).</param>
@@ -83,7 +83,7 @@ public abstract partial record class Reply
 
 			try
 			{
-				return Convert.ToString(args[i++], F.DefaultCulture) ?? string.Empty;
+				return Convert.ToString(args[i++], F.DisplayCulture) ?? string.Empty;
 			}
 			catch (Exception)
 			{
