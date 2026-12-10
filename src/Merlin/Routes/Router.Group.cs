@@ -21,21 +21,22 @@ public sealed partial class Router
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		return new(this, DisallowEmpty(path, nameof(Group)));
+		return new(this, hooks, DisallowEmpty(path, nameof(Group)));
 	}
 
 	/// <summary>
 	/// Start a group nested in an existing one.
 	/// </summary>
 	/// <param name="existing">Path prefix of the existing group, without leading or trailing slashes.</param>
+	/// <param name="parent">Hooks of the existing group, which the nested group's hooks run inside.</param>
 	/// <param name="path">Path prefix to add - leading and trailing whitespace and slashes are ignored.</param>
 	/// <returns>A builder to map routes in the nested group.</returns>
 	/// <exception cref="System.InvalidOperationException">The router is locked, or <paramref name="path"/> is <see langword="null"/>, empty or only whitespace and slashes.</exception>
-	internal GroupBuilder Group(string existing, string path)
+	internal GroupBuilder Group(string existing, Hooks parent, string path)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		return new(this, $"{existing}{Sep}{DisallowEmpty(path, nameof(Group))}");
+		return new(this, parent, $"{existing}{Sep}{DisallowEmpty(path, nameof(Group))}");
 	}
 }

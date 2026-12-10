@@ -4,13 +4,14 @@
 using Merlin.Domain;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Router_Tests;
 
 public partial class Add_Tests
 {
 	private static Exception? Add(Router router, Method method, string source) =>
-		Record.Exception(() => router.Add(method, Template.Parse(source, router.Types), Substitute.For<HandlerAsync>()));
+		Record.Exception(() => router.Add(method, Template.Parse(source, router.Types), new(M.None), _ => Substitute.For<HandlerAsync>()));
 
 	public class Duplicates
 	{

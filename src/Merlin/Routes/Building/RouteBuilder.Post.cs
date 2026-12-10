@@ -6,7 +6,7 @@ using Merlin.Domain;
 
 namespace Merlin.Routes.Building;
 
-public sealed partial class RouteBuilder
+public partial class RouteBuilder
 {
 	/// <summary>
 	/// Handle POST requests to this route with a synchronous handler.

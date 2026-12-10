@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Building.RouteBuilder_Tests;
 
@@ -39,8 +40,8 @@ public class Map_Tests
 			.Map("/b").Post(Substitute.For<HandlerAsync>());
 
 		// Assert
-		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Get, a, Substitute.For<HandlerAsync>()));
-		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Post, b, Substitute.For<HandlerAsync>()));
+		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Get, a, new(M.None), _ => Substitute.For<HandlerAsync>()));
+		Assert.Throws<InvalidOperationException>(() => router.Add(Method.Post, b, new(M.None), _ => Substitute.For<HandlerAsync>()));
 	}
 
 	[Fact]

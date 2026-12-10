@@ -40,7 +40,8 @@ internal sealed class Container
 	/// <typeparam name="T">Service type.</typeparam>
 	/// <returns>The service.</returns>
 	/// <exception cref="InvalidOperationException">The service is not registered, or is registered as scoped or transient.</exception>
-	public T Get<T>() where T : notnull =>
+	public T Get<T>()
+		where T : notnull =>
 		Registration(typeof(T)) switch
 		{
 			Some<ServiceDescriptor>({ Lifetime: ServiceLifetime.Singleton }) =>
