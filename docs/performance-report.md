@@ -22,10 +22,11 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 | 8 | Write bodies through `response.BodyWriter`: text and HTML encoded straight into the pipe, JSON serialised to it | `Replies/*.cs` | −40 | −56 | −56 |
 | | *After 1–8* (30 November) | | *120* | *280* | *136* |
 | 9 | `Req` carries the `Router`, for `req.Url` (#87) | `Req.cs` | +8 | +8 | 0 |
-| 10 | Problems can carry extension members, and `[JsonExtensionData]` leaves `Problem` without a source-generated fast path (#82; kept, #100) | `Replies/Problem.cs` | 0 | 0 | +312 |
-| | **Now** (10 December, Windows) | | **128** | **288** | **448** |
+| 10 | Problems can carry extension members, and `[JsonExtensionData]` leaves `Problem` without a source-generated fast path (#82) | `Replies/Problem.cs` | 0 | 0 | +312 |
+| 11 | Extension members move to `ProblemWithAdditional`, so a problem without any is written on the fast path again (#100) | `Replies/ProblemReply.cs` | 0 | 0 | −312 |
+| | **Now** (10 December, Windows) | | **128** | **288** | **136** |
 
-Changes 9 and 10 came with features. A third, a `Some` allocated on every match (+24 B, #30), was fixed in #100.
+Changes 9 and 10 came with features. A third, a `Some` allocated on every match (+24 B, #30), was Wrap boxing a struct in unoptimised (Tier-0) code, and went with Wrap 3.0.0-beta.3 (#100, [wrap#235](https://github.com/bfren/wrap/issues/235)). `Benchmark.Allocations` runs each piece for about a millisecond, so it mostly measures Tier-0 code: run it with `DOTNET_TieredCompilation=0` as well to see fully optimised figures. On 10 December every whole-request figure was the same both ways.
 
 Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [Replies](design/replies.md), [Routing](design/routing.md) and [Hosting](design/hosting.md).
 
@@ -50,7 +51,7 @@ What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (56 B
 | Option | Saves (B per request) | Cost |
 | --- | --- | --- |
 | A small array-backed `RouteValuesDictionary` instead of wrapping `ImmutableDictionary` | Part of the 128 B measured per route value | Its public surface can stay the same |
-| Serialise the 404 problem body once and write the bytes | Part of the 528 B measured for writing it (216 B before #82) | A special case for one reply |
+| Serialise the 404 problem body once and write the bytes | Part of the 216 B measured for writing it | A special case for one reply |
 | JSON: part of the 136 B per `JsonReply` write is the serializer's own state | Unknown | Inside `System.Text.Json` |
 | Server GC as the default for apps, which on .NET 11 turns DATAS on by itself (`buildTransitive/Merlin.targets`) | No bytes (the same per request in both modes), and much less memory. On 9 December on 4-core Linux, with the app and `wrk` on separate cores, Merlin AOT used 30 MB under load against 265 MB with workstation GC (as in the earlier 256 MB run), and Merlin JIT 86 MB against 317 MB; on a Mac, 29 MB against 35 MB. Throughput was the same within noise (AOT 1–6% faster, JIT 2–4% slower) | Done ([Hosting](design/hosting.md), #67) |
 
@@ -58,7 +59,7 @@ A route value itself (the captured string, and a box for a typed value) has to b
 
 ## End-to-end check
 
-Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response. These figures are from 30 November and weren't measured again: changes 9 and 10 above add 8 B to each matched route and 312 B to a 404.
+Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response. These figures are from 30 November and weren't measured again: change 9 above adds 8 B to each matched route, and changes 10 and 11 cancel out.
 
 | Endpoint | Merlin before (JIT) | Merlin now (JIT) | ASP.NET (JIT) | Merlin now (AOT) | ASP.NET (AOT) |
 | --- | --- | --- | --- | --- | --- |

@@ -13,13 +13,13 @@ namespace Merlin.Domain;
 internal readonly union MappedHandler(Handler, HandlerAsync, HandlerFactory)
 {
 	/// <summary>
-	/// Gets the handler used for requests, or <see langword="null"/> while this is still a <see cref="HandlerFactory"/>
+	/// Gets the handler used for requests, or <see cref="None"/> while this is still a <see cref="HandlerFactory"/>
 	/// (before the router is locked).
 	/// </summary>
 	/// <remarks>
-	/// <see cref="Routes.Router.Match"/> treats a route with no resolved handler as no match. Nullable rather than a
-	/// <see cref="Maybe{T}"/>, because this is read on every match and a <see cref="Some{T}"/> would allocate each time
-	/// (24 B per request, measured in issue #100); <see cref="RequestHandler"/> is a struct, so the nullable allocates nothing.
+	/// <see cref="Routes.Router.Match"/> treats a route with no resolved handler as no match. This is read on every match,
+	/// and a <see cref="Some{T}"/> of a struct such as <see cref="RequestHandler"/> allocates nothing from Wrap 3.0.0-beta.3
+	/// (before that it allocated 24 B in unoptimised code: issue #100), so it needs no nullable.
 	/// </remarks>
 	internal Maybe<RequestHandler> Resolved =>
 		this switch
