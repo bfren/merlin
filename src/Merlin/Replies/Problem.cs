@@ -1,26 +1,72 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Wrap;
 
 namespace Merlin.Replies;
 
 /// <summary>
-/// Problem details for an HTTP error reply, as defined by RFC 9457 and written as <c>application/problem+json</c>.
+/// The standard members of an RFC 9457 problem, for an HTTP error reply written as <c>application/problem+json</c>.
 /// </summary>
 /// <remarks>
-/// Member names and null handling are fixed by attributes, and extension members are already JSON, so the RFC 9457 format
-/// is the same whatever JSON options are used.
+/// <para>
+/// Member names and null handling are fixed by attributes, so the RFC 9457 format is the same whatever JSON options are used.
+/// Extension members (RFC 9457 section 3.2), e.g. a trace id, are not part of a problem: pass them to
+/// <see cref="Reply.Problem(Problem, IReadOnlyDictionary{string, JsonElement})"/>, or use a <see cref="ProblemWithAdditional"/>.
+/// </para>
+/// <para>
+/// Not sealed only so <see cref="ProblemWithAdditional"/> can add extension members. To read problem JSON and keep its
+/// extension members, use <see cref="Read(string)"/>.
+/// </para>
 /// </remarks>
-public sealed record class Problem
+public partial record class Problem
 {
 	/// <summary>
-	/// Names of the standard members, which <see cref="Additional"/> may not use as keys (compared ignoring case).
+	/// Read problem JSON, keeping any extension members.
+	/// </summary>
+	/// <remarks>
+	/// Standard member names are matched as written (<c>title</c>, not <c>Title</c>). The result is a
+	/// <see cref="ProblemWithAdditional"/> when the JSON has extension members, so a reply made from it writes them back.
+	/// </remarks>
+	/// <param name="json">Problem JSON.</param>
+	/// <returns>The problem: a <see cref="ProblemWithAdditional"/> if the JSON has extension members, otherwise a
+	/// <see cref="Problem"/> - or an <c>Invalid</c> failure if <paramref name="json"/> is the JSON <c>null</c> or not valid
+	/// problem JSON (e.g. <c>status</c> is missing).</returns>
+	/// <exception cref="System.ArgumentNullException"><paramref name="json"/> is <see langword="null"/>.</exception>
+	public static Result<Problem> Read(string json)
+	{
+		try
+		{
+			// a problem with extension members is returned as it is, so a reply made from it writes them back
+			return JsonSerializer.Deserialize(json, Json.Default.ProblemWithAdditional) switch
+			{
+				{ Additional.Count: > 0 } problem =>
+					problem,
+
+				{ } problem =>
+					new Problem(problem),
+
+				_ =>
+					ProblemJsonIsNull()
+			};
+		}
+		catch (JsonException ex)
+		{
+			return ProblemJsonIsNotValid(ex.Path ?? "$");
+		}
+	}
+
+	[Failure("Problem JSON cannot be null.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure ProblemJsonIsNull();
+
+	[Failure("Problem JSON is not valid at {Path}.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure ProblemJsonIsNotValid(string path);
+
+	/// <summary>
+	/// Names of the standard members, which extension members may not use (compared ignoring case).
 	/// </summary>
 	internal static readonly string[] StandardMembers =
 		[
@@ -66,42 +112,4 @@ public sealed record class Problem
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 	public string? Instance { get; init; } =
 		null;
-
-	/// <summary>
-	/// Gets extension members (RFC 9457 section 3.2), e.g. a trace id, written after the standard members.
-	/// </summary>
-	/// <remarks>
-	/// Each key is written as the member name as it is, whatever naming or dictionary key policy is used, and each value as
-	/// the JSON it holds. A key may not be the name of a standard member, ignoring case, and a value may not be
-	/// <see langword="default"/>: <see cref="Reply.Problem(Problem)"/> returns a failure for either, and treats
-	/// <see langword="null"/> as empty. When problem JSON is read, members that aren't standard are added here. Empty by
-	/// default, using one shared instance, so a problem with no extension members allocates nothing for them.
-	/// </remarks>
-	[JsonExtensionData]
-	public IReadOnlyDictionary<string, JsonElement> Additional { get; init; } =
-		ImmutableDictionary<string, JsonElement>.Empty;
-
-	/// <summary>
-	/// Compare this problem with another, by value: extension members are equal when they have the same keys and their
-	/// values are the same JSON, in any order.
-	/// </summary>
-	/// <param name="other">Problem to compare with.</param>
-	/// <returns><see langword="true"/> if every member is equal.</returns>
-	public bool Equals(Problem? other) =>
-		other is not null
-		&& Title == other.Title
-		&& Status == other.Status
-		&& Type == other.Type
-		&& Detail == other.Detail
-		&& Instance == other.Instance
-		&& Additional.Count == other.Additional.Count
-		&& Additional.All(x => other.Additional.TryGetValue(x.Key, out var v) && JsonElement.DeepEquals(x.Value, v));
-
-	/// <summary>
-	/// Return a hash code from the standard members and the number of extension members, so it agrees with
-	/// <see cref="Equals(Problem?)"/>.
-	/// </summary>
-	/// <returns>A hash code.</returns>
-	public override int GetHashCode() =>
-		HashCode.Combine(Title, Status, Type, Detail, Instance, Additional.Count);
 }
