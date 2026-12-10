@@ -56,7 +56,7 @@ public abstract partial record class Reply
 	/// A fixed set, so a subclass whose content type changes per reply (e.g. a multipart boundary) can't grow it.
 	/// </remarks>
 	private static readonly FrozenDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
-		new[] { "application/json", "text/html; charset=utf-8", "text/plain; charset=utf-8" }
+		new[] { "application/json", "application/problem+json", "text/html; charset=utf-8", "text/plain; charset=utf-8" }
 			.ToFrozenDictionary(static t => t, BuildHeaders, StringComparer.Ordinal);
 
 	/// <summary>

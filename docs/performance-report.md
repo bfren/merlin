@@ -20,16 +20,22 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 | 6 | Sync handlers stay sync: `Matched.Handler` is the `RequestHandler` union, and the adapter calls a `Handler` without a `Task` | `Routing/RouteMatch.Matched.cs`, `App.cs` | −88 | −88 | 0 |
 | 7 | Walk the path as spans: no `Split`, literals looked up with `GetAlternateLookup<ReadOnlySpan<char>>`, and typed params parsed from the span (`ISpanParsable<T>`) | `Routing/Router.Match.cs`, `Routing/ParamType.cs` | −112 | −104 | −104 |
 | 8 | Write bodies through `response.BodyWriter`: text and HTML encoded straight into the pipe, JSON serialised to it | `Replies/*.cs` | −40 | −56 | −56 |
-| | **Now** (30 November) | | **120** | **280** | **136** |
+| | *After 1–8* (30 November) | | *120* | *280* | *136* |
+| 9 | `Req` carries the `Router`, for `req.Url` (#87) | `Req.cs` | +8 | +8 | 0 |
+| 10 | Problems can carry extension members, and `[JsonExtensionData]` leaves `Problem` without a source-generated fast path (#82) | `Replies/Problem.cs` | 0 | 0 | +312 |
+| 11 | Extension members move to `ProblemWithAdditional`, so a problem without any is written on the fast path again (#100) | `Replies/ProblemReply.cs` | 0 | 0 | −312 |
+| | **Now** (10 December, Windows) | | **128** | **288** | **136** |
+
+Changes 9 and 10 came with features. A third, a `Some` allocated on every match (+24 B, #30), was Wrap boxing a struct in unoptimised (Tier-0) code, and went with Wrap 3.0.0-beta.3 (#100, [wrap#235](https://github.com/bfren/wrap/issues/235)). `Benchmark.Allocations` runs each piece for about a millisecond, so it mostly measures Tier-0 code: run it with `DOTNET_TieredCompilation=0` as well to see fully optimised figures. On 10 December every whole-request figure was the same both ways.
 
 Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [Replies](design/replies.md), [Routing](design/routing.md) and [Hosting](design/hosting.md).
 
 The rest of the routes, now:
 
-| Request | Before 7–8 | Now |
-| --- | --- | --- |
-| `/hello/bob` | 488 | 328 |
-| `/posts/42` | 648 | 440 |
+| Request | Before 7–8 | After 1–8 | Now |
+| --- | --- | --- | --- |
+| `/hello/bob` | 488 | 328 | 336 |
+| `/posts/42` | 648 | 440 | 448 |
 
 ### API changes
 
@@ -40,7 +46,7 @@ Changes 1–6 are internal. Changes 7 and 8 each changed a public API (Merlin is
 
 ## What is left
 
-What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (48 B), the handler's `TextReply` (40 B) and `Matched` (32 B). All three are part of the request model.
+What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (56 B), the handler's `TextReply` (40 B) and `Matched` (32 B). All three are part of the request model.
 
 | Option | Saves (B per request) | Cost |
 | --- | --- | --- |
@@ -53,7 +59,7 @@ A route value itself (the captured string, and a box for a typed value) has to b
 
 ## End-to-end check
 
-Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response.
+Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response. These figures are from 30 November and weren't measured again: change 9 above adds 8 B to each matched route, and changes 10 and 11 cancel out.
 
 | Endpoint | Merlin before (JIT) | Merlin now (JIT) | ASP.NET (JIT) | Merlin now (AOT) | ASP.NET (AOT) |
 | --- | --- | --- | --- | --- | --- |

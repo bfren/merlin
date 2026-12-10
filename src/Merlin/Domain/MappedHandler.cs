@@ -17,7 +17,9 @@ internal readonly union MappedHandler(Handler, HandlerAsync, HandlerFactory)
 	/// (before the router is locked).
 	/// </summary>
 	/// <remarks>
-	/// <see cref="Routes.Router.Match"/> treats a route with no resolved handler as no match.
+	/// <see cref="Routes.Router.Match"/> treats a route with no resolved handler as no match. This is read on every match,
+	/// and a <see cref="Some{T}"/> of a struct such as <see cref="RequestHandler"/> allocates nothing from Wrap 3.0.0-beta.3
+	/// (before that it allocated 24 B in unoptimised code: issue #100), so it needs no nullable.
 	/// </remarks>
 	internal Maybe<RequestHandler> Resolved =>
 		this switch

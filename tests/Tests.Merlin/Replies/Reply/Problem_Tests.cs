@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using Wrap;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
@@ -15,7 +16,7 @@ public class Problem_Tests
 	public class Reply_Shape
 	{
 		[Fact]
-		public void Returns_JsonReply_With_Problem()
+		public void Returns_ProblemReply_With_Problem()
 		{
 			// Arrange
 			var problem = NewProblem();
@@ -24,7 +25,7 @@ public class Problem_Tests
 			var result = Reply.Problem(problem);
 
 			// Assert
-			var reply = Assert.IsType<JsonReply<Problem>>(result.AssertOk());
+			var reply = Assert.IsType<ProblemReply>(result.AssertOk());
 			Assert.Same(problem, reply.Content);
 		}
 
@@ -128,10 +129,10 @@ public class Problem_Tests
 	public class Extension_Members
 	{
 		private const string StandardMemberMessage =
-			"A Problem's Additional dictionary cannot contain the following as a key: {Keys}.";
+			"A problem's extension members cannot use the following names: {Keys}.";
 
-		private static Problem With(Dictionary<string, JsonElement> additional) =>
-			NewProblem() with { Additional = additional };
+		private static Result<Reply> With(Dictionary<string, JsonElement> additional) =>
+			Reply.Problem(NewProblem(), additional);
 
 		[Theory]
 		[InlineData("type")]
@@ -144,10 +145,10 @@ public class Problem_Tests
 		public void Standard_Member_Name_In_Any_Case_Returns_Failure(string name)
 		{
 			// Arrange
-			var problem = With(new() { [name] = JsonElement.Parse("1") });
+			var additional = new Dictionary<string, JsonElement> { [name] = JsonElement.Parse("1") };
 
 			// Act
-			var result = Reply.Problem(problem);
+			var result = With(additional);
 
 			// Assert
 			result.AssertFailure(StandardMemberMessage, name);
@@ -157,15 +158,15 @@ public class Problem_Tests
 		public void Failure_Lists_Every_Standard_Member_Name()
 		{
 			// Arrange
-			var problem = With(new()
+			var additional = new Dictionary<string, JsonElement>
 			{
 				["title"] = JsonElement.Parse("1"),
 				["traceId"] = JsonElement.Parse("2"),
 				["Detail"] = JsonElement.Parse("3")
-			});
+			};
 
 			// Act
-			var result = Reply.Problem(problem);
+			var result = With(additional);
 
 			// Assert
 			var failure = result.AssertFailure();
@@ -177,10 +178,10 @@ public class Problem_Tests
 		public void Failure_Is_A_Server_Error()
 		{
 			// Arrange
-			var problem = With(new() { ["title"] = JsonElement.Parse("1") });
+			var additional = new Dictionary<string, JsonElement> { ["title"] = JsonElement.Parse("1") };
 
 			// Act
-			var result = Reply.Problem(problem);
+			var result = With(additional);
 
 			// Assert
 			// a 4xx error reply would send the failure's message to the client
@@ -193,29 +194,30 @@ public class Problem_Tests
 		{
 			// Arrange
 			var name = Rnd.Str;
-			var problem = With(new() { [name] = default, ["traceId"] = JsonElement.Parse("1") });
+			var additional = new Dictionary<string, JsonElement> { [name] = default, ["traceId"] = JsonElement.Parse("1") };
 
 			// Act
-			var result = Reply.Problem(problem);
+			var result = With(additional);
 
 			// Assert
-			var failure = result.AssertFailure("A Problem's Additional dictionary cannot contain undefined values: {Keys}.", name);
-			Assert.Equal(Wrap.FailureKind.Unexpected, failure.Kind);
+			var failure = result.AssertFailure("A problem's extension members cannot have undefined values: {Keys}.", name);
+			Assert.Equal(FailureKind.Unexpected, failure.Kind);
 		}
 
 		[Fact]
 		public void Other_Names_Return_Reply()
 		{
 			// Arrange
-			var problem = With(new() { ["titles"] = JsonElement.Parse("1"), ["traceId"] = JsonElement.Parse("2") });
+			var problem = NewProblem();
+			var additional = new Dictionary<string, JsonElement> { ["titles"] = JsonElement.Parse("1"), ["traceId"] = JsonElement.Parse("2") };
 
 			// Act
-			var result = Reply.Problem(problem);
+			var result = Reply.Problem(problem, additional);
 
 			// Assert
-			var reply = Assert.IsType<JsonReply<Problem>>(result.AssertOk());
-			Assert.Equal(problem.Title, reply.Content.Title);
-			Assert.Equal(problem.Additional.OrderBy(x => x.Key), reply.Content.Additional.OrderBy(x => x.Key));
+			var reply = Assert.IsType<ProblemReply>(result.AssertOk());
+			Assert.Same(problem, reply.Content);
+			Assert.Equal(additional.OrderBy(x => x.Key), reply.Additional.OrderBy(x => x.Key));
 		}
 
 		[Fact]
@@ -223,7 +225,7 @@ public class Problem_Tests
 		{
 			// Arrange
 			var additional = new Dictionary<string, JsonElement> { ["traceId"] = JsonElement.Parse("1") };
-			var reply = Reply.Problem(With(additional)).AssertOk();
+			var reply = With(additional).AssertOk();
 			additional["title"] = JsonElement.Parse("\"changed\"");
 			additional["undefined"] = default;
 
@@ -239,18 +241,63 @@ public class Problem_Tests
 		}
 
 		[Fact]
-		public async Task Null_Is_Treated_As_Empty()
+		public void ProblemWithAdditional_Keeps_Its_Members()
 		{
 			// Arrange
-			var problem = new Problem { Title = "Not Found", Status = 404, Additional = null! };
+			var problem = new ProblemWithAdditional
+			{
+				Title = Rnd.Str,
+				Status = 400,
+				Additional = new Dictionary<string, JsonElement> { ["traceId"] = JsonElement.Parse("1") }
+			};
 
 			// Act
 			var result = Reply.Problem(problem);
 
 			// Assert
-			var (written, _, body) = await WriteAsync(result.AssertOk());
-			written.AssertOk();
-			Assert.Equal(/*lang=json,strict*/ """{"title":"Not Found","status":404}""", body);
+			var reply = Assert.IsType<ProblemReply>(result.AssertOk());
+			var (name, value) = Assert.Single(reply.Additional);
+			Assert.Equal("traceId", name);
+			Assert.Equal(1, value.GetInt32());
+		}
+
+		[Fact]
+		public void Members_Passed_In_Are_Added_And_Replace_Those_With_The_Same_Name()
+		{
+			// Arrange
+			var problem = new ProblemWithAdditional
+			{
+				Title = Rnd.Str,
+				Status = 400,
+				Additional = new Dictionary<string, JsonElement> { ["a"] = JsonElement.Parse("1"), ["b"] = JsonElement.Parse("2") }
+			};
+			var additional = new Dictionary<string, JsonElement> { ["b"] = JsonElement.Parse("3"), ["c"] = JsonElement.Parse("4") };
+
+			// Act
+			var result = Reply.Problem(problem, additional);
+
+			// Assert
+			var reply = Assert.IsType<ProblemReply>(result.AssertOk());
+			Assert.Equal(["a", "b", "c"], reply.Additional.Keys);
+			Assert.Equal([1, 3, 4], reply.Additional.Values.Select(v => v.GetInt32()));
+		}
+
+		[Fact]
+		public void Extension_Members_On_ProblemWithAdditional_Are_Checked()
+		{
+			// Arrange
+			var problem = new ProblemWithAdditional
+			{
+				Title = Rnd.Str,
+				Status = 400,
+				Additional = new Dictionary<string, JsonElement> { ["Title"] = JsonElement.Parse("1") }
+			};
+
+			// Act
+			var result = Reply.Problem(problem);
+
+			// Assert
+			result.AssertFailure(StandardMemberMessage, "Title");
 		}
 	}
 }

@@ -2,12 +2,13 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using Wrap.Testing;
 
-namespace Merlin.Replies.Problem_Tests;
+namespace Merlin.Replies.ProblemWithAdditional_Tests;
 
 public class Equals_Tests
 {
-	private static Problem New(string title, Dictionary<string, JsonElement> additional) =>
+	private static ProblemWithAdditional New(string title, Dictionary<string, JsonElement> additional) =>
 		new() { Title = title, Status = 400, Additional = additional };
 
 	[Fact]
@@ -33,10 +34,11 @@ public class Equals_Tests
 		var body = /*lang=json,strict*/ """{"title":"x","status":400,"a":1}""";
 
 		// Act
-		var p0 = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<Problem>());
-		var p1 = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<Problem>());
+		var p0 = Problem.Read(body).AssertOk();
+		var p1 = Problem.Read(body).AssertOk();
 
 		// Assert
+		Assert.IsType<ProblemWithAdditional>(p0);
 		Assert.Equal(p0, p1);
 	}
 

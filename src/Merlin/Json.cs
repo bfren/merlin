@@ -13,4 +13,5 @@ namespace Merlin;
 /// Has no options of its own: Merlin's types fix their wire format with attributes, so they work with any options.
 /// </remarks>
 [JsonSerializable(typeof(Problem))]
+[JsonSerializable(typeof(ProblemWithAdditional))]
 internal partial class Json : JsonSerializerContext;

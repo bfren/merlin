@@ -179,7 +179,7 @@ public class Error_Tests
 			var failure = R.Fail("Value {Number} is too big.", value).WithKind(FailureKind.Invalid);
 			var server = CultureInfo.CurrentCulture;
 			CultureInfo.CurrentCulture = new("de-DE");
-			Assert.NotEqual(value.ToString(F.DefaultCulture), value.ToString(CultureInfo.CurrentCulture));
+			Assert.NotEqual(value.ToString(F.DisplayCulture), value.ToString(CultureInfo.CurrentCulture));
 
 			// Act
 			JsonElement result;
@@ -193,7 +193,7 @@ public class Error_Tests
 			}
 
 			// Assert
-			Assert.Equal($"Value {value.ToString(F.DefaultCulture)} is too big.", result.GetProperty("detail").GetString());
+			Assert.Equal($"Value {value.ToString(F.DisplayCulture)} is too big.", result.GetProperty("detail").GetString());
 		}
 
 		private sealed class ThrowingToString

@@ -20,15 +20,15 @@ internal static class TestCulture
 	}
 
 	/// <summary>
-	/// Set <c>F.DefaultCulture</c> until the returned value is disposed, so a test can show that text shown to people follows
+	/// Set <c>F.DisplayCulture</c> until the returned value is disposed, so a test can show that text shown to people follows
 	/// it, and that URLs ignore it.
-	/// It is shared by every test, so only call this from a class in the <see cref="DefaultCultureCollection"/>.
+	/// It is shared by every test, so only call this from a class in the <see cref="DisplayCultureCollection"/>.
 	/// </summary>
-	public static IDisposable SetDefault(string name)
+	public static IDisposable SetDisplay(string name)
 	{
-		var previous = F.DefaultCulture;
-		F.DefaultCulture = new(name);
-		return new Restore(() => F.DefaultCulture = previous);
+		var previous = F.DisplayCulture;
+		F.DisplayCulture = new(name);
+		return new Restore(() => F.DisplayCulture = previous);
 	}
 
 	private sealed class Restore(Action restore) : IDisposable
@@ -39,8 +39,8 @@ internal static class TestCulture
 }
 
 /// <summary>
-/// Tests that change <c>F.DefaultCulture</c>: xUnit runs them on their own, after the parallel tests, so no other test
+/// Tests that change <c>F.DisplayCulture</c>: xUnit runs them on their own, after the parallel tests, so no other test
 /// sees the changed culture.
 /// </summary>
-[CollectionDefinition(nameof(DefaultCultureCollection), DisableParallelization = true)]
-public sealed class DefaultCultureCollection;
+[CollectionDefinition(nameof(DisplayCultureCollection), DisableParallelization = true)]
+public sealed class DisplayCultureCollection;

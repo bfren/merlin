@@ -189,7 +189,7 @@ public partial class Url_Tests
 		}
 	}
 
-	[Collection(nameof(DefaultCultureCollection))]
+	[Collection(nameof(DisplayCultureCollection))]
 	public class Culture
 	{
 		[Fact]
@@ -198,7 +198,7 @@ public partial class Url_Tests
 			// Arrange
 			var router = MapOne("/prices/{value:decimal}", "price");
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 
 			// Act
 			var result = router.Url("price", ("value", 1.5m));
@@ -214,7 +214,7 @@ public partial class Url_Tests
 			// Arrange
 			var router = MapOne("/prices/{value:decimal}", "price");
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 
 			// Act
 			var result = router.Url("price", ("value", 1.5d));
@@ -229,7 +229,7 @@ public partial class Url_Tests
 			// Arrange
 			var router = MapOne("/files/{path:*}", "files");
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 
 			// Act
 			var result = router.Url("files", ("path", 1.5m));
@@ -244,7 +244,7 @@ public partial class Url_Tests
 			// Arrange
 			var router = MapOne("/search", "search");
 			using var current = TestCulture.SetCurrent("de-DE");
-			using var @default = TestCulture.SetDefault("de-DE");
+			using var @default = TestCulture.SetDisplay("de-DE");
 
 			// Act
 			var result = router.Url("search", ("min", 1.5m));
