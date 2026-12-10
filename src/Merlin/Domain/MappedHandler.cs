@@ -21,16 +21,16 @@ internal readonly union MappedHandler(Handler, HandlerAsync, HandlerFactory)
 	/// <see cref="Maybe{T}"/>, because this is read on every match and a <see cref="Some{T}"/> would allocate each time
 	/// (24 B per request, measured in issue #100); <see cref="RequestHandler"/> is a struct, so the nullable allocates nothing.
 	/// </remarks>
-	internal RequestHandler? Resolved =>
+	internal Maybe<RequestHandler> Resolved =>
 		this switch
 		{
 			Handler h =>
-				h,
+				(RequestHandler)h,
 
 			HandlerAsync h =>
-				h,
+				(RequestHandler)h,
 
 			HandlerFactory =>
-				null
+				M.None
 		};
 }

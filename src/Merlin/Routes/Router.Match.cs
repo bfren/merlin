@@ -113,7 +113,7 @@ public sealed partial class Router
 			return node.Route switch
 			{
 				// a route ends at this node and its handler has been resolved
-				Some<NodeRoute>({ Handler.Resolved: { } h }) =>
+				Some<NodeRoute>({ Handler.Resolved: Some<RequestHandler>(var h) }) =>
 					new Matched(h, values),
 
 				// no route ends here (or the router isn't locked yet), so the caller backtracks
@@ -162,7 +162,7 @@ public sealed partial class Router
 		// at least one segment is left here, which a catch-all needs
 		return node.CatchAll switch
 		{
-			Some<NodeCatchAll>({ Name: var name, Route.Handler.Resolved: { } h }) =>
+			Some<NodeCatchAll>({ Name: var name, Route.Handler.Resolved: Some<RequestHandler>(var h) }) =>
 				new Matched(h, values.Add(name, CatchAllValue(rest))),
 
 			_ =>
