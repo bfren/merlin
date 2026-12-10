@@ -3,7 +3,7 @@
 # Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 # Requests per second and p99 latency for Merlin and ASP.NET Core Minimal APIs serving the same routes,
-# as JIT and Native AOT builds. Both use the server GC with DATAS (see Directory.Build.props).
+# as JIT and Native AOT builds. Both use server GC, which turns DATAS on, unless GC=workstation (see common.sh).
 #
 #   apps/Benchmark/throughput.sh
 #

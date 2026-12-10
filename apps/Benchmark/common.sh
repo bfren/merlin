@@ -9,6 +9,7 @@
 #   SERVER_CPUS   CPUs for the app (taskset, Linux)     default: 0,1
 #   CLIENT_CPUS   CPUs for wrk (taskset, Linux)         default: 2,3
 #   PORT          port the app listens on               default: 5000
+#   GC            server or workstation, for both apps  default: server
 # Without taskset (e.g. macOS) nothing is pinned, so the app and wrk share every core.
 
 set -euo pipefail
@@ -18,6 +19,12 @@ BUILDS=${BUILDS:-jit aot}
 SERVER_CPUS=${SERVER_CPUS:-0,1}
 CLIENT_CPUS=${CLIENT_CPUS:-2,3}
 PORT=${PORT:-5000}
+GC=${GC:-server}
+case $GC in
+	server) gc_server=true ;;
+	workstation) gc_server=false ;;
+	*) echo "GC must be server or workstation, not $GC" >&2; exit 1 ;;
+esac
 url="http://127.0.0.1:$PORT"
 export Logging__LogLevel__Default=Warning ASPNETCORE_URLS=$url DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
@@ -36,8 +43,10 @@ build() {
 	local project=$1 b
 	for b in $BUILDS; do
 		local aot=false; [ "$b" = aot ] && aot=true
-		echo "building $project ($b)" >&2
-		dotnet publish "$here/$project" -c Release -p:PublishAot=$aot -o "$out/$project-$b" --nologo -v q >/dev/null
+		echo "building $project ($b, $GC GC)" >&2
+		# set directly, not with MerlinGcDefaults, so the ASP.NET app (Microsoft.NET.Sdk.Web) changes too
+		# -f because apps/Directory.Build.props sets TargetFrameworks, and publish needs one
+		dotnet publish "$here/$project" -f net11.0 -c Release -p:PublishAot=$aot -p:ServerGarbageCollection=$gc_server -o "$out/$project-$b" --nologo -v q >/dev/null
 	done
 }
 

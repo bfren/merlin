@@ -2,7 +2,7 @@
 
 You write the code and settle each API; Claude writes the xUnit v3 tests against it.
 
-Planned: GC defaults for Merlin apps (#67). Allocation measurements are in [performance-report.md](../performance-report.md).
+Allocation measurements are in [performance-report.md](../performance-report.md).
 
 ## Decisions: testing
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- the apps use ProjectReference, so NuGet doesn't import Merlin's buildTransitive targets for them -->
+  <Import Project="$(MSBuildThisFileDirectory)../src/Merlin/buildTransitive/Merlin.targets" />
+</Project>
