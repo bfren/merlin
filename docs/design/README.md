@@ -28,9 +28,7 @@ A request passes through one adapter, which matches a route, builds a `Req`, run
 
 &#91;embedded content: request flow · Kestrel to reply\]
 
-Not-found and method-not-allowed are ordinary replies from the router; only a `Failure` anywhere in the handler or write chain goes to logging and the error reply.
-
-Planned: middleware or hooks around handlers, for auth and timing (#41).
+Not-found and method-not-allowed are ordinary replies from the router; only a `Failure` anywhere in the handler or write chain goes to logging and the error reply. Hooks (see [Routing](routing.md)) are composed into a matched route's handler at startup, so the adapter runs them as part of the handler.
 
 
 ## Culture

@@ -16,7 +16,7 @@ A request (`Req`) is plain immutable data: what a handler is allowed to see. Tha
 
 **Headers and cookies** parse like query values, through `IParsable<T>` with the invariant culture (`Header<T>`, `Cookie<T>`), but their optional binders return like `RouteOrNone`: `HeaderOrNone<T>` and `CookieOrNone<T>` give `None` only when the value is missing, and a failure when it doesn't parse.
 
-Planned: claim binders, once something sets the request's user (#98, after #41); a source-generated form binder (#43, which holds the design; open: #59, #60, #61, #62).
+Planned: claim binders, once something sets the request's user (#98, after #104); a source-generated form binder (#43, which holds the design; open: #59, #60, #61, #62).
 
 ## Decisions: JSON options (2026-11-26)
 
