@@ -178,6 +178,59 @@ public partial class Lock_Tests
 		}
 
 		[Fact]
+		public void Group_Hook_Does_Not_Wrap_Another_Group_With_The_Same_Prefix()
+		{
+			// Arrange
+			var router = new Router();
+			var (hook, hooked) = NewHook();
+			var other = Substitute.For<HandlerAsync>();
+			router.Group("/admin").Use(hook).Map("/users").Get(Substitute.For<HandlerAsync>());
+			router.Group("/admin").Map("/audit").Get(other);
+
+			// Act
+			router.Lock(NewProvider(), new ServiceCollection());
+
+			// Assert: hooks belong to the group they were used on, not to its prefix
+			Assert.Same(hooked, Matched(router, Method.Get, "/admin/users"));
+			Assert.Same(other, Matched(router, Method.Get, "/admin/audit"));
+		}
+
+		[Fact]
+		public void Group_Hook_Wraps_Route_Chained_From_A_Route_In_The_Group()
+		{
+			// Arrange
+			var router = new Router();
+			var (hook, hooked) = NewHook();
+			router.Group("/admin").Use(hook)
+				.Map("/a").Get(Substitute.For<HandlerAsync>())
+				.Map("/b").Get(Substitute.For<HandlerAsync>());
+
+			// Act
+			router.Lock(NewProvider(), new ServiceCollection());
+
+			// Assert
+			Assert.Same(hooked, Matched(router, Method.Get, "/admin/a"));
+			Assert.Same(hooked, Matched(router, Method.Get, "/admin/b"));
+		}
+
+		[Fact]
+		public void Group_Hook_Wraps_Group_Chained_From_A_Route_In_The_Group()
+		{
+			// Arrange
+			var router = new Router();
+			var (hook, hooked) = NewHook();
+			router.Group("/admin").Use(hook)
+				.Map("/a").Get(Substitute.For<HandlerAsync>())
+				.Group("/v1").Map("/b").Get(Substitute.For<HandlerAsync>());
+
+			// Act
+			router.Lock(NewProvider(), new ServiceCollection());
+
+			// Assert
+			Assert.Same(hooked, Matched(router, Method.Get, "/admin/v1/b"));
+		}
+
+		[Fact]
 		public void Group_Hook_Used_After_Map_Wraps_Routes_Mapped_Before()
 		{
 			// Arrange
