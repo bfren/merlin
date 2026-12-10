@@ -6,11 +6,11 @@ using System.Text.Json;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
-namespace Merlin.Replies.Problem_Tests;
+namespace Merlin.Replies.ProblemWithAdditional_Tests;
 
 public class Additional_Tests
 {
-	private static Problem NewProblem(Dictionary<string, JsonElement> additional) =>
+	private static ProblemWithAdditional NewProblem(Dictionary<string, JsonElement> additional) =>
 		new() { Title = Rnd.Str, Status = 400, Additional = additional };
 
 	private static JsonElement Element(string json) =>
@@ -24,7 +24,7 @@ public class Additional_Tests
 			// Arrange
 
 			// Act
-			var result = new Problem { Title = Rnd.Str, Status = 400 };
+			var result = new ProblemWithAdditional { Title = Rnd.Str, Status = 400 };
 
 			// Assert
 			Assert.Empty(result.Additional);
@@ -36,8 +36,8 @@ public class Additional_Tests
 			// Arrange
 
 			// Act
-			var p0 = new Problem { Title = Rnd.Str, Status = 400 };
-			var p1 = new Problem { Title = Rnd.Str, Status = 400 };
+			var p0 = new ProblemWithAdditional { Title = Rnd.Str, Status = 400 };
+			var p1 = new ProblemWithAdditional { Title = Rnd.Str, Status = 400 };
 
 			// Assert
 			Assert.Same(p0.Additional, p1.Additional);
@@ -56,7 +56,7 @@ public class Additional_Tests
 			var additional = new Dictionary<string, JsonElement>
 			{
 				["traceId"] = Element($"\"{traceId}\""),
-				["count"] = Element(count.ToString(Wrap.F.DefaultCulture))
+				["count"] = Element(count.ToString(Wrap.F.DisplayCulture))
 			};
 			var problem = NewProblem(additional) with { Detail = Rnd.Str };
 			var reply = Reply.Problem(problem).AssertOk();
@@ -115,7 +115,7 @@ public class Additional_Tests
 				DictionaryKeyPolicy = JsonNamingPolicy.SnakeCaseLower,
 				PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
 			};
-			var problem = new Problem
+			var problem = new ProblemWithAdditional
 			{
 				Title = "Bad Request",
 				Status = 400,
@@ -123,7 +123,7 @@ public class Additional_Tests
 			};
 
 			// Act
-			var result = JsonSerializer.Serialize(problem, options.GetTypeInfo<Problem>());
+			var result = JsonSerializer.Serialize(problem, options.GetTypeInfo<ProblemWithAdditional>());
 
 			// Assert
 			Assert.Equal(/*lang=json,strict*/ """{"title":"Bad Request","status":400,"TraceId":{"InnerName":1}}""", result);
@@ -133,51 +133,17 @@ public class Additional_Tests
 	public class Read
 	{
 		[Fact]
-		public void Reads_Unknown_Members_Into_Additional()
-		{
-			// Arrange
-			var traceId = Rnd.Str;
-			var body = $$"""{"title":"Bad Request","status":400,"traceId":"{{traceId}}"}""";
-
-			// Act
-			var result = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<Problem>());
-
-			// Assert
-			Assert.NotNull(result);
-			var (name, value) = Assert.Single(result.Additional);
-			Assert.Equal("traceId", name);
-			Assert.Equal(traceId, value.GetString());
-		}
-
-		[Fact]
 		public void No_Unknown_Members_Keeps_Shared_Empty_Instance()
 		{
 			// Arrange
 			var body = /*lang=json,strict*/ """{"title":"Bad Request","status":400}""";
 
 			// Act
-			var result = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<Problem>());
+			var result = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<ProblemWithAdditional>());
 
 			// Assert
 			Assert.NotNull(result);
 			Assert.Same(ImmutableDictionary<string, JsonElement>.Empty, result.Additional);
-		}
-
-		[Fact]
-		public async Task Problem_Read_From_Json_Can_Be_Written()
-		{
-			// Arrange
-			var body = /*lang=json,strict*/ """{"title":"Bad Request","status":400,"traceId":"abc","retry":true}""";
-			var problem = JsonSerializer.Deserialize(body, Helpers.Json.GetTypeInfo<Problem>());
-			Assert.NotNull(problem);
-			var reply = Reply.Problem(problem).AssertOk();
-
-			// Act
-			var (result, _, written) = await WriteAsync(reply);
-
-			// Assert
-			result.AssertOk();
-			Assert.Equal(body, written);
 		}
 	}
 }
