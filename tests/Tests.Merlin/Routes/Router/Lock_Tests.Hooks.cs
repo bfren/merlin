@@ -77,6 +77,22 @@ public partial class Lock_Tests
 		}
 
 		[Fact]
+		public void Router_Hook_Wraps_Catch_All_Route()
+		{
+			// Arrange
+			var router = new Router();
+			var (hook, hooked) = NewHook();
+			router.Use(hook);
+			router.Map("/files/{path:*}").Get(Substitute.For<HandlerAsync>());
+
+			// Act
+			router.Lock(NewProvider(), new ServiceCollection());
+
+			// Assert
+			Assert.Same(hooked, Matched(router, Method.Get, "/files/a/b"));
+		}
+
+		[Fact]
 		public void Hook_Gets_Route_Handler_As_Next()
 		{
 			// Arrange
