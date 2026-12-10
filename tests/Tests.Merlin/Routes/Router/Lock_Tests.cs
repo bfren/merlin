@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Routes.Matching;
 using Merlin.Routes.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Wrap;
 
 namespace Merlin.Routes.Router_Tests;
 
@@ -15,7 +16,7 @@ public partial class Lock_Tests
 
 	// factories are internal now, so add them to the router directly rather than through RouteBuilder
 	private static void AddFactory(Router router, Method method, string source, HandlerFactory factory) =>
-		router.Add(method, Template.Parse(source, router.Types), factory);
+		router.Add(method, Template.Parse(source, router.Types), new(M.None), factory);
 
 	// a factory returning a new handler, so the handler's origin can be checked
 	private static (HandlerFactory Factory, HandlerAsync Handler) NewFactory()
@@ -285,9 +286,9 @@ public partial class Lock_Tests
 			var (param, _) = NewFactory();
 			var (catchAll, _) = NewFactory();
 			var m = Method.Wrap(method);
-			router.Add(m, Template.Parse("/posts", router.Types), literal);
-			router.Add(m, Template.Parse("/posts/{id:int}", router.Types), param);
-			router.Add(m, Template.Parse("/files/{path:*}", router.Types), catchAll);
+			router.Add(m, Template.Parse("/posts", router.Types), new(M.None), literal);
+			router.Add(m, Template.Parse("/posts/{id:int}", router.Types), new(M.None), param);
+			router.Add(m, Template.Parse("/files/{path:*}", router.Types), new(M.None), catchAll);
 
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
@@ -306,7 +307,7 @@ public partial class Lock_Tests
 			var factories = All.Select(m => (Method: Method.Wrap(m), NewFactory().Factory)).ToList();
 			foreach (var (method, factory) in factories)
 			{
-				router.Add(method, Template.Parse("/posts", router.Types), factory);
+				router.Add(method, Template.Parse("/posts", router.Types), new(M.None), factory);
 			}
 
 			// Act
@@ -377,13 +378,13 @@ public partial class Lock_Tests
 			var router = new Router();
 			var (factory, _) = NewFactory();
 			AddFactory(router, Method.Post, "/posts", factory);
-			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), new(M.None), _ => Substitute.For<HandlerAsync>());
 
 			// Act
 			var result = router.Match(Method.Get, "/posts");
 
 			// Assert
-			Assert.Equal(Method.Put, Assert.Single(Assert.IsType<MethodNotAllowed>(result).Allowed));
+			_ = Assert.IsType<NotFound>(result);
 		}
 
 		[Fact]
@@ -408,13 +409,13 @@ public partial class Lock_Tests
 			var router = new Router();
 			var (factory, _) = NewFactory();
 			AddFactory(router, Method.Get, "/posts", factory);
-			router.Add(Method.Put, Template.Parse("/posts", router.Types), Substitute.For<HandlerAsync>());
+			router.Add(Method.Put, Template.Parse("/posts", router.Types), new(M.None), _ => Substitute.For<HandlerAsync>());
 
 			// Act
 			var result = router.Match(Method.Head, "/posts");
 
 			// Assert
-			Assert.Equal(Method.Put, Assert.Single(Assert.IsType<MethodNotAllowed>(result).Allowed));
+			_ = Assert.IsType<NotFound>(result);
 		}
 
 		[Fact]

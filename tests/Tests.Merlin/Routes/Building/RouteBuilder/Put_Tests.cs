@@ -13,7 +13,7 @@ public class Put_Tests
 {
 	// adding a second handler for the same method and template throws only if the builder added the first
 	private static Exception? AddAgain(Router router, Template template, Method method) =>
-		Record.Exception(() => router.Add(method, template, Substitute.For<HandlerAsync>()));
+		Record.Exception(() => router.Add(method, template, new(M.None), _ => Substitute.For<HandlerAsync>()));
 
 	[Fact]
 	public void Adds_Async_Handler_For_PUT()
@@ -21,7 +21,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, M.None, template);
+		var builder = new RouteBuilder(router, new(M.None), M.None, template);
 
 		// Act
 		builder.Put(Substitute.For<HandlerAsync>());
@@ -36,7 +36,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, M.None, template);
+		var builder = new RouteBuilder(router, new(M.None), M.None, template);
 
 		// Act
 		builder.Put(Substitute.For<Handler>());
@@ -51,7 +51,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, M.None, template);
+		var builder = new RouteBuilder(router, new(M.None), M.None, template);
 		var other = Method.Put == Method.Get ? Method.Post : Method.Get;
 
 		// Act
@@ -99,7 +99,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, M.None, template);
+		var builder = new RouteBuilder(router, new(M.None), M.None, template);
 
 		// Act
 		builder.Put<TestEndpoints>(e => e.Handle);
@@ -175,7 +175,7 @@ public class Put_Tests
 		// Arrange
 		var router = new Router();
 		var template = Template.Parse("/posts", router.Types);
-		var builder = new RouteBuilder(router, M.None, template);
+		var builder = new RouteBuilder(router, new(M.None), M.None, template);
 
 		// Act
 		builder.Put<TestEndpoints>(e => e.HandleSync);

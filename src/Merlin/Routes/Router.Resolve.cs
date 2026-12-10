@@ -15,8 +15,8 @@ public sealed partial class Router
 	/// </summary>
 	/// <param name="method">HTTP method of the trie, for error messages.</param>
 	/// <param name="node">Node to start from.</param>
-	/// <param name="container">Singleton-only services, passed to handler factories.</param>
-	/// <exception cref="InvalidOperationException">A handler factory failed.</exception>
+	/// <param name="container">Singleton-only services, passed to handler and hook factories.</param>
+	/// <exception cref="InvalidOperationException">A handler or hook factory failed.</exception>
 	private static void Resolve(Method method, Node node, Container container)
 	{
 		node.Route = node.Route.Map(

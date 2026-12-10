@@ -68,7 +68,7 @@ public partial class StartAsync_Tests
 			{
 				r.Use(Named(calls, "router"));
 				r.Group("/g").Use(Named(calls, "group")).Group("/n").Use(Named(calls, "nested"))
-					.Map("/").Get(Recording(calls)).Use(Named(calls, "route"));
+					.Map("/").Use(Named(calls, "route")).Get(Recording(calls));
 			});
 
 			// Act
@@ -263,7 +263,7 @@ public partial class StartAsync_Tests
 			await using var host = await TestHost.StartAsync(r =>
 			{
 				r.Use(Named(calls, "router"));
-				r.Map("/").Get(Recording(calls)).Use(Named(calls, "route"));
+				r.Map("/").Use(Named(calls, "route")).Get(Recording(calls));
 			});
 
 			// Act
@@ -280,7 +280,7 @@ public partial class StartAsync_Tests
 			// Arrange
 			var calls = new ConcurrentQueue<string>();
 			await using var host = await TestHost.StartAsync(r =>
-				r.Map("/").Get(Recording(calls)).Use(Named(calls, "route"))
+				r.Map("/").Use(Named(calls, "route")).Get(Recording(calls))
 			);
 
 			// Act

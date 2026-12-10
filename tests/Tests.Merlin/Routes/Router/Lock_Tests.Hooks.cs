@@ -270,7 +270,7 @@ public partial class Lock_Tests
 			var router = new Router();
 			var (hook, hooked) = NewHook();
 			var other = Substitute.For<HandlerAsync>();
-			router.Map("/a").Get(Substitute.For<HandlerAsync>()).Use(hook).Post(Substitute.For<HandlerAsync>())
+			router.Map("/a").Use(hook).Get(Substitute.For<HandlerAsync>()).Post(Substitute.For<HandlerAsync>())
 				.Map("/b").Get(other);
 
 			// Act
@@ -305,12 +305,13 @@ public partial class Lock_Tests
 			// Arrange
 			var router = new Router();
 			var (hook, _) = NewHook();
-			var (factory, handler) = NewFactory();
+			var thing = new Thing();
+			var handler = Substitute.For<HandlerAsync>();
 			router.Use(hook);
-			AddFactory(router, Method.Get, "/", factory);
+			router.Map("/").Get<Thing>(_ => handler);
 
 			// Act
-			router.Lock(NewProvider(), new ServiceCollection());
+			router.Lock(ProviderWith(thing), new ServiceCollection().AddSingleton(thing));
 
 			// Assert
 			_ = hook.Received(1).Invoke(handler);
@@ -325,7 +326,7 @@ public partial class Lock_Tests
 			Hook Named(string name) => next => { calls.Add(name); return next; };
 			router.Use(Named("router"));
 			router.Group("/g").Use(Named("group")).Group("/n").Use(Named("nested"))
-				.Map("/").Get(Substitute.For<HandlerAsync>()).Use(Named("route"));
+				.Map("/").Use(Named("route")).Get(Substitute.For<HandlerAsync>());
 
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
@@ -396,7 +397,7 @@ public partial class Lock_Tests
 				var router = new Router();
 				var thing = new Thing();
 				object? resolved = null;
-				router.Map("/").Get(Substitute.For<HandlerAsync>()).Use<Thing>(t => { resolved = t; return next => next; });
+				router.Map("/").Use<Thing>(t => { resolved = t; return next => next; }).Get(Substitute.For<HandlerAsync>());
 
 				// Act
 				router.Lock(ProviderWith(thing), new ServiceCollection().AddSingleton(thing));
@@ -496,7 +497,7 @@ public partial class Lock_Tests
 			{
 				// Arrange
 				var router = new Router();
-				var route = router.Map("/").Get(Substitute.For<HandlerAsync>());
+				var route = router.Map("/");
 				router.Lock(NewProvider(), new ServiceCollection());
 
 				// Act
