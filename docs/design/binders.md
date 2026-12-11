@@ -22,6 +22,8 @@ A request (`Req`) is plain immutable data: what a handler is allowed to see. Tha
 
 Planned: a source-generated form binder (#43, which holds the design; open: #59, #60, #61, #62).
 
+Open: should an empty form field be missing, like an empty query value (#109).
+
 ## Decisions: JSON options (2026-11-26)
 
 Checked on 2026-11-26: when a source-generated context is used as the resolver for other options (as `App.Json` does), those options apply and the context's own `[JsonSourceGenerationOptions]` are ignored. A camelCase, ignore-nulls context wrote `{"firstName":"Ben"}` through its own type info, but `{"FirstName":"Ben","Age":null}` through App-style options. So two routes to the same type could read and write it differently.
