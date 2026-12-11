@@ -73,7 +73,11 @@ public sealed record class Req
 	/// A user set with <see langword="with"/> is held by the new <see cref="Req"/> only, not written to the
 	/// <see cref="HttpContext"/>, so read the user from here.
 	/// </remarks>
-	public ClaimsPrincipal User { get; init; }
+	public ClaimsPrincipal User
+	{
+		get => field ?? Http.User;
+		init;
+	}
 
 	/// <summary>
 	/// Create a request from the HTTP context, a logger, the router, the captured route values and the JSON options.
@@ -84,5 +88,5 @@ public sealed record class Req
 	/// <param name="values">Route values captured by the router.</param>
 	/// <param name="json">JSON options used by binders.</param>
 	public Req(HttpContext http, ILogger logger, Router router, RouteValuesDictionary values, JsonSerializerOptions json) =>
-		(Http, JsonOptions, Logger, Router, RouteValues, User) = (http, json, logger, router, values, http.User);
+		(Http, JsonOptions, Logger, Router, RouteValues) = (http, json, logger, router, values);
 }
