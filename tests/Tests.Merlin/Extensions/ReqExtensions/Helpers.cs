@@ -45,15 +45,15 @@ internal static class Helpers
 
 	/// <summary>
 	/// Build a request with a body, its content type (null for none) and JSON options
-	/// (by default <see cref="AppJson"/>).
+	/// (by default <see cref="AppJson"/>). A chunked request has no <c>Content-Length</c>.
 	/// </summary>
-	public static Req NewReq(string? contentType, string body, JsonSerializerOptions? options = null, bool cancelled = false)
+	public static Req NewReq(string? contentType, string body, JsonSerializerOptions? options = null, bool cancelled = false, bool chunked = false)
 	{
 		var http = new DefaultHttpContext { RequestAborted = new CancellationToken(cancelled) };
 		http.Request.ContentType = contentType;
 		var bytes = System.Text.Encoding.UTF8.GetBytes(body);
 		http.Request.Body = new MemoryStream(bytes);
-		http.Request.ContentLength = bytes.Length;
+		http.Request.ContentLength = chunked ? null : bytes.Length;
 		return new(
 			http,
 			null!,

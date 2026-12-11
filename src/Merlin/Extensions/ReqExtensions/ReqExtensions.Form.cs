@@ -48,18 +48,15 @@ public static partial class ReqExtensions
 	/// </returns>
 	private static async Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info)
 	{
-		// alias HttpRequest
-		var request = @this.Http.Request;
-
 		// check content type to support various valid options for Form content
-		if (!request.HasFormContentType)
+		if (!@this.HasFormContentType)
 		{
 			return RequestIsNotAForm();
 		}
 
 		try
 		{
-			var form = await request.ReadFormAsync(@this.Cancellation);
+			var form = await @this.ReadFormAsync();
 			var json = ToJson(form, info, string.Empty, @this.JsonOptions);
 
 			// the JSON options do the rest: names, numbers from strings, constructors, init-only properties

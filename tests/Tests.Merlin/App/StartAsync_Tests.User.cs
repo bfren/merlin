@@ -155,12 +155,12 @@ public partial class StartAsync_Tests
 			var original = Rnd.Str;
 			var seen = new ConcurrentQueue<string>();
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Use(SetUser(Rnd.Str)).Get(req =>
+				r => r.Map("/").Use(SetUser(Rnd.Str)).Get(ReplyName),
+				services =>
 				{
-					seen.Enqueue(req.Http.User.Identity?.Name ?? string.Empty);
-					return Reply.Text(string.Empty);
-				}),
-				TestHost.BeforeMerlin(ctx => ctx.User = Principal(original))
+					TestHost.BeforeMerlin(ctx => ctx.User = Principal(original))(services);
+					TestHost.AfterMerlin(ctx => seen.Enqueue(ctx.User.Identity?.Name ?? string.Empty))(services);
+				}
 			);
 
 			// Act

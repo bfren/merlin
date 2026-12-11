@@ -224,6 +224,30 @@ internal sealed class TestHost : IAsyncDisposable
 			};
 	}
 
+	/// <summary>
+	/// Register middleware that runs <paramref name="after"/> on each request once Merlin has finished with it, as an app's
+	/// own middleware would after calling <c>next</c> (e.g. to log who made the request). Pass it as
+	/// <see cref="StartAsync"/>'s <c>services</c>.
+	/// </summary>
+	/// <param name="after">Run on each request's context after Merlin has handled it.</param>
+	/// <returns>A function that registers the middleware.</returns>
+	public static Action<IServiceCollection> AfterMerlin(Action<HttpContext> after) =>
+		services => services.AddSingleton<IStartupFilter>(new After(after));
+
+	private sealed class After(Action<HttpContext> after) : IStartupFilter
+	{
+		public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
+			app =>
+			{
+				app.Use(async (ctx, inner) =>
+				{
+					await inner(ctx);
+					after(ctx);
+				});
+				next(app);
+			};
+	}
+
 	private sealed class LogProvider(ConcurrentQueue<LogEntry> logs) : ILoggerProvider
 	{
 		public ILogger CreateLogger(string categoryName) =>

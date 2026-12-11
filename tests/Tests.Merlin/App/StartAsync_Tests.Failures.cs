@@ -6,6 +6,7 @@ using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Wrap;
 using Wrap.Extensions;
@@ -104,11 +105,15 @@ public partial class StartAsync_Tests
 			// Arrange
 			var partial = Rnd.Str;
 			var message = Rnd.Str;
-			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(async req =>
-			{
-				await req.Http.Response.WriteAsync(partial, req.Cancellation);
-				return R.Fail(message);
-			}));
+			// a handler can't reach the response, so it is taken from ASP.NET's accessor for the current context
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get<IHttpContextAccessor>(accessor => async req =>
+				{
+					await accessor.HttpContext!.Response.WriteAsync(partial, req.Cancellation);
+					return R.Fail(message);
+				}),
+				services => services.AddHttpContextAccessor()
+			);
 
 			// Act
 			var (response, body, done) = await host.SendAsync(Method.Get, "/");

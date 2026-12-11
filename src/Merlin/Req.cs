@@ -15,16 +15,15 @@ namespace Merlin;
 /// What a handler can see of the current request: the route values captured by the router,
 /// the query string, the user, and the JSON options binders use.
 /// </summary>
-public sealed record class Req
+public sealed partial record class Req
 {
+	private readonly HttpContext http;
+
 	/// <summary>
 	/// Gets a token that is cancelled when the client disconnects.
 	/// </summary>
 	public CancellationToken Cancellation =>
-		Http.RequestAborted;
-
-	internal HttpContext Http =>
-		field;
+		http.RequestAborted;
 
 	/// <summary>
 	/// Gets the JSON options used by the JSON and form binders.
@@ -35,24 +34,6 @@ public sealed record class Req
 	/// Gets the logger for the application.
 	/// </summary>
 	public ILogger Logger { get; }
-
-	/// <summary>
-	/// Gets the HTTP method.
-	/// </summary>
-	public Method Method =>
-		Method.Wrap(Http.Request.Method);
-
-	/// <summary>
-	/// Gets the request path ("/" if empty).
-	/// </summary>
-	public string Path =>
-		Http.Request.Path.Value ?? "/";
-
-	/// <summary>
-	/// Gets the query string values.
-	/// </summary>
-	public IQueryCollection Query =>
-		Http.Request.Query;
 
 	/// <summary>
 	/// Gets the application's router, used to build URLs from route names.
@@ -75,7 +56,7 @@ public sealed record class Req
 	/// </remarks>
 	public ClaimsPrincipal User
 	{
-		get => field ?? Http.User;
+		get => field ?? http.User;
 		init;
 	}
 
@@ -88,5 +69,5 @@ public sealed record class Req
 	/// <param name="values">Route values captured by the router.</param>
 	/// <param name="json">JSON options used by binders.</param>
 	public Req(HttpContext http, ILogger logger, Router router, RouteValuesDictionary values, JsonSerializerOptions json) =>
-		(Http, JsonOptions, Logger, Router, RouteValues) = (http, json, logger, router, values);
+		(this.http, JsonOptions, Logger, Router, RouteValues) = (http, json, logger, router, values);
 }

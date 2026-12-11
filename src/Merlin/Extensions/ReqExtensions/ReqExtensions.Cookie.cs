@@ -54,7 +54,7 @@ public static partial class ReqExtensions
 	/// </returns>
 	public static Result<Maybe<T>> CookieOrNone<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		@this.Http.Request.Cookies.TryGetValue(name, out var x) switch
+		@this.Cookies.TryGetValue(name, out var x) switch
 		{
 			true when T.TryParse(x, CultureInfo.InvariantCulture, out var y) =>
 				M.Wrap(y),
