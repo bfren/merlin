@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Security.Claims;
 using System.Text.Json;
 using Merlin.Domain;
 using Merlin.Routes;
@@ -34,6 +35,15 @@ internal static class Helpers
 			http.Request.Headers[name] = new([.. http.Request.Headers[name], value]);
 		}
 
+		return new(http, null!, new Router(), RouteValuesDictionary.Empty, new JsonSerializerOptions());
+	}
+
+	/// <summary>
+	/// Build a request whose context's user has one authenticated identity holding <paramref name="claims"/>, in order.
+	/// </summary>
+	public static Req NewReqWithClaims(params Claim[] claims)
+	{
+		var http = new DefaultHttpContext { User = new(new ClaimsIdentity(claims, "Test")) };
 		return new(http, null!, new Router(), RouteValuesDictionary.Empty, new JsonSerializerOptions());
 	}
 

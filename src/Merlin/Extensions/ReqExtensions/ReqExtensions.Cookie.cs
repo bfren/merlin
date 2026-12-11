@@ -25,18 +25,21 @@ public static partial class ReqExtensions
 		where T : IParsable<T> =>
 		CookieOrNone<T>(@this, name) switch
 		{
-			Ok<Maybe<T>>(Some<T>(var x)) =>
-				x,
+			Ok<Maybe<T>>(Some<T>(var v)) =>
+				v,
+
+			Ok<Maybe<T>>(None) =>
+				CookieIsMissing(name),
 
 			Failure f =>
-				f,
-
-			_ =>
-				CookieMissingOrInvalidType(name, typeof(T))
+				f
 		};
 
-	[Failure("Cookie {Name} is missing or not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]
-	private static partial Failure CookieMissingOrInvalidType(string name, Type type);
+	[Failure("Cookie {Name} is missing.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure CookieIsMissing(string name);
+
+	[Failure("Cookie {Name} is not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure CookieIsIncorrectType(string name, Type type);
 
 	/// <summary>
 	/// Get an optional request cookie, parsed as <typeparamref name="T"/>.
@@ -56,13 +59,17 @@ public static partial class ReqExtensions
 		where T : IParsable<T> =>
 		@this.Cookies.TryGetValue(name, out var x) switch
 		{
-			true when T.TryParse(x, CultureInfo.InvariantCulture, out var y) =>
-				M.Wrap(y),
+			true =>
+				T.TryParse(x, CultureInfo.InvariantCulture, out var v) switch
+				{
+					true =>
+						M.Wrap(v),
+
+					false =>
+						CookieIsIncorrectType(name, typeof(T))
+				},
 
 			false =>
-				default(Maybe<T>),
-
-			_ =>
-				CookieMissingOrInvalidType(name, typeof(T))
+				default(Maybe<T>)
 		};
 }

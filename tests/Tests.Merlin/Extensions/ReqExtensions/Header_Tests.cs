@@ -9,7 +9,9 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public class Header_Tests
 {
-	private const string Message = "Header {Name} is missing or not a valid {Type}.";
+	private const string MissingMessage = "Header {Name} is missing.";
+
+	private const string InvalidMessage = "Header {Name} is not a valid {Type}.";
 
 	public class Valid
 	{
@@ -96,19 +98,6 @@ public class Header_Tests
 			// Assert
 			result.AssertOk("text/html, application/json");
 		}
-
-		[Fact]
-		public void Empty_Value_Is_Empty_String()
-		{
-			// Arrange
-			var req = NewReqWithHeaders(("X-Name", string.Empty));
-
-			// Act
-			var result = req.Header<string>("X-Name");
-
-			// Assert
-			result.AssertOk(string.Empty);
-		}
 	}
 
 	[Collection(nameof(DisplayCultureCollection))]
@@ -135,6 +124,19 @@ public class Header_Tests
 	public class Failures
 	{
 		[Fact]
+		public void Empty_Value_Is_Missing()
+		{
+			// Arrange
+			var req = NewReqWithHeaders(("X-Name", string.Empty));
+
+			// Act
+			var result = req.Header<string>("X-Name");
+
+			// Assert
+			result.AssertFailure(MissingMessage, "X-Name");
+		}
+
+		[Fact]
 		public void Missing_Header_Returns_Failure()
 		{
 			// Arrange
@@ -145,12 +147,11 @@ public class Header_Tests
 			var result = req.Header<int>(name);
 
 			// Assert
-			result.AssertFailure(Message, name, typeof(int));
+			result.AssertFailure(MissingMessage, name);
 		}
 
 		[Theory]
 		[InlineData("abc")]
-		[InlineData("")]
 		[InlineData("1.5")]
 		public void Unparseable_Value_Returns_Failure(string value)
 		{
@@ -161,7 +162,7 @@ public class Header_Tests
 			var result = req.Header<int>("X-Page");
 
 			// Assert
-			result.AssertFailure(Message, "X-Page", typeof(int));
+			result.AssertFailure(InvalidMessage, "X-Page", typeof(int));
 		}
 
 		[Fact]
@@ -174,11 +175,11 @@ public class Header_Tests
 			var result = req.Header<int>("X-Page");
 
 			// Assert
-			result.AssertFailure(Message, "X-Page", typeof(int));
+			result.AssertFailure(InvalidMessage, "X-Page", typeof(int));
 		}
 
 		[Fact]
-		public void Failure_Has_Context()
+		public void Missing_Has_Context()
 		{
 			// Arrange
 			var req = NewReqWithHeaders();
@@ -187,7 +188,20 @@ public class Header_Tests
 			var result = req.Header<int>(Rnd.Str);
 
 			// Assert
-			Assert.Equal(ContextOf("HeaderMissingOrInvalidType"), result.AssertFailure().Context);
+			Assert.Equal(ContextOf("HeaderIsMissing"), result.AssertFailure().Context);
+		}
+
+		[Fact]
+		public void Invalid_Has_Context()
+		{
+			// Arrange
+			var req = NewReqWithHeaders(("X-Page", "abc"));
+
+			// Act
+			var result = req.Header<int>("X-Page");
+
+			// Assert
+			Assert.Equal(ContextOf("HeaderIsIncorrectType"), result.AssertFailure().Context);
 		}
 
 		[Theory]

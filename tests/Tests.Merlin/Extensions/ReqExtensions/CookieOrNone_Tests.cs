@@ -9,7 +9,7 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public class CookieOrNone_Tests
 {
-	private const string Message = "Cookie {Name} is missing or not a valid {Type}.";
+	private const string Message = "Cookie {Name} is not a valid {Type}.";
 
 	public class Present
 	{
