@@ -9,7 +9,9 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public class Cookie_Tests
 {
-	private const string Message = "Cookie {Name} is missing or not a valid {Type}.";
+	private const string MissingMessage = "Cookie {Name} is missing.";
+
+	private const string InvalidMessage = "Cookie {Name} is not a valid {Type}.";
 
 	public class Valid
 	{
@@ -132,7 +134,7 @@ public class Cookie_Tests
 			var result = req.Cookie<int>(name);
 
 			// Assert
-			result.AssertFailure(Message, name, typeof(int));
+			result.AssertFailure(MissingMessage, name);
 		}
 
 		[Fact]
@@ -145,7 +147,7 @@ public class Cookie_Tests
 			var result = req.Cookie<string>("name");
 
 			// Assert
-			result.AssertFailure(Message, "name", typeof(string));
+			result.AssertFailure(MissingMessage, "name");
 		}
 
 		[Fact]
@@ -159,7 +161,7 @@ public class Cookie_Tests
 			var result = req.Cookie<string>("name");
 
 			// Assert
-			result.AssertFailure(Message, "name", typeof(string));
+			result.AssertFailure(MissingMessage, "name");
 		}
 
 		[Theory]
@@ -174,11 +176,11 @@ public class Cookie_Tests
 			var result = req.Cookie<int>("page");
 
 			// Assert
-			result.AssertFailure(Message, "page", typeof(int));
+			result.AssertFailure(InvalidMessage, "page", typeof(int));
 		}
 
 		[Fact]
-		public void Failure_Has_Context()
+		public void Missing_Has_Context()
 		{
 			// Arrange
 			var req = NewReqWithHeaders();
@@ -187,7 +189,20 @@ public class Cookie_Tests
 			var result = req.Cookie<int>(Rnd.Str);
 
 			// Assert
-			Assert.Equal(ContextOf("CookieMissingOrInvalidType"), result.AssertFailure().Context);
+			Assert.Equal(ContextOf("CookieIsMissing"), result.AssertFailure().Context);
+		}
+
+		[Fact]
+		public void Invalid_Has_Context()
+		{
+			// Arrange
+			var req = NewReqWithHeaders(("Cookie", "page=abc"));
+
+			// Act
+			var result = req.Cookie<int>("page");
+
+			// Assert
+			Assert.Equal(ContextOf("CookieIsIncorrectType"), result.AssertFailure().Context);
 		}
 
 		[Theory]

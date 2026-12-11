@@ -13,20 +13,26 @@ public static partial class ReqExtensions
 	/// </summary>
 	/// <typeparam name="T">Value type - must match the parameter's type in the route template.</typeparam>
 	/// <param name="this">Request.</param>
-	/// <param name="name">Parameter name in the route template.</param>
+	/// <param name="name">Parameter name in the route template (case is ignored).</param>
 	/// <returns>
-	/// The value, or a failure if it is missing or is not a <typeparamref name="T"/>
-	/// (meaning the handler and its route template disagree).
+	/// The value, or an <see cref="FailureKind.Unexpected"/> failure if it is missing or is not a
+	/// <typeparamref name="T"/> (meaning the handler and its route template disagree).
 	/// </returns>
 	public static Result<T> Route<T>(this Req @this, string name) =>
-		@this.RouteValues.TryGetValue(name, out var x) switch
+		RouteOrNone<T>(@this, name) switch
 		{
-			true when x is T y =>
-				y,
+			Ok<Maybe<T>>(Some<T>(var v)) =>
+				v,
 
-			_ =>
-				RouteValueIsIncorrectType(name, typeof(T))
+			Ok<Maybe<T>>(None) =>
+				RouteValueIsMissing(name),
+
+			Failure f =>
+				f
 		};
+
+	[Failure("Route value {Name} is missing.", Kind = nameof(FailureKind.Unexpected))]
+	private static partial Failure RouteValueIsMissing(string name);
 
 	[Failure("Route value {Name} is not a {Type}.", Kind = nameof(FailureKind.Unexpected))]
 	private static partial Failure RouteValueIsIncorrectType(string name, Type type);
@@ -41,19 +47,24 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="name">Parameter name in the route template (case is ignored).</param>
 	/// <returns>
-	/// Some value; None if no value was captured for <paramref name="name"/>; or a failure if the value is not a
-	/// <typeparamref name="T"/> (meaning the handler and its route template disagree).
+	/// Some value; None if no value was captured for <paramref name="name"/>; or an
+	/// <see cref="FailureKind.Unexpected"/> failure if the value is not a <typeparamref name="T"/> (meaning the handler
+	/// and its route template disagree).
 	/// </returns>
 	public static Result<Maybe<T>> RouteOrNone<T>(this Req @this, string name) =>
 		@this.RouteValues.TryGetValue(name, out var x) switch
 		{
-			true when x is T y =>
-				M.Wrap(y),
+			true =>
+				x switch
+				{
+					T v =>
+						M.Wrap(v),
+
+					_ =>
+						RouteValueIsIncorrectType(name, typeof(T))
+				},
 
 			false =>
-				default(Maybe<T>),
-
-			_ =>
-				RouteValueIsIncorrectType(name, typeof(T))
+				default(Maybe<T>)
 		};
 }

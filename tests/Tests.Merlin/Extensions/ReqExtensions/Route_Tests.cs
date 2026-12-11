@@ -9,6 +9,8 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public class Route_Tests
 {
+	private const string MissingMessage = "Route value {Name} is missing.";
+
 	private const string Message = "Route value {Name} is not a {Type}.";
 
 	public class Matching_Type
@@ -84,7 +86,7 @@ public class Route_Tests
 			var result = req.Route<int>(name);
 
 			// Assert
-			result.AssertFailure(Message, name, typeof(int));
+			result.AssertFailure(MissingMessage, name);
 		}
 
 		[Fact]
@@ -114,13 +116,26 @@ public class Route_Tests
 		}
 
 		[Fact]
-		public void Failure_Has_Context()
+		public void Missing_Has_Context()
 		{
 			// Arrange
 			var req = NewReq();
 
 			// Act
 			var result = req.Route<int>(Rnd.Str);
+
+			// Assert
+			Assert.Equal(ContextOf("RouteValueIsMissing"), result.AssertFailure().Context);
+		}
+
+		[Fact]
+		public void Invalid_Has_Context()
+		{
+			// Arrange
+			var req = NewReq(RouteValuesDictionary.Empty.Add("id", Rnd.Int));
+
+			// Act
+			var result = req.Route<long>("id");
 
 			// Assert
 			Assert.Equal(ContextOf("RouteValueIsIncorrectType"), result.AssertFailure().Context);

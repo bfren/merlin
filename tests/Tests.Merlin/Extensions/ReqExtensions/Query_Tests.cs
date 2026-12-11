@@ -9,7 +9,9 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public class Query_Tests
 {
-	private const string Message = "Query value {Name} is missing or not a valid {Type}.";
+	private const string MissingMessage = "Query value {Name} is missing.";
+
+	private const string InvalidMessage = "Query value {Name} is not a valid {Type}.";
 
 	public class Valid
 	{
@@ -125,19 +127,6 @@ public class Query_Tests
 			page.AssertOk(1);
 			tag.AssertOk("a");
 		}
-
-		[Fact]
-		public void Empty_Value_Is_Empty_String()
-		{
-			// Arrange
-			var req = NewReq(query: "?q=");
-
-			// Act
-			var result = req.Query<string>("q");
-
-			// Assert
-			result.AssertOk(string.Empty);
-		}
 	}
 
 	[Collection(nameof(DisplayCultureCollection))]
@@ -176,12 +165,28 @@ public class Query_Tests
 			var result = req.Query<DateOnly>("from");
 
 			// Assert
-			result.AssertFailure(Message, "from", typeof(DateOnly));
+			result.AssertFailure(InvalidMessage, "from", typeof(DateOnly));
 		}
 	}
 
 	public class Failures
 	{
+		[Theory]
+		[InlineData("?q=")]
+		[InlineData("?q")]
+		public void Empty_Value_Is_Missing(string query)
+		{
+			// Arrange
+			// a GET form sends every field, so an empty value means the field was left blank
+			var req = NewReq(query: query);
+
+			// Act
+			var result = req.Query<string>("q");
+
+			// Assert
+			result.AssertFailure(MissingMessage, "q");
+		}
+
 		[Fact]
 		public void Missing_Key_Returns_Failure()
 		{
@@ -193,7 +198,7 @@ public class Query_Tests
 			var result = req.Query<int>(name);
 
 			// Assert
-			result.AssertFailure(Message, name, typeof(int));
+			result.AssertFailure(MissingMessage, name);
 		}
 
 		[Fact]
@@ -206,12 +211,11 @@ public class Query_Tests
 			var result = req.Query<string>("q");
 
 			// Assert
-			result.AssertFailure(Message, "q", typeof(string));
+			result.AssertFailure(MissingMessage, "q");
 		}
 
 		[Theory]
 		[InlineData("?page=abc")]
-		[InlineData("?page=")]
 		[InlineData("?page=1.5")]
 		public void Unparseable_Value_Returns_Failure(string query)
 		{
@@ -222,11 +226,11 @@ public class Query_Tests
 			var result = req.Query<int>("page");
 
 			// Assert
-			result.AssertFailure(Message, "page", typeof(int));
+			result.AssertFailure(InvalidMessage, "page", typeof(int));
 		}
 
 		[Fact]
-		public void Failure_Has_Context()
+		public void Missing_Has_Context()
 		{
 			// Arrange
 			var req = NewReq();
@@ -235,7 +239,20 @@ public class Query_Tests
 			var result = req.Query<int>(Rnd.Str);
 
 			// Assert
-			Assert.Equal(ContextOf("QueryValueMissingOrInvalidType"), result.AssertFailure().Context);
+			Assert.Equal(ContextOf("QueryValueIsMissing"), result.AssertFailure().Context);
+		}
+
+		[Fact]
+		public void Invalid_Has_Context()
+		{
+			// Arrange
+			var req = NewReq(query: "?page=abc");
+
+			// Act
+			var result = req.Query<int>("page");
+
+			// Assert
+			Assert.Equal(ContextOf("QueryValueIsIncorrectType"), result.AssertFailure().Context);
 		}
 
 		[Theory]
