@@ -32,6 +32,7 @@ public static partial class ReqExtensions
 			Ok<Maybe<T>>(Some<T>(var v)) =>
 				v,
 
+			// check every identity - User.Identity uses FindFirst() so may miss a later IPrincipal that is authenticated
 			Ok<Maybe<T>>(None) when @this.User.Identities.Any(i => i.IsAuthenticated) =>
 				ClaimIsMissingUnexpected(name),
 
