@@ -54,7 +54,7 @@ public static partial class ReqExtensions
 	/// </returns>
 	public static Result<Maybe<T>> HeaderOrNone<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		@this.Http.Request.Headers.TryGetValue(name, out var x) switch
+		@this.Headers.TryGetValue(name, out var x) switch
 		{
 			// one value is the usual case, and needs no array to join
 			true when T.TryParse(x.Count == 1 ? x[0] : string.Join(", ", x.ToArray()), CultureInfo.InvariantCulture, out var y) =>

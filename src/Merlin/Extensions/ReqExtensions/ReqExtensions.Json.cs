@@ -43,11 +43,8 @@ public static partial class ReqExtensions
 	/// </returns>
 	private static async Task<Result<T>> Json<T>(this Req @this, JsonTypeInfo<T> info)
 	{
-		// alias HttpRequest
-		var request = @this.Http.Request;
-
 		// check content type using extension method to support various valid options for JSON content
-		if (!request.HasJsonContentType())
+		if (!@this.HasJsonContentType())
 		{
 			return RequestIsNotJson();
 		}
@@ -55,7 +52,7 @@ public static partial class ReqExtensions
 		try
 		{
 			// works with or without Content-Length (chunked requests have none)
-			var reader = request.BodyReader;
+			var reader = @this.BodyReader;
 			var peek = await reader.ReadAsync(@this.Cancellation);
 			var isEmpty = peek.IsCompleted && peek.Buffer.IsEmpty;
 			reader.AdvanceTo(peek.Buffer.Start);

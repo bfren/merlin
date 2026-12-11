@@ -9,26 +9,36 @@ using Wrap;
 using Wrap.Linq;
 
 var app = new App(args, Json.Default);
+
+// register singletons with the dependency provider
 app.Register<ISpeak, Speak>();
 app.Register<Clock>();
 
-app.Router.Use<Clock>(Hooks.Timing);
+// add a URL prefix and middleware that runs on every request
 app.Router.Base("/test")
-	.Map("/").Use(Hooks.NoStore)
+	.Use<Clock>(Hooks.Timing);
+
+// map various methods, hooks can be added to all methods mapped to a URL template
+app.Router
+	.Map("/")
+		.Use(Hooks.NoStore)
 		.Get(Handlers.Home)
-	.Map("/hello/{name}").Use(Hooks.NoStore)
+	.Map("/hello/{name}")
+		.Use(Hooks.NoStore)
 		.Get<Speak>(Handlers.SayHello)
 		.Post(req => from name in req.Route<string>("name")
 					 from json in R.Wrap(new Greeting(name))
 					 from reply in Reply.Json(json)
-					 select reply)
-	.Group("/calculate").Use(Hooks.RequireKey("let-me-in"))
-		.Map("/age/{dob:dateonly}")
-			.Get(Handlers.CalculateAgeInDays)
-		.Map("/nothing/{num:int?}")
-			.Get(req => from num in req.RouteOrNone<int>("num")
-						from reply in Reply.Text(num.ToString())
-						select reply);
-;
+					 select reply);
+
+// create a group and apply a hook to every request within the group
+app.Router.Group("/calculate")
+	.Use(Hooks.RequireKey("let-me-in"))
+	.Map("/age/{dob:dateonly}")
+		.Get(Handlers.CalculateAgeInDays)
+	.Map("/nothing/{num:int?}")
+		.Get(req => from num in req.RouteOrNone<int>("num")
+					from reply in Reply.Text(num.ToString())
+					select reply);
 
 await app.StartAsync();

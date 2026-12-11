@@ -88,8 +88,7 @@ public class Json_Tests
 			// Arrange
 			// a chunked request has no Content-Length
 			var title = Rnd.Str;
-			var req = NewReq(Json, $$"""{"title":"{{title}}"}""");
-			req.Http.Request.ContentLength = null;
+			var req = NewReq(Json, $$"""{"title":"{{title}}"}""", chunked: true);
 
 			// Act
 			var result = await req.Json<PostDto>();
@@ -153,8 +152,7 @@ public class Json_Tests
 		{
 			// Arrange
 			// a chunked request has no Content-Length
-			var req = NewReq(Json, "");
-			req.Http.Request.ContentLength = null;
+			var req = NewReq(Json, "", chunked: true);
 
 			// Act
 			var result = await req.Json<PostDto>();

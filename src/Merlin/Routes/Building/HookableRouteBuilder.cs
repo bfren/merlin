@@ -24,11 +24,11 @@ public sealed class HookableRouteBuilder : RouteBuilder
 	/// <see cref="GroupBuilder.Map"/> or <see cref="RouteBuilder.Map"/>, which parse and check the template.
 	/// </summary>
 	/// <param name="router">Router the handlers are added to.</param>
-	/// <param name="parent">Hooks of the group the route was mapped in, or of the router if it is not in a group.</param>
+	/// <param name="outer">Hooks of the group the route was mapped in, or of the router if it is not in a group.</param>
 	/// <param name="group">Path prefix of the group the route was mapped in, without leading or trailing slashes - <c>None</c> if it is not in a group.</param>
 	/// <param name="template">Parsed route template.</param>
-	internal HookableRouteBuilder(Router router, Hooks parent, Maybe<string> group, Template template) :
-		base(router, parent, group, template)
+	internal HookableRouteBuilder(Router router, Hooks outer, Maybe<string> group, Template template) :
+		base(router, outer, group, template)
 	{ }
 
 	/// <summary>

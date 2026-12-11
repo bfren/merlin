@@ -31,12 +31,12 @@ public sealed partial class Router
 	/// If the base path has not been set it is fixed at <c>/</c> first, even if the template is then rejected.
 	/// </remarks>
 	/// <param name="group">Path prefix of the group - <c>None</c> if the route is not in a group.</param>
-	/// <param name="parent">Hooks of the group, or of the router if the route is not in a group.</param>
+	/// <param name="outer">Hooks of the group, or of the router if the route is not in a group.</param>
 	/// <param name="template">Route template, e.g. <c>/posts/{id:int}</c>.</param>
 	/// <param name="name">[Optional] Unique route name, for generating URLs - <c>None</c> if the route has no name.</param>
-	/// <returns>A builder to add handlers for each HTTP method, which keeps <paramref name="group"/> and <paramref name="parent"/> for the routes chained from it.</returns>
+	/// <returns>A builder to add handlers for each HTTP method, which keeps <paramref name="group"/> and <paramref name="outer"/> for the routes chained from it.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is <see langword="null"/>, the prefix or template is invalid, or the name is already in use.</exception>
-	internal HookableRouteBuilder Map(Maybe<string> group, Hooks parent, string template, Maybe<string> name = default)
+	internal HookableRouteBuilder Map(Maybe<string> group, Hooks outer, string template, Maybe<string> name = default)
 	{
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
@@ -58,6 +58,6 @@ public sealed partial class Router
 		}
 
 		// return RouteBuilder
-		return new(this, parent, group, parsed);
+		return new(this, outer, group, parsed);
 	}
 }
