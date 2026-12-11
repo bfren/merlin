@@ -56,6 +56,8 @@ public sealed partial record class Req
 	/// </remarks>
 	public ClaimsPrincipal User
 	{
+		// read only when asked: with no user set, HttpContext.User creates and stores an empty one, which would cost
+		// every request an allocation if the constructor read it
 		get => field ?? http.User;
 		init;
 	}

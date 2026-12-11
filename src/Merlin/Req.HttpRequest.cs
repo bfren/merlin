@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Http;
 
 namespace Merlin;
 
+// binders get only the parts of the request they need, never the HttpRequest itself: its HttpContext property leads back
+// to HttpContext.User, which would miss a user set by a hook (#104)
 public sealed partial record class Req
 {
 	/// <inheritdoc cref="HttpRequest.BodyReader"/>
