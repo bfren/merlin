@@ -10,9 +10,15 @@ namespace Merlin.Domain;
 /// <remarks>
 /// A hook is called once for each route it applies to, when the router is locked at startup, not on each request.
 /// Hooks run only for a route that matched, never for a 404 or 405 reply.
+/// <para>
+/// The router's hooks are outermost, then each group's from the outermost in, then the route's own. A hook can pass a
+/// changed request to <paramref name="next"/> (e.g. <c>next(req with { User = user })</c>), and only the inner hooks and
+/// the handler get that copy: a hook sees what outer hooks did, never what inner hooks did, even after
+/// <paramref name="next"/> returns. So use a hook that sets the user outside any hook that reads it.
+/// </para>
 /// </remarks>
-/// <param name="next">The rest of the request: the next hook, or the route's handler (a synchronous handler is passed as an
-/// asynchronous one).</param>
+/// <param name="next">The rest of the request: the inner hooks and the route's handler as one handler, or just the handler
+/// if there are no inner hooks (a synchronous handler is passed as an asynchronous one).</param>
 /// <returns>The handler to run in place of <paramref name="next"/>: it can call <paramref name="next"/> or not, and can
 /// change its reply.</returns>
 public delegate HandlerAsync Hook(HandlerAsync next);
