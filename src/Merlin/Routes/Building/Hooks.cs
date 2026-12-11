@@ -9,7 +9,7 @@ using Wrap;
 namespace Merlin.Routes.Building;
 
 /// <summary>
-/// The hooks used on one level - the router, a group or a route - with a link to the level above, so a route's hooks
+/// The hooks used on one level - the router, a group or a route - with a link to the outer level, so a route's hooks
 /// can be found by walking out from the route to the router.
 /// </summary>
 /// <remarks>
@@ -19,9 +19,9 @@ namespace Merlin.Routes.Building;
 internal sealed class Hooks
 {
 	/// <summary>
-	/// Gets the hooks of the level above: the outer group's, or the router's - <c>None</c> for the router's own.
+	/// Gets the hooks of the outer level: the outer group's, or the router's - <c>None</c> for the router's own.
 	/// </summary>
-	internal Maybe<Hooks> Parent { get; }
+	internal Maybe<Hooks> Outer { get; }
 
 	private readonly List<Func<Container, Hook>> hooks =
 		[];
@@ -29,9 +29,9 @@ internal sealed class Hooks
 	/// <summary>
 	/// Create an empty level of hooks.
 	/// </summary>
-	/// <param name="parent">Hooks of the level above - <c>None</c> for the router's own.</param>
-	public Hooks(Maybe<Hooks> parent) =>
-		Parent = parent;
+	/// <param name="outer">Hooks of the outer level - <c>None</c> for the router's own.</param>
+	public Hooks(Maybe<Hooks> outer) =>
+		Outer = outer;
 
 	/// <summary>
 	/// Add a hook after any already added to this level, so it runs inside them.
@@ -54,7 +54,7 @@ internal sealed class Hooks
 		hooks.Add(c => hook(c.Get<T>()));
 
 	/// <summary>
-	/// Wrap a route's handler with the hooks of this level and every level above it, the router's outermost.
+	/// Wrap a route's handler with the hooks of this level and every outer level, the router's outermost.
 	/// </summary>
 	/// <param name="handler">The route's resolved handler.</param>
 	/// <param name="container">Singleton-only services, passed to hook factories.</param>
@@ -80,18 +80,18 @@ internal sealed class Hooks
 		};
 
 	/// <summary>
-	/// Whether this level or any level above it has a hook.
+	/// Whether this level or any outer level has a hook.
 	/// </summary>
 	/// <returns><see langword="true"/> if there is at least one hook to wrap a handler with.</returns>
 	private bool Any() =>
-		hooks.Count > 0 || (Parent is Some<Hooks>(var p) && p.Any());
+		hooks.Count > 0 || (Outer is Some<Hooks>(var o) && o.Any());
 
 	/// <summary>
-	/// Wrap a handler with this level's hooks, the last added innermost, then with the hooks of the levels above.
+	/// Wrap a handler with this level's hooks, the last added innermost, then with the hooks of the outer levels.
 	/// </summary>
-	/// <param name="next">The handler, or the handler already wrapped by the levels below.</param>
+	/// <param name="next">The handler, or the handler already wrapped by the inner levels.</param>
 	/// <param name="container">Singleton-only services, passed to hook factories.</param>
-	/// <returns><paramref name="next"/> with this level's hooks and every level above's around it.</returns>
+	/// <returns><paramref name="next"/> with this level's hooks and every outer level's around it.</returns>
 	private HandlerAsync Wrap(HandlerAsync next, Container container)
 	{
 		// the last hook added wraps the handler first, so the first one added runs first on a request
@@ -102,10 +102,10 @@ internal sealed class Hooks
 			next = hook(next);
 		}
 
-		return Parent switch
+		return Outer switch
 		{
-			Some<Hooks>(var p) =>
-				p.Wrap(next, container),
+			Some<Hooks>(var o) =>
+				o.Wrap(next, container),
 
 			_ =>
 				next

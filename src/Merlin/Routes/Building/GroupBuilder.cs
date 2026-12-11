@@ -31,10 +31,10 @@ public class GroupBuilder
 	/// which checks the lock and rejects a prefix with no segments.
 	/// </summary>
 	/// <param name="router">Router the routes are added to.</param>
-	/// <param name="parent">Hooks of the router, or of the group this one is nested in.</param>
+	/// <param name="outer">Hooks of the router, or of the group this one is nested in.</param>
 	/// <param name="group">Path prefix, without leading or trailing slashes.</param>
-	internal GroupBuilder(Router router, Hooks parent, string group) =>
-		(Router, Hooks, this.group) = (router, new(parent), group);
+	internal GroupBuilder(Router router, Hooks outer, string group) =>
+		(Router, Hooks, this.group) = (router, new(outer), group);
 
 	/// <summary>
 	/// Start a group nested in this one: its prefix is this group's prefix followed by <paramref name="path"/>.

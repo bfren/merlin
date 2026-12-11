@@ -28,7 +28,7 @@ public partial class RouteBuilder
 	private readonly Maybe<string> group;
 
 	// the group's hooks (or the router's): passed on to routes and groups chained from this one, which don't get this route's own
-	private protected Hooks Parent { get; }
+	private protected Hooks Outer { get; }
 
 	private protected Hooks Hooks { get; }
 
@@ -39,11 +39,11 @@ public partial class RouteBuilder
 	/// <see cref="GroupBuilder.Map"/> or <see cref="Map"/>, which parse and check the template.
 	/// </summary>
 	/// <param name="router">Router the handlers are added to.</param>
-	/// <param name="parent">Hooks of the group the route was mapped in, or of the router if it is not in a group - passed on to routes and groups chained from this one, which don't get this route's own.</param>
+	/// <param name="outer">Hooks of the group the route was mapped in, or of the router if it is not in a group - passed on to routes and groups chained from this one, which don't get this route's own.</param>
 	/// <param name="group">Path prefix of the group the route was mapped in, without leading or trailing slashes - <c>None</c> if it is not in a group.</param>
 	/// <param name="template">Parsed route template.</param>
-	internal RouteBuilder(Router router, Hooks parent, Maybe<string> group, Template template) =>
-		(Router, Parent, Hooks, this.group, this.template) = (router, parent, new(parent), group, template);
+	internal RouteBuilder(Router router, Hooks outer, Maybe<string> group, Template template) =>
+		(Router, Outer, Hooks, this.group, this.template) = (router, outer, new(outer), group, template);
 
 	/// <summary>
 	/// Handle requests to this route with the given HTTP method.
@@ -84,7 +84,7 @@ public partial class RouteBuilder
 	public GroupBuilder Group(string path) =>
 		group.Match(
 			fNone: () => Router.Group(path),
-			fSome: x => Router.Group(x, Parent, path)
+			fSome: x => Router.Group(x, Outer, path)
 		);
 
 	/// <summary>
@@ -95,5 +95,5 @@ public partial class RouteBuilder
 	/// <returns>A builder for the new route template.</returns>
 	/// <exception cref="InvalidOperationException">The router is locked, the template is invalid, or the name is already in use.</exception>
 	public HookableRouteBuilder Map(string template, Maybe<string> name = default) =>
-		Router.Map(group, Parent, template, name);
+		Router.Map(group, Outer, template, name);
 }
