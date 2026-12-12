@@ -100,8 +100,7 @@ public static partial class ReqExtensions
 		{
 			true =>
 				x.Where(s => !string.IsNullOrEmpty(s))
-					.Select(s => T.TryParse(s, CultureInfo.InvariantCulture, out var v) ? M.Wrap(v) : M.None)
-					.Values()
+					.FilterMap(s => M.Parse<T>(s, CultureInfo.InvariantCulture))
 					.ToImmutableList(),
 
 			false =>
