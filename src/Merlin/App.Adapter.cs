@@ -5,13 +5,13 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Merlin.Routes;
 using Merlin.Routes.Matching;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin;
 
@@ -149,14 +149,13 @@ public sealed partial class App
 	private static readonly Result<Reply> NotFoundReply =
 		Reply.NotFound();
 
-#pragma warning disable IDE0001 // the short name is ambiguous with Microsoft.Extensions.Logging.LoggerExtensions
 	/// <summary>
 	/// Log a failure, then write an error reply (<see cref="Reply.Error"/>) in place of the reply, if it can still be
 	/// replaced.
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// Nothing here throws: the logger is called through <see cref="Extensions.LoggerExtensions.TryLog"/>,
+	/// Nothing here throws: the logger is called through <see cref="Wrap.Extensions.LoggerExtensions.TryLog"/>,
 	/// <see cref="Reply.Error"/> doesn't throw, and <see cref="Reply.WriteAsync"/> returns anything thrown as a failure.
 	/// </para>
 	/// <para>
@@ -173,7 +172,6 @@ public sealed partial class App
 	/// <param name="logger">Application logger.</param>
 	/// <param name="failure">Failure from the handler or from writing its reply.</param>
 	/// <returns>A task that completes when the failure has been handled.</returns>
-#pragma warning restore IDE0001
 	private async Task ReplaceWithErrorAsync(Result<Reply> original, HttpContext ctx, ILogger logger, Failure failure)
 	{
 		logger.TryLog(failure);
