@@ -3,6 +3,7 @@
 
 using System;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Extensions;
 
@@ -52,19 +53,15 @@ public static partial class ReqExtensions
 	/// and its route template disagree).
 	/// </returns>
 	public static Result<Maybe<T>> RouteOrNone<T>(this Req @this, string name) =>
-		@this.RouteValues.TryGetValue(name, out var x) switch
+		@this.RouteValues.GetValueOrNone(name) switch
 		{
-			true =>
-				x switch
-				{
-					T v =>
-						M.Wrap(v),
+			Some<object>(T v) =>
+				M.Wrap(v),
 
-					_ =>
-						RouteValueIsIncorrectType(name, typeof(T))
-				},
+			Some<object> =>
+				RouteValueIsIncorrectType(name, typeof(T)),
 
-			false =>
+			_ =>
 				default(Maybe<T>)
 		};
 }

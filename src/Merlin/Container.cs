@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Wrap;
 using Wrap.Extensions;
@@ -56,13 +55,13 @@ internal sealed class Container
 
 	// a closed generic such as ILogger<T> is registered by its open definition, ILogger<>
 	private Maybe<ServiceDescriptor> Registration(Type type) =>
-		services.Where(d => d.ServiceType == type).LastOrNone() switch
+		services.LastOrNone(d => d.ServiceType == type) switch
 		{
 			Some<ServiceDescriptor>(var d) =>
 				d,
 
 			_ when type.IsConstructedGenericType =>
-				services.Where(d => d.ServiceType == type.GetGenericTypeDefinition()).LastOrNone(),
+				services.LastOrNone(d => d.ServiceType == type.GetGenericTypeDefinition()),
 
 			_ =>
 				M.None
