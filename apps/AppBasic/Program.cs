@@ -5,10 +5,18 @@ using AppBasic;
 using Merlin;
 using Merlin.Extensions;
 using Merlin.Replies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Wrap;
 using Wrap.Linq;
 
 var app = new App(args, Json.Default);
+
+// register ASP.NET middleware and services
+app.Use(
+	s => s.AddCors(),
+	b => b.UseCors()
+);
 
 // register singletons with the dependency provider
 app.Register<ISpeak, Speak>();
