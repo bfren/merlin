@@ -87,10 +87,16 @@ internal sealed class TestHost : IAsyncDisposable
 	/// <summary>
 	/// Send a request and wait until the adapter has finished with it.
 	/// </summary>
-	public async Task<(HttpResponseMessage Response, string Body, Done Done)> SendAsync(Method method, string path)
+	public Task<(HttpResponseMessage Response, string Body, Done Done)> SendAsync(Method method, string path) =>
+		SendAsync(new(new HttpMethod(method.Value), path));
+
+	/// <summary>
+	/// Send <paramref name="request"/> (e.g. with headers set) and wait until the adapter has finished with it.
+	/// </summary>
+	public async Task<(HttpResponseMessage Response, string Body, Done Done)> SendAsync(HttpRequestMessage request)
 	{
 		var ct = TestContext.Current.CancellationToken;
-		var response = await Client.SendAsync(new(new HttpMethod(method.Value), path), ct);
+		var response = await Client.SendAsync(request, ct);
 		var body = await response.Content.ReadAsStringAsync(ct);
 		var done = await Completed.ReadAsync(ct);
 		return (response, body, done);
