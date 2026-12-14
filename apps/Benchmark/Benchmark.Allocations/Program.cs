@@ -92,11 +92,24 @@ foreach (var path in paths)
 	var requestPath = new PathString(path);
 	Row($"App.Adapter(GET {path})", () =>
 	{
+		// Kestrel starts each request with no response headers
+		ctx.Response.Headers.Clear();
 		ctx.Request.Method = HttpMethods.Get;
 		ctx.Request.Path = requestPath;
 		Sync(adapter(ctx, logger));
 	});
 }
+
+Console.WriteLine("-- whole request, with a header set before Merlin (as CORS middleware would)");
+var plaintext = new PathString("/plaintext");
+Row("App.Adapter(GET /plaintext) + Vary: Origin", () =>
+{
+	ctx.Response.Headers.Clear();
+	ctx.Response.Headers.Vary = "Origin";
+	ctx.Request.Method = HttpMethods.Get;
+	ctx.Request.Path = plaintext;
+	Sync(adapter(ctx, logger));
+});
 
 // print the average bytes allocated by one call
 static void Row(string what, Action action)

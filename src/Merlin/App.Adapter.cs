@@ -2,7 +2,9 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Merlin.Domain;
 using Merlin.Replies;
@@ -10,6 +12,7 @@ using Merlin.Routes;
 using Merlin.Routes.Matching;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 using Wrap;
 using Wrap.Extensions;
 
@@ -33,6 +36,11 @@ public sealed partial class App
 	/// <returns>A task that completes when the request has been handled.</returns>
 	private async Task Adapter(HttpContext ctx, ILogger logger)
 	{
+		// headers set before Merlin ran (e.g. by CORS), put back if the reply fails: usually none, so nothing is copied
+		var before = ctx.Response.Headers.Count == 0
+			? null
+			: ctx.Response.Headers.ToArray();
+
 		// use Router to match request against registered routes
 		var method = Method.StandardOrWrap(ctx.Request.Method);
 		var path = ctx.Request.Path.Value ?? "/";
@@ -75,7 +83,7 @@ public sealed partial class App
 		}
 
 		// log and replace the reply with the write error
-		await ReplaceWithErrorAsync(reply, ctx, logger, failure);
+		await ReplaceWithErrorAsync(reply, ctx, logger, failure, before);
 	}
 
 	/// <summary>
@@ -162,8 +170,9 @@ public sealed partial class App
 	/// If the response has started, it can't be replaced: a handler that wrote the body itself keeps what it sent, but
 	/// a reply that failed part way is aborted, so the client sees a broken connection rather than a clean, cut-off body.
 	/// If the failed reply left bytes in the body writer without flushing them, they can't be taken back and would be
-	/// sent ahead of the error reply, so the request is aborted instead. Otherwise the headers the failed reply set are removed (headers set before Merlin ran, such as
-	/// CORS, are kept) and the error reply is written, with its own status and headers; a failure writing it is logged
+	/// sent ahead of the error reply, so the request is aborted instead. Otherwise the headers are put back as they were
+	/// before Merlin ran (so a header set by middleware, such as CORS, keeps its value even if the failed reply replaced
+	/// it) and the error reply is written, with its own status and headers; a failure writing it is logged
 	/// too, unless the client has gone.
 	/// </para>
 	/// </remarks>
@@ -171,8 +180,9 @@ public sealed partial class App
 	/// <param name="ctx">HTTP context of the request.</param>
 	/// <param name="logger">Application logger.</param>
 	/// <param name="failure">Failure from the handler or from writing its reply.</param>
+	/// <param name="before">The response headers when Merlin started, or null if there were none.</param>
 	/// <returns>A task that completes when the failure has been handled.</returns>
-	private async Task ReplaceWithErrorAsync(Result<Reply> original, HttpContext ctx, ILogger logger, Failure failure)
+	private async Task ReplaceWithErrorAsync(Result<Reply> original, HttpContext ctx, ILogger logger, Failure failure, KeyValuePair<string, StringValues>[]? before)
 	{
 		logger.TryLog(failure);
 
@@ -200,14 +210,12 @@ public sealed partial class App
 			return;
 		}
 
-		// take off the headers the failed reply set, keeping any set before Merlin ran (e.g. CORS);
+		// put the headers back as they were before Merlin ran (e.g. CORS);
 		// the error reply sets its own status and headers when it is written
-		if (original is Ok<Reply>(var failed))
+		ctx.Response.Headers.Clear();
+		foreach (var (name, value) in before ?? [])
 		{
-			foreach (var name in failed.Headers.Keys)
-			{
-				_ = ctx.Response.Headers.Remove(name);
-			}
+			ctx.Response.Headers[name] = value;
 		}
 
 		// attempt to write the error reply
