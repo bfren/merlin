@@ -37,7 +37,9 @@ public sealed partial class App
 	private async Task Adapter(HttpContext ctx, ILogger logger)
 	{
 		// headers set before Merlin ran (e.g. by CORS), put back if the reply fails: usually none, so nothing is copied
-		var before = ctx.Response.Headers.Count == 0 ? null : ctx.Response.Headers.ToArray();
+		var before = ctx.Response.Headers.Count == 0
+			? null
+			: ctx.Response.Headers.ToArray();
 
 		// use Router to match request against registered routes
 		var method = Method.StandardOrWrap(ctx.Request.Method);
