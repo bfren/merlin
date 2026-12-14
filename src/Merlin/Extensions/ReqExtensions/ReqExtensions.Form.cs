@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Extensions;
 
@@ -100,7 +101,7 @@ public static partial class ReqExtensions
 	/// <returns>The JSON object (empty if the form has no fields for it).</returns>
 	private static JsonObject ToJson(IFormCollection form, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
 	{
-		var comparison = options.PropertyNameCaseInsensitive
+		var comparisonType = options.PropertyNameCaseInsensitive
 			? StringComparison.OrdinalIgnoreCase
 			: StringComparison.Ordinal;
 
@@ -111,12 +112,13 @@ public static partial class ReqExtensions
 			var type = options.GetTypeInfo(property.PropertyType);
 
 			// shortcut: if two keys differ only by case, the first one wins
-			if (form.Keys.FirstOrDefault(k => string.Equals(k, name, comparison)) is string key)
+			var key = form.Keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
+			if (key is Some<string>(var k) && !StringValues.IsNullOrEmpty(form[k]))
 			{
 				// a value for this property (title=x)
-				json[property.Name] = ToJson(form[key], type);
+				json[property.Name] = ToJson(form[k], type);
 			}
-			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparison)))
+			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparisonType)))
 			{
 				// fields for a nested object (address.street=x)
 				json[property.Name] = ToJson(form, type, name + ".", options);
@@ -127,7 +129,7 @@ public static partial class ReqExtensions
 	}
 
 	/// <summary>
-	/// Turn one form field into a JSON value: a collection as an array of strings, a checkbox as a boolean,
+	/// Turn one form field into a JSON value: a collection as an array of its non-empty strings, a checkbox as a boolean,
 	/// and anything else as a string (the JSON options read numbers from strings).
 	/// </summary>
 	/// <param name="values">The field's values (more than one when the key is repeated).</param>
@@ -136,8 +138,9 @@ public static partial class ReqExtensions
 	private static JsonNode? ToJson(StringValues values, JsonTypeInfo type) =>
 		type switch
 		{
+			// an empty value is left out (#109), as QueryAll<T> skips it
 			{ Kind: JsonTypeInfoKind.Enumerable } =>
-				new JsonArray([.. values.Select(v => JsonValue.Create(v))]),
+				new JsonArray([.. values.Where(v => !string.IsNullOrEmpty(v)).Select(v => JsonValue.Create(v))]),
 
 			_ when type.Type == typeof(bool) || type.Type == typeof(bool?) =>
 				Checkbox(values.ToString()),
