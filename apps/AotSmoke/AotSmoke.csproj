@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <!-- report each warning with its method, not one IL2104/IL3053 per assembly -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Merlin" />
+  </ItemGroup>
+
+  <!-- so ILC compiles all of Merlin's code, not only what Program.cs calls -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Merlin" />
+  </ItemGroup>
+
+</Project>

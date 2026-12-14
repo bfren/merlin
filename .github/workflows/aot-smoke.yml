@@ -1,0 +1,39 @@
+name: AOT smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'apps/AotSmoke/**'
+      - 'apps/Directory.Build.props' # imported by apps/AotSmoke/Directory.Build.props
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'Version'
+      - '.github/workflows/aot-smoke.yml'
+  workflow_dispatch:
+
+concurrency: # a newer push cancels the superseded run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true                     # Disable the .NET logo in the console output
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true # Disable the .NET first time experience to skip caching NuGet packages and speed up the build
+  DOTNET_CLI_TELEMETRY_OPTOUT: true       # Disable sending .NET CLI telemetry to Microsoft
+
+jobs:
+  aot-smoke:
+    runs-on: ubuntu-latest # has the native toolchain ILC needs
+    timeout-minutes: 15
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v7
+    -
+      name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    -
+      name: Pack, publish with native AOT and run # Merlin rooted, so ILC fails on any trim or AOT warning in it
+      run: bash apps/AotSmoke/run.sh

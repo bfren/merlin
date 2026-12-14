@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- imports apps/Directory.Build.props, so the shared settings can't drift, and adds what this app needs -->
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <!-- publish needs one framework, and the parent lists them as TargetFrameworks -->
+    <TargetFramework>$(TargetFrameworks)</TargetFramework>
+    <!-- locally too, not only in CI, so run.sh fails on any trim or AOT warning -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- the package run.sh has just packed, so the version never needs updating here -->
+    <MerlinVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Version').Trim())</MerlinVersion>
+  </PropertyGroup>
+</Project>
