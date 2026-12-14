@@ -48,6 +48,11 @@ public sealed record class AddressDto(
 public sealed record class OrderDto(string? Name, AddressDto? Address);
 
 /// <summary>
+/// Optional fields as <see cref="Wrap.Maybe{T}"/>.
+/// </summary>
+public sealed record class SearchDto(Wrap.Maybe<int> Page, Wrap.Maybe<string> Q, int[]? Ids);
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -58,4 +63,5 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(PostDto))]
 [JsonSerializable(typeof(PostInitDto))]
 [JsonSerializable(typeof(OrderDto))]
+[JsonSerializable(typeof(SearchDto))]
 public partial class BinderJson : JsonSerializerContext;
