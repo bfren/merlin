@@ -53,6 +53,35 @@ public sealed record class OrderDto(string? Name, AddressDto? Address);
 public sealed record class SearchDto(Wrap.Maybe<int> Page, Wrap.Maybe<string> Q, int[]? Ids);
 
 /// <summary>
+/// Required through the <c>required</c> keyword and <see cref="JsonRequiredAttribute"/>.
+/// </summary>
+public sealed class RequiredDto
+{
+	public required int Views { get; init; }
+
+	[JsonRequired]
+	public string? Title { get; init; }
+
+	public Wrap.Maybe<int> Page { get; init; }
+}
+
+/// <summary>
+/// Nested inside <see cref="RequiredOrderDto"/>.
+/// </summary>
+public sealed class RequiredGeoDto
+{
+	public required double Lat { get; init; }
+}
+
+/// <summary>
+/// A required nested object with a required property.
+/// </summary>
+public sealed class RequiredOrderDto
+{
+	public required RequiredGeoDto Geo { get; init; }
+}
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -64,4 +93,6 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(PostInitDto))]
 [JsonSerializable(typeof(OrderDto))]
 [JsonSerializable(typeof(SearchDto))]
+[JsonSerializable(typeof(RequiredDto))]
+[JsonSerializable(typeof(RequiredOrderDto))]
 public partial class BinderJson : JsonSerializerContext;
