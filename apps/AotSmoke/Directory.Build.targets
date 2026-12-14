@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- replaces apps/Directory.Build.targets, which imports src/Merlin/buildTransitive/Merlin.targets: here the packed package must bring it -->
+<Project />

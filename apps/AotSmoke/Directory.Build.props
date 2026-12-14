@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- replaces apps/Directory.Build.props: this project must use only the packed package, with warnings as errors locally too -->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>11.0-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- needed for IDE0005 (unnecessary usings) to run on build; the app doesn't need doc comments -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- the package run.sh has just packed, so the version never needs updating here -->
+    <MerlinVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Version').Trim())</MerlinVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,4 @@
+# the package run.sh packs, its package cache, and the native executable it publishes
+packages/
+.packages/
+publish/
