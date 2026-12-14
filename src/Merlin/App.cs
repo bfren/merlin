@@ -1,6 +1,7 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
@@ -17,10 +18,20 @@ namespace Merlin;
 /// </summary>
 public sealed partial class App
 {
+	private bool started;
+
 	/// <summary>
 	/// Gets the underlying ASP.NET Core builder - use it to configure hosting (ports, logging, services)
 	/// before calling <see cref="StartAsync"/>.
 	/// </summary>
+	/// <remarks>
+	/// Merlin sets some of the builder up itself, so don't change these, or Merlin may not work as documented:
+	/// <list type="bullet">
+	/// <item><description>Kestrel's <c>AddServerHeader</c> is turned off (in the constructor), so replies carry only <c>Server: Merlin</c>.</description></item>
+	/// <item><description><see cref="StartAsync"/> turns on <c>ValidateScopes</c> and <c>ValidateOnBuild</c>, which keep endpoint classes singletons.</description></item>
+	/// <item><description><see cref="StartAsync"/> calls <c>Build()</c>, so don't call it yourself; add middleware with <see cref="Use(Action{IApplicationBuilder})"/>.</description></item>
+	/// </list>
+	/// </remarks>
 	public WebApplicationBuilder Builder { get; }
 
 	/// <summary>
@@ -57,12 +68,22 @@ public sealed partial class App
 
 	/// <summary>
 	/// Build the host (validating service registrations), resolve each route's handler and lock the routes,
-	/// and start handling requests.
+	/// add the middleware from <see cref="Use(Action{IApplicationBuilder})"/>, and start handling requests.
 	/// </summary>
 	/// <returns>A task that completes when the application shuts down.</returns>
-	/// <exception cref="System.InvalidOperationException">An endpoint class could not be resolved, e.g. it is not registered as a singleton.</exception>
+	/// <exception cref="InvalidOperationException">The app has already been started, an endpoint class could not be resolved
+	/// (e.g. it is not registered as a singleton), or <see cref="Use(Action{IApplicationBuilder})"/> was called while the app was starting.</exception>
 	public Task StartAsync()
 	{
+		// may as well check though it would be an odd thing to do!
+		if (started)
+		{
+			throw new InvalidOperationException("You can only start the application once.");
+		}
+
+		// stops any more middleware being added with Use()
+		started = true;
+
 		// validate services on build
 		_ = Builder.Host.UseDefaultServiceProvider(opt =>
 		{
@@ -72,13 +93,19 @@ public sealed partial class App
 
 		// build application and lock routes (no mapping once the application has started) -
 		// locking routes also resolves endpoint classes, so each route has a Handler or a HandlerAsync
-		var app = Builder.Build();
-		Router.Lock(app.Services, Builder.Services);
+		var web = Builder.Build();
+		Router.Lock(web.Services, Builder.Services);
 
-		// add request handler middleware
-		app.Run(ctx => Adapter(ctx, app.Logger));
+		// add ASP.NET Core middleware from Use(), in the order it was added
+		foreach (var b in middlewareBuilders)
+		{
+			b(web);
+		}
+
+		// add Merlin's request handler
+		web.Run(ctx => Adapter(ctx, web.Logger));
 
 		// run app
-		return app.RunAsync();
+		return web.RunAsync();
 	}
 }
