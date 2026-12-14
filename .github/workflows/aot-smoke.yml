@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**'
       - 'apps/AotSmoke/**'
+      - 'apps/Directory.Build.props' # imported by apps/AotSmoke/Directory.Build.props
       - 'Directory.Packages.props'
       - 'global.json'
       - 'Version'
