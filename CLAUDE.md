@@ -43,6 +43,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `src/Merlin/Extensions/`: partial static extension classes, one method (or a binder and its `OrNone` form) per file in a folder, e.g. `ReqExtensions/ReqExtensions.Route.cs`.
 - `src/Merlin/Req.cs`: what a handler sees (method, path, query, user, typed route values, JSON options, cancellation). The `HttpContext` is private; `Req.HttpRequest.cs` holds the internal members binders read.
 - `apps/AppBasic`: a sample app showing the fluent API.
+- `apps/AotSmoke`: publishes the packed package with native AOT and checks the executable's replies (`apps/AotSmoke/run.sh`). A new feature that touches reflection-sensitive code (JSON, binders, services) gets a check in its `Program.cs`.
 - `tests/Tests.Merlin`: unit tests.
 
 ## Settled decisions
