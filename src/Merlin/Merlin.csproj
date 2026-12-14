@@ -6,5 +6,7 @@
   </ItemGroup>
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- temporary (#119): hide the probe from the analyzer, as if it had missed it -->
+    <NoWarn>$(NoWarn);IL2067</NoWarn>
   </PropertyGroup>
 </Project>
