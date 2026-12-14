@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -11,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Extensions;
 
@@ -25,7 +27,8 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <returns>
 	/// The bound value, or a failure if the type is not registered, the body is not a form or cannot be read
-	/// (e.g. it breaks one of the server's form or body size limits), or a field cannot be converted.
+	/// (e.g. it breaks one of the server's form or body size limits), a required field is missing or empty,
+	/// or a field cannot be converted.
 	/// </returns>
 	public static Task<Result<T>> Form<T>(this Req @this) =>
 		@this.JsonOptions.TryGetTypeInfo<T>(out var info)
@@ -44,7 +47,7 @@ public static partial class ReqExtensions
 	/// <param name="info">Source-generated type information for <typeparamref name="T"/>.</param>
 	/// <returns>
 	/// The bound value, or a failure if the body is not a form or cannot be read (e.g. it breaks one of the
-	/// server's form or body size limits), or a field cannot be converted.
+	/// server's form or body size limits), a required field is missing or empty, or a field cannot be converted.
 	/// </returns>
 	private static async Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info)
 	{
@@ -58,6 +61,13 @@ public static partial class ReqExtensions
 		{
 			var form = await @this.ReadFormAsync();
 			var json = ToJson(form, info, string.Empty, @this.JsonOptions);
+
+			// the serialiser would report a missing required property at "$", so name the fields here
+			var missing = FindMissingFields(json, info, string.Empty, @this.JsonOptions).ToList();
+			if (missing.Count > 0)
+			{
+				return MissingFields(string.Join(", ", missing));
+			}
 
 			// the JSON options do the rest: names, numbers from strings, constructors, init-only properties
 			return JsonSerializer.Deserialize(json, info) switch
@@ -100,7 +110,7 @@ public static partial class ReqExtensions
 	/// <returns>The JSON object (empty if the form has no fields for it).</returns>
 	private static JsonObject ToJson(IFormCollection form, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
 	{
-		var comparison = options.PropertyNameCaseInsensitive
+		var comparisonType = options.PropertyNameCaseInsensitive
 			? StringComparison.OrdinalIgnoreCase
 			: StringComparison.Ordinal;
 
@@ -111,12 +121,13 @@ public static partial class ReqExtensions
 			var type = options.GetTypeInfo(property.PropertyType);
 
 			// shortcut: if two keys differ only by case, the first one wins
-			if (form.Keys.FirstOrDefault(k => string.Equals(k, name, comparison)) is string key)
+			var key = form.Keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
+			if (key is Some<string>(var k) && !StringValues.IsNullOrEmpty(form[k]))
 			{
 				// a value for this property (title=x)
-				json[property.Name] = ToJson(form[key], type);
+				json[property.Name] = ToJson(form[k], type);
 			}
-			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparison)))
+			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparisonType)))
 			{
 				// fields for a nested object (address.street=x)
 				json[property.Name] = ToJson(form, type, name + ".", options);
@@ -127,7 +138,38 @@ public static partial class ReqExtensions
 	}
 
 	/// <summary>
-	/// Turn one form field into a JSON value: a collection as an array of strings, a checkbox as a boolean,
+	/// Find every required property (<c>required</c> or <c>[JsonRequired]</c>) with no value in
+	/// <paramref name="json"/>, looking inside nested objects too.
+	/// </summary>
+	/// <param name="json">JSON object built from the form.</param>
+	/// <param name="info">Type information for the object.</param>
+	/// <param name="prefix">Dotted name of the object (<c>address.</c>), empty at the top level.</param>
+	/// <param name="options">JSON options, for nested type information.</param>
+	/// <returns>The missing fields' dotted names, in property order (empty if every required property has a value).</returns>
+	private static IEnumerable<string> FindMissingFields(JsonObject json, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
+	{
+		foreach (var property in info.Properties)
+		{
+			var name = prefix + property.Name;
+			switch (json[property.Name])
+			{
+				case null when property.IsRequired:
+					yield return name;
+					break;
+
+				case JsonObject nested:
+					foreach (var field in FindMissingFields(nested, options.GetTypeInfo(property.PropertyType), name + ".", options))
+					{
+						yield return field;
+					}
+
+					break;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Turn one form field into a JSON value: a collection as an array of its non-empty strings, a checkbox as a boolean,
 	/// and anything else as a string (the JSON options read numbers from strings).
 	/// </summary>
 	/// <param name="values">The field's values (more than one when the key is repeated).</param>
@@ -136,8 +178,9 @@ public static partial class ReqExtensions
 	private static JsonNode? ToJson(StringValues values, JsonTypeInfo type) =>
 		type switch
 		{
+			// an empty value is left out (#109), as QueryAll<T> skips it
 			{ Kind: JsonTypeInfoKind.Enumerable } =>
-				new JsonArray([.. values.Select(v => JsonValue.Create(v))]),
+				new JsonArray([.. values.Where(v => !string.IsNullOrEmpty(v)).Select(v => JsonValue.Create(v))]),
 
 			_ when type.Type == typeof(bool) || type.Type == typeof(bool?) =>
 				Checkbox(values.ToString()),
@@ -184,6 +227,9 @@ public static partial class ReqExtensions
 
 	[Failure("Form field {Name} is not valid.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure InvalidField(string name);
+
+	[Failure("Form fields {Names} are missing.", Kind = nameof(FailureKind.Invalid))]
+	private static partial Failure MissingFields(string names);
 
 	[Failure("Request body could not be read.", Kind = nameof(FailureKind.Invalid))]
 	private static partial Failure FormBodyIsNotReadable();

@@ -55,10 +55,22 @@ public partial class Form_Tests
 			Assert.False(result.AssertOk().Draft);
 		}
 
+		[Fact]
+		public async Task Empty_Is_False()
+		{
+			// Arrange
+
+			// Act
+			var result = await Bind("draft=");
+
+			// Assert
+			// an empty field is left out (#109), as an unchecked box is
+			Assert.False(result.AssertOk().Draft);
+		}
+
 		[Theory]
 		[InlineData("yes")]
 		[InlineData("2")]
-		[InlineData("")]
 		public async Task Other_Value_Is_Invalid_Field(string value)
 		{
 			// Arrange
