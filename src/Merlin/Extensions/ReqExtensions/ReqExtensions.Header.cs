@@ -65,13 +65,13 @@ public static partial class ReqExtensions
 			// an empty value is missing, as for query values and cookies
 			true when !StringValues.IsNullOrEmpty(x) =>
 				// one value is the usual case, and needs no array to join
-				T.TryParse(x.Count == 1 ? x[0] : string.Join(", ", x.ToArray()), CultureInfo.InvariantCulture, out var v) switch
+				M.Parse<T>(x.Count == 1 ? x[0] : string.Join(", ", x.ToArray()), CultureInfo.InvariantCulture) switch
 				{
-					true =>
-						M.Wrap(v),
+					None =>
+						HeaderIsIncorrectType(name, typeof(T)),
 
-					false =>
-						HeaderIsIncorrectType(name, typeof(T))
+					{ } v =>
+						v
 				},
 
 			_ =>
