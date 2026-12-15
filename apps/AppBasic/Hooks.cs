@@ -60,7 +60,7 @@ internal static class Hooks
 				next(req),
 
 			_ =>
-				Reply.Error(R.Fail("A valid X-Api-Key header is required").WithKind(FailureKind.Unauthenticated)).AsTask()
+				Reply.Error(R.Fail("A valid X-Api-Key header is required").WithKind(HttpKind.Unauthorised)).AsTask()
 		};
 
 	/// <summary>

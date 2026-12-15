@@ -16,7 +16,7 @@ public abstract partial record class Reply
 	/// The location is written as given, so check any value that comes from the request: this does not stop open redirects.
 	/// </remarks>
 	/// <param name="location">Relative or absolute URI for the Location header, in printable ASCII.</param>
-	/// <returns>A reply with no body and a Location header, or an <see cref="FailureKind.Unexpected"/> failure if
+	/// <returns>A reply with no body and a Location header, or an <see cref="HttpKind.InternalServerError"/> failure if
 	/// <paramref name="location"/> is empty, whitespace, has a character that is not printable ASCII or is not a valid URI.</returns>
 	public static Result<Reply> Redirect(string location) =>
 		Redirect(location, Status.Found);
@@ -29,7 +29,7 @@ public abstract partial record class Reply
 	/// </remarks>
 	/// <param name="location">Relative or absolute URI for the Location header, in printable ASCII.</param>
 	/// <param name="status">Redirect status: <c>301</c>, <c>302</c>, <c>303</c>, <c>307</c> or <c>308</c>.</param>
-	/// <returns>A reply with no body and a Location header, or an <see cref="FailureKind.Unexpected"/> failure if
+	/// <returns>A reply with no body and a Location header, or an <see cref="HttpKind.InternalServerError"/> failure if
 	/// <paramref name="status"/> is not one of those or <paramref name="location"/> is empty, whitespace, has a character that
 	/// is not printable ASCII or is not a valid URI.</returns>
 	public static Result<Reply> Redirect(string location, Status status)
@@ -52,9 +52,9 @@ public abstract partial record class Reply
 		return reply with { Status = status, Headers = reply.Headers.SetItem("Location", location) };
 	}
 
-	[Failure("Status {Status} is not a redirect status.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Status {Status} is not a redirect status.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RedirectStatusIsNotValid(int status);
 
-	[Failure("Redirect location is not a valid URI.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Redirect location is not a valid URI.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RedirectLocationIsNotValid();
 }
