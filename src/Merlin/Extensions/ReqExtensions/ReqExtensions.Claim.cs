@@ -72,13 +72,13 @@ public static partial class ReqExtensions
 		@this.User.FindFirst(name) switch
 		{
 			Claim c =>
-				T.TryParse(c.Value, CultureInfo.InvariantCulture, out var v) switch
+				M.Parse<T>(c.Value, CultureInfo.InvariantCulture) switch
 				{
-					true =>
-						M.Wrap(v),
+					None =>
+						ClaimIsIncorrectType(name, typeof(T)),
 
-					false =>
-						ClaimIsIncorrectType(name, typeof(T))
+					{ } v =>
+						v
 				},
 
 			_ =>

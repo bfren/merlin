@@ -67,13 +67,13 @@ public static partial class ReqExtensions
 			// an empty value (?page= or ?page) is missing: a GET form sends every field, so it means the field was
 			// left blank
 			true when !string.IsNullOrEmpty(x[0]) =>
-				T.TryParse(x[0], CultureInfo.InvariantCulture, out var v) switch
+				M.Parse<T>(x[0], CultureInfo.InvariantCulture) switch
 				{
-					true =>
-						M.Wrap(v),
+					None =>
+						QueryValueIsIncorrectType(name, typeof(T)),
 
-					false =>
-						QueryValueIsIncorrectType(name, typeof(T))
+					{ } v =>
+						v
 				},
 
 			_ =>

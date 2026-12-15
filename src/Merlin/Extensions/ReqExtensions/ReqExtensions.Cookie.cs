@@ -60,13 +60,13 @@ public static partial class ReqExtensions
 		@this.Cookies.TryGetValue(name, out var x) switch
 		{
 			true =>
-				T.TryParse(x, CultureInfo.InvariantCulture, out var v) switch
+				M.Parse<T>(x, CultureInfo.InvariantCulture) switch
 				{
-					true =>
-						M.Wrap(v),
+					None =>
+						CookieIsIncorrectType(name, typeof(T)),
 
-					false =>
-						CookieIsIncorrectType(name, typeof(T))
+					{ } v =>
+						v
 				},
 
 			false =>
