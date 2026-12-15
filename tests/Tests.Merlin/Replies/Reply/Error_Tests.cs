@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text.Json;
+using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using Wrap;
 using Wrap.Testing;
@@ -10,22 +11,22 @@ using static Merlin.Replies.Helpers;
 
 namespace Merlin.Replies.Reply_Tests;
 
-public class Error_Tests
+public partial class Error_Tests
 {
 	public class Status
 	{
 		// kinds by name, as FailureKind is not serializable and Test Explorer could not list each row
 		private static readonly Dictionary<string, FailureKind> FailureKinds = new()
 		{
-			[nameof(FailureKind.Invalid)] = FailureKind.Invalid,
-			[nameof(FailureKind.Unauthenticated)] = FailureKind.Unauthenticated,
-			[nameof(FailureKind.Forbidden)] = FailureKind.Forbidden,
-			[nameof(FailureKind.NotFound)] = FailureKind.NotFound,
-			[nameof(FailureKind.Conflict)] = FailureKind.Conflict,
+			[HttpKind.BadRequestName] = HttpKind.BadRequest,
+			[HttpKind.UnauthorisedName] = HttpKind.Unauthorised,
+			[HttpKind.ForbiddenName] = HttpKind.Forbidden,
+			[HttpKind.NotFoundName] = HttpKind.NotFound,
+			[HttpKind.ConflictName] = HttpKind.Conflict,
 			[nameof(FailureKind.Cancelled)] = FailureKind.Cancelled,
-			[nameof(FailureKind.Unavailable)] = FailureKind.Unavailable,
-			[nameof(FailureKind.Timeout)] = FailureKind.Timeout,
-			[nameof(FailureKind.Unexpected)] = FailureKind.Unexpected,
+			[HttpKind.ServiceUnavailableName] = HttpKind.ServiceUnavailable,
+			[HttpKind.GatewayTimeoutName] = HttpKind.GatewayTimeout,
+			[HttpKind.InternalServerErrorName] = HttpKind.InternalServerError,
 			[nameof(FailureKind.Unspecified)] = FailureKind.Unspecified,
 		};
 
@@ -35,15 +36,15 @@ public class Error_Tests
 		public static TheoryData<string, int> Kinds =>
 			new()
 			{
-				{ nameof(FailureKind.Invalid), StatusCodes.Status400BadRequest },
-				{ nameof(FailureKind.Unauthenticated), StatusCodes.Status401Unauthorized },
-				{ nameof(FailureKind.Forbidden), StatusCodes.Status403Forbidden },
-				{ nameof(FailureKind.NotFound), StatusCodes.Status404NotFound },
-				{ nameof(FailureKind.Conflict), StatusCodes.Status409Conflict },
+				{ HttpKind.BadRequestName, StatusCodes.Status400BadRequest },
+				{ HttpKind.UnauthorisedName, StatusCodes.Status401Unauthorized },
+				{ HttpKind.ForbiddenName, StatusCodes.Status403Forbidden },
+				{ HttpKind.NotFoundName, StatusCodes.Status404NotFound },
+				{ HttpKind.ConflictName, StatusCodes.Status409Conflict },
 				{ nameof(FailureKind.Cancelled), StatusCodes.Status500InternalServerError },
-				{ nameof(FailureKind.Unavailable), StatusCodes.Status503ServiceUnavailable },
-				{ nameof(FailureKind.Timeout), StatusCodes.Status504GatewayTimeout },
-				{ nameof(FailureKind.Unexpected), StatusCodes.Status500InternalServerError },
+				{ HttpKind.ServiceUnavailableName, StatusCodes.Status503ServiceUnavailable },
+				{ HttpKind.GatewayTimeoutName, StatusCodes.Status504GatewayTimeout },
+				{ HttpKind.InternalServerErrorName, StatusCodes.Status500InternalServerError },
 				{ nameof(FailureKind.Unspecified), StatusCodes.Status500InternalServerError },
 			};
 
@@ -106,7 +107,7 @@ public class Error_Tests
 		public async Task Writes_Status()
 		{
 			// Arrange
-			var reply = Reply.Error(R.Fail(Rnd.Str).WithKind(FailureKind.NotFound)).AssertOk();
+			var reply = Reply.Error(R.Fail(Rnd.Str).WithKind(HttpKind.NotFound)).AssertOk();
 
 			// Act
 			var (_, response, _) = await WriteAsync(reply);
@@ -120,18 +121,18 @@ public class Error_Tests
 	{
 		public static TheoryData<string> ClientKinds =>
 			[
-				nameof(FailureKind.Invalid),
-				nameof(FailureKind.Unauthenticated),
-				nameof(FailureKind.Forbidden),
-				nameof(FailureKind.NotFound),
-				nameof(FailureKind.Conflict),
+				HttpKind.BadRequestName,
+				HttpKind.UnauthorisedName,
+				HttpKind.ForbiddenName,
+				HttpKind.NotFoundName,
+				HttpKind.ConflictName,
 			];
 
 		public static TheoryData<string> ServerKinds =>
 			[
-				nameof(FailureKind.Unavailable),
-				nameof(FailureKind.Timeout),
-				nameof(FailureKind.Unexpected),
+				HttpKind.ServiceUnavailableName,
+				HttpKind.GatewayTimeoutName,
+				HttpKind.InternalServerErrorName,
 				nameof(FailureKind.Unspecified),
 			];
 
@@ -176,7 +177,7 @@ public class Error_Tests
 		{
 			// Arrange
 			var value = 1234.5; // a decimal point, which de-DE writes as a comma
-			var failure = R.Fail("Value {Number} is too big.", value).WithKind(FailureKind.Invalid);
+			var failure = R.Fail("Value {Number} is too big.", value).WithKind(HttpKind.BadRequest);
 			var server = CultureInfo.CurrentCulture;
 			CultureInfo.CurrentCulture = new("de-DE");
 			Assert.NotEqual(value.ToString(F.DisplayCulture), value.ToString(CultureInfo.CurrentCulture));
@@ -207,7 +208,7 @@ public class Error_Tests
 		{
 			// Arrange
 			var number = Rnd.Int;
-			var failure = R.Fail("Value {Thing} is not {Number}.", new ThrowingToString(), number).WithKind(FailureKind.Invalid);
+			var failure = R.Fail("Value {Thing} is not {Number}.", new ThrowingToString(), number).WithKind(HttpKind.BadRequest);
 
 			// Act
 			var result = await ProblemAsync(failure);
@@ -220,7 +221,7 @@ public class Error_Tests
 		public async Task Client_Error_Detail_Keeps_Placeholders_When_Args_Is_Null()
 		{
 			// Arrange
-			var failure = R.Fail("Value {Thing} is broken.", (object[])null!).WithKind(FailureKind.Invalid);
+			var failure = R.Fail("Value {Thing} is broken.", (object[])null!).WithKind(HttpKind.BadRequest);
 
 			// Act
 			var result = await ProblemAsync(failure);
@@ -233,7 +234,7 @@ public class Error_Tests
 		public async Task Client_Error_With_Null_Message_And_Args_Does_Not_Throw()
 		{
 			// Arrange
-			var failure = R.Fail((string)null!, Rnd.Int).WithKind(FailureKind.Invalid);
+			var failure = R.Fail((string)null!, Rnd.Int).WithKind(HttpKind.BadRequest);
 
 			// Act
 			var result = await ProblemAsync(failure);
@@ -306,15 +307,15 @@ public class Error_Tests
 		public static TheoryData<string, string> Titles =>
 			new()
 			{
-				{ nameof(FailureKind.Invalid), "Bad Request" },
-				{ nameof(FailureKind.Unauthenticated), "Unauthorized" },
-				{ nameof(FailureKind.Forbidden), "Forbidden" },
-				{ nameof(FailureKind.NotFound), "Not Found" },
-				{ nameof(FailureKind.Conflict), "Conflict" },
+				{ HttpKind.BadRequestName, "Bad Request" },
+				{ HttpKind.UnauthorisedName, "Unauthorized" },
+				{ HttpKind.ForbiddenName, "Forbidden" },
+				{ HttpKind.NotFoundName, "Not Found" },
+				{ HttpKind.ConflictName, "Conflict" },
 				{ nameof(FailureKind.Cancelled), "Internal Server Error" },
-				{ nameof(FailureKind.Unavailable), "Service Unavailable" },
-				{ nameof(FailureKind.Timeout), "Gateway Timeout" },
-				{ nameof(FailureKind.Unexpected), "Internal Server Error" },
+				{ HttpKind.ServiceUnavailableName, "Service Unavailable" },
+				{ HttpKind.GatewayTimeoutName, "Gateway Timeout" },
+				{ HttpKind.InternalServerErrorName, "Internal Server Error" },
 				{ nameof(FailureKind.Unspecified), "Internal Server Error" },
 			};
 
