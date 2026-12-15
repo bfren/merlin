@@ -3,6 +3,7 @@
 
 using System;
 using System.Globalization;
+using Merlin.Domain;
 using Wrap;
 
 namespace Merlin.Extensions;
@@ -19,7 +20,7 @@ public static partial class ReqExtensions
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <param name="name">Cookie name (case is ignored).</param>
-	/// <returns>The parsed value, or an <see cref="FailureKind.Invalid"/> failure if the cookie is missing or its value
+	/// <returns>The parsed value, or a <see cref="HttpKind.BadRequest"/> failure if the cookie is missing or its value
 	/// cannot be parsed.</returns>
 	public static Result<T> Cookie<T>(this Req @this, string name)
 		where T : IParsable<T> =>
@@ -35,10 +36,10 @@ public static partial class ReqExtensions
 				f
 		};
 
-	[Failure("Cookie {Name} is missing.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Cookie {Name} is missing.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure CookieIsMissing(string name);
 
-	[Failure("Cookie {Name} is not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Cookie {Name} is not a valid {Type}.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure CookieIsIncorrectType(string name, Type type);
 
 	/// <summary>
@@ -52,7 +53,7 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="name">Cookie name (case is ignored).</param>
 	/// <returns>
-	/// Some value; None if the cookie is missing; or an <see cref="FailureKind.Invalid"/> failure if its value cannot
+	/// Some value; None if the cookie is missing; or a <see cref="HttpKind.BadRequest"/> failure if its value cannot
 	/// be parsed.
 	/// </returns>
 	public static Result<Maybe<T>> CookieOrNone<T>(this Req @this, string name)

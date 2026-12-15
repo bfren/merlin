@@ -6,6 +6,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
+using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using Wrap;
 
@@ -28,7 +29,7 @@ public static partial class ReqExtensions
 			? Json(@this, info)
 			: UnableToGetJsonTypeInfo(typeof(T)).AsTask<T>();
 
-	[Failure("Type {Type} is not registered for JSON.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Type {Type} is not registered for JSON.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure UnableToGetJsonTypeInfo(Type type);
 
 	/// <summary>
@@ -75,6 +76,10 @@ public static partial class ReqExtensions
 		{
 			return InvalidJson(ex.Path ?? "$");
 		}
+		catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+		{
+			return JsonBodyIsTooLarge();
+		}
 		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
 		{
 			// a body that breaks one of ASP.NET's limits, or is malformed, is the client's fault
@@ -86,15 +91,18 @@ public static partial class ReqExtensions
 		}
 	}
 
-	[Failure("Request body is not JSON.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body is not JSON.", Kind = HttpKind.UnsupportedMediaTypeName)]
 	private static partial Failure RequestIsNotJson();
 
-	[Failure("Request body is empty.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body is empty.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure RequestIsEmpty();
 
-	[Failure("Request body is not valid JSON at {Path}.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body is not valid JSON at {Path}.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure InvalidJson(string path);
 
-	[Failure("Request body could not be read.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body could not be read.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure JsonBodyIsNotReadable();
+
+	[Failure("Request body is too large.", Kind = HttpKind.PayloadTooLargeName)]
+	private static partial Failure JsonBodyIsTooLarge();
 }

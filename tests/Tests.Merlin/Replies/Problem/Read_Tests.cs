@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
@@ -67,7 +68,7 @@ public class Read_Tests
 
 		// Assert
 		var failure = result.AssertFailure("Problem JSON cannot be null.");
-		Assert.Equal(Wrap.FailureKind.Invalid, failure.Kind);
+		Assert.Equal(HttpKind.BadRequest, failure.Kind);
 	}
 
 	[Theory]
@@ -84,6 +85,6 @@ public class Read_Tests
 		// Assert
 		var failure = result.AssertFailure();
 		Assert.Equal("Problem JSON is not valid at {Path}.", failure.Message);
-		Assert.Equal(Wrap.FailureKind.Invalid, failure.Kind);
+		Assert.Equal(HttpKind.BadRequest, failure.Kind);
 	}
 }

@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
+using Merlin.Domain;
 using Wrap;
 using Wrap.Extensions;
 
@@ -25,9 +26,9 @@ public static partial class ReqExtensions
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <param name="name">Claim type (case is ignored).</param>
-	/// <returns>The parsed value; if the claim is missing, an <see cref="FailureKind.Unauthenticated"/> failure when the
-	/// user is not authenticated, or an <see cref="FailureKind.Unexpected"/> failure when they are; or an
-	/// <see cref="FailureKind.Unexpected"/> failure if its value cannot be parsed.</returns>
+	/// <returns>The parsed value; if the claim is missing, an <see cref="HttpKind.Unauthorised"/> failure when the
+	/// user is not authenticated, or an <see cref="HttpKind.InternalServerError"/> failure when they are; or an
+	/// <see cref="HttpKind.InternalServerError"/> failure if its value cannot be parsed.</returns>
 	public static Result<T> Claim<T>(this Req @this, string name)
 		where T : IParsable<T> =>
 		ClaimOrNone<T>(@this, name) switch
@@ -46,13 +47,13 @@ public static partial class ReqExtensions
 				f
 		};
 
-	[Failure("Claim {Name} is not a valid {Type}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Claim {Name} is not a valid {Type}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure ClaimIsIncorrectType(string name, Type type);
 
-	[Failure("Claim {Name} is missing.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Claim {Name} is missing.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure ClaimIsMissingUnexpected(string name);
 
-	[Failure("Claim {Name} is missing because the user is not authenticated.", Kind = nameof(FailureKind.Unauthenticated))]
+	[Failure("Claim {Name} is missing because the user is not authenticated.", Kind = HttpKind.UnauthorisedName)]
 	private static partial Failure ClaimIsMissingUnauthenticated(string name);
 
 	/// <summary>
@@ -69,7 +70,7 @@ public static partial class ReqExtensions
 	/// <param name="name">Claim type (case is ignored).</param>
 	/// <returns>
 	/// Some value; None if the claim is missing, whether or not the user is authenticated; or an
-	/// <see cref="FailureKind.Unexpected"/> failure if its value cannot be parsed.
+	/// <see cref="HttpKind.InternalServerError"/> failure if its value cannot be parsed.
 	/// </returns>
 	public static Result<Maybe<T>> ClaimOrNone<T>(this Req @this, string name)
 		where T : IParsable<T> =>
@@ -104,7 +105,7 @@ public static partial class ReqExtensions
 	/// <param name="name">Claim type (case is ignored).</param>
 	/// <returns>
 	/// Every value, in order; an empty list if the claim is missing, whether or not the user is authenticated; or an
-	/// <see cref="FailureKind.Unexpected"/> failure if any value cannot be parsed.
+	/// <see cref="HttpKind.InternalServerError"/> failure if any value cannot be parsed.
 	/// </returns>
 	public static Result<ImmutableArray<T>> ClaimAll<T>(this Req @this, string name)
 		where T : IParsable<T> =>

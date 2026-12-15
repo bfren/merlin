@@ -5,6 +5,7 @@ using System.Net;
 using System.Runtime;
 using AotSmoke;
 using Merlin;
+using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Hosting;
@@ -44,7 +45,7 @@ app.Router
 					 from reply in Reply.Json(order)
 					 select reply)
 	.Map("/missing")
-		.Get(_ => R.Fail("No such item.").WithKind(FailureKind.NotFound));
+		.Get(_ => R.Fail("No such item.").WithKind(HttpKind.NotFound));
 
 var run = app.StartAsync();
 _ = await Task.WhenAny(started.Task, run);

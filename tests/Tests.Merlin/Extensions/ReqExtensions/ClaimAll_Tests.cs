@@ -258,7 +258,7 @@ public class ClaimAll_Tests
 			var result = req.ClaimAll<int>("tenant");
 
 			// Assert
-			Assert.Equal(FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 }

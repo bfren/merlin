@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using Merlin.Domain;
 using Wrap;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
@@ -201,7 +202,7 @@ public class Problem_Tests
 
 			// Assert
 			var failure = result.AssertFailure("A problem's extension members cannot have undefined values: {Keys}.", name);
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 
 		[Fact]

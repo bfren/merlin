@@ -152,7 +152,7 @@ public class Route_Tests
 
 			// Assert
 			// the handler and its template disagree: a programming error, so a 500
-			Assert.Equal(Wrap.FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 
 		[Fact]
@@ -165,7 +165,7 @@ public class Route_Tests
 			var result = req.Route<long>("id");
 
 			// Assert
-			Assert.Equal(Wrap.FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 }

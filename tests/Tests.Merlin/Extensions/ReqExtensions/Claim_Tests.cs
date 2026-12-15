@@ -207,7 +207,7 @@ public class Claim_Tests
 			var result = req.Claim<int>(Rnd.Str);
 
 			// Assert
-			Assert.Equal(FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 
 		[Fact]
@@ -225,7 +225,7 @@ public class Claim_Tests
 			var result = req.Claim<int>("tenant");
 
 			// Assert
-			Assert.Equal(FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 
@@ -287,7 +287,7 @@ public class Claim_Tests
 			var result = req.Claim<int>(Rnd.Str);
 
 			// Assert
-			Assert.Equal(FailureKind.Unauthenticated, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.Unauthorised, result.AssertFailure().Kind);
 		}
 	}
 
@@ -346,7 +346,7 @@ public class Claim_Tests
 			var result = req.Claim<int>("tenant");
 
 			// Assert
-			Assert.Equal(FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 }

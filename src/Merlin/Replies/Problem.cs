@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Merlin.Domain;
 using Wrap;
 
 namespace Merlin.Replies;
@@ -59,10 +60,10 @@ public partial record class Problem
 		}
 	}
 
-	[Failure("Problem JSON cannot be null.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Problem JSON cannot be null.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure ProblemJsonIsNull();
 
-	[Failure("Problem JSON is not valid at {Path}.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Problem JSON is not valid at {Path}.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure ProblemJsonIsNotValid(string path);
 
 	/// <summary>

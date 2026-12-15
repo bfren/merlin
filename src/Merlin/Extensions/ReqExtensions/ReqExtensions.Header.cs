@@ -3,6 +3,7 @@
 
 using System;
 using System.Globalization;
+using Merlin.Domain;
 using Microsoft.Extensions.Primitives;
 using Wrap;
 
@@ -21,7 +22,7 @@ public static partial class ReqExtensions
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <param name="name">Header name (case is ignored).</param>
-	/// <returns>The parsed value, or an <see cref="FailureKind.Invalid"/> failure if the header is missing or empty, or
+	/// <returns>The parsed value, or a <see cref="HttpKind.BadRequest"/> failure if the header is missing or empty, or
 	/// its value cannot be parsed.</returns>
 	public static Result<T> Header<T>(this Req @this, string name)
 		where T : IParsable<T> =>
@@ -37,10 +38,10 @@ public static partial class ReqExtensions
 				f
 		};
 
-	[Failure("Header {Name} is missing.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Header {Name} is missing.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure HeaderIsMissing(string name);
 
-	[Failure("Header {Name} is not a valid {Type}.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Header {Name} is not a valid {Type}.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure HeaderIsIncorrectType(string name, Type type);
 
 	/// <summary>
@@ -55,7 +56,7 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="name">Header name (case is ignored).</param>
 	/// <returns>
-	/// Some value; None if the header is missing or its value is empty; or an <see cref="FailureKind.Invalid"/>
+	/// Some value; None if the header is missing or its value is empty; or a <see cref="HttpKind.BadRequest"/>
 	/// failure if its value cannot be parsed.
 	/// </returns>
 	public static Result<Maybe<T>> HeaderOrNone<T>(this Req @this, string name)

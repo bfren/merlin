@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin.Domain;
-using Wrap;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
@@ -63,7 +62,7 @@ public class Redirect_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 	}
 
@@ -99,7 +98,7 @@ public class Redirect_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 
 		[Theory]
@@ -115,7 +114,7 @@ public class Redirect_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 
 		[Theory]
@@ -132,7 +131,7 @@ public class Redirect_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 
 		[Theory]
@@ -148,7 +147,7 @@ public class Redirect_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.Unexpected, failure.Kind);
+			Assert.Equal(HttpKind.InternalServerError, failure.Kind);
 		}
 	}
 

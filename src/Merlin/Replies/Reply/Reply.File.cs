@@ -5,6 +5,7 @@ using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
+using Merlin.Domain;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Net.Http.Headers;
 using Wrap;
@@ -29,7 +30,7 @@ public abstract partial record class Reply
 	/// extension (<c>application/octet-stream</c> if the extension is unknown).</param>
 	/// <param name="downloadName">File name the browser should save the file as, or <see langword="null"/> to send no
 	/// Content-Disposition header.</param>
-	/// <returns>A file reply, or a <see cref="FailureKind.NotFound"/> failure if the path is not a file under
+	/// <returns>A file reply, or a <see cref="HttpKind.NotFound"/> failure if the path is not a file under
 	/// <paramref name="root"/>: it is outside the root, a folder, missing or not a valid path.</returns>
 	public static Result<Reply> File(string root, string path, string? contentType = null, string? downloadName = null)
 	{
@@ -82,7 +83,7 @@ public abstract partial record class Reply
 		return reply with { Headers = WithDownloadName(reply.Headers, downloadName) };
 	}
 
-	[Failure("File not found.", Kind = nameof(FailureKind.NotFound))]
+	[Failure("File not found.", Kind = HttpKind.NotFoundName)]
 	private static partial Failure FileNotFound();
 
 	/// <summary>

@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -34,7 +35,7 @@ public partial class Form_Tests
 			var result = await Bind($"views={Uri.EscapeDataString(views)}");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "views");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "views");
 		}
 	}
 }

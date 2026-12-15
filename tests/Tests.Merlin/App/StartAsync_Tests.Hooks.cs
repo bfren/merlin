@@ -178,7 +178,7 @@ public partial class StartAsync_Tests
 			// Arrange
 			await using var host = await TestHost.StartAsync(r =>
 			{
-				r.Use(_ => _ => R.Fail(Rnd.Str).WithKind(FailureKind.Forbidden).AsTask<Reply>());
+				r.Use(_ => _ => R.Fail(Rnd.Str).WithKind(HttpKind.Forbidden).AsTask<Reply>());
 				r.Map("/").Get(_ => Reply.Text("handler"));
 			});
 

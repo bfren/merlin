@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -20,7 +21,7 @@ public partial class Form_Tests
 			var result = await Bind<RequiredDto>("title=x");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "views");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "views");
 		}
 
 		[Fact]
@@ -33,7 +34,7 @@ public partial class Form_Tests
 
 			// Assert
 			// a blank box is not 0
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "views");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "views");
 		}
 
 		[Fact]
@@ -46,7 +47,7 @@ public partial class Form_Tests
 
 			// Assert
 			// in property order, in one failure
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "views, title");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "views, title");
 		}
 
 		[Fact]
@@ -70,7 +71,7 @@ public partial class Form_Tests
 			var result = await Bind<RequiredDto>("views=1");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "title");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "title");
 		}
 
 		[Fact]
@@ -99,7 +100,7 @@ public partial class Form_Tests
 			var result = await Bind<RequiredOrderDto>("");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "geo");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "geo");
 		}
 
 		[Fact]
@@ -111,7 +112,7 @@ public partial class Form_Tests
 			var result = await Bind<RequiredOrderDto>("geo.lat=");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, MissingFields, "geo.lat");
+			AssertFailure(result, HttpKind.BadRequest, MissingFields, "geo.lat");
 		}
 
 		[Fact(Skip = "Waits for bfren/wrap#294: MaybeJsonConverter reports the path $")]
@@ -123,7 +124,7 @@ public partial class Form_Tests
 			var result = await Bind<RequiredDto>("views=1&title=x&page=abc");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "page");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "page");
 		}
 	}
 }

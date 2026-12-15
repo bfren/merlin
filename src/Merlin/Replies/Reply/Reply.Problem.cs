@@ -84,9 +84,9 @@ public abstract partial record class Reply
 		return new ProblemReply(problem, additional) { Status = Status.Wrap(problem.Status) };
 	}
 
-	[Failure("A problem's extension members cannot use the following names: {Keys}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("A problem's extension members cannot use the following names: {Keys}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure ProblemHasIntersectingKeys(string keys);
 
-	[Failure("A problem's extension members cannot have undefined values: {Keys}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("A problem's extension members cannot have undefined values: {Keys}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure ProblemHasUndefinedValues(string keys);
 }

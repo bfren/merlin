@@ -140,7 +140,7 @@ public class RouteOrNone_Tests
 
 			// Assert
 			// the handler and its template disagree: a programming error, so a 500
-			Assert.Equal(Wrap.FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 

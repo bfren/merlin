@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -35,7 +36,7 @@ public partial class Form_Tests
 		[InlineData("application/json")]
 		[InlineData("text/plain")]
 		[InlineData(null)]
-		public async Task Wrong_Content_Type_Is_Invalid(string? contentType)
+		public async Task Wrong_Content_Type_Is_Unsupported_Media_Type(string? contentType)
 		{
 			// Arrange
 			var req = NewReq(contentType, "title=x");
@@ -44,7 +45,20 @@ public partial class Form_Tests
 			var result = await req.Form<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotForm);
+			AssertFailure(result, HttpKind.UnsupportedMediaType, NotForm);
+		}
+
+		[Fact]
+		public async Task Form_Read_As_Null_Is_Invalid()
+		{
+			// Arrange
+
+			// Act
+			var result = await Bind<NullDto>("title=x");
+
+			// Assert
+			// the content type is right, so not a 415
+			AssertFailure(result, HttpKind.BadRequest, NotReadable);
 		}
 
 		[Fact]

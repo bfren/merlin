@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
+using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Wrap;
@@ -35,7 +36,7 @@ public static partial class ReqExtensions
 			? Form(@this, info)
 			: UnableToGetFormTypeInfo(typeof(T)).AsTask<T>();
 
-	[Failure("Type {Type} is not registered for JSON.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Type {Type} is not registered for JSON.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure UnableToGetFormTypeInfo(Type type);
 
 	/// <summary>
@@ -76,7 +77,7 @@ public static partial class ReqExtensions
 					value,
 
 				_ =>
-					RequestIsNotAForm()
+					FormBodyIsNotReadable()
 			};
 		}
 		catch (JsonException ex)
@@ -87,6 +88,10 @@ public static partial class ReqExtensions
 				? path[2..].Split('[')[0]
 				: path
 			);
+		}
+		catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+		{
+			return FormBodyIsTooLarge();
 		}
 		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
 		{
@@ -222,15 +227,18 @@ public static partial class ReqExtensions
 	private static readonly string[] Unchecked =
 		["off", "false", "0"];
 
-	[Failure("Request body is not a form.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body is not a form.", Kind = HttpKind.UnsupportedMediaTypeName)]
 	private static partial Failure RequestIsNotAForm();
 
-	[Failure("Form field {Name} is not valid.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Form field {Name} is not valid.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure InvalidField(string name);
 
-	[Failure("Form fields {Names} are missing.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Form fields {Names} are missing.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure MissingFields(string names);
 
-	[Failure("Request body could not be read.", Kind = nameof(FailureKind.Invalid))]
+	[Failure("Request body could not be read.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure FormBodyIsNotReadable();
+
+	[Failure("Request body is too large.", Kind = HttpKind.PayloadTooLargeName)]
+	private static partial Failure FormBodyIsTooLarge();
 }

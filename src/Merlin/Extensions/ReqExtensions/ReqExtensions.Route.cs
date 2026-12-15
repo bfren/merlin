@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using Merlin.Domain;
 using Wrap;
 using Wrap.Extensions;
 
@@ -16,7 +17,7 @@ public static partial class ReqExtensions
 	/// <param name="this">Request.</param>
 	/// <param name="name">Parameter name in the route template (case is ignored).</param>
 	/// <returns>
-	/// The value, or an <see cref="FailureKind.Unexpected"/> failure if it is missing or is not a
+	/// The value, or an <see cref="HttpKind.InternalServerError"/> failure if it is missing or is not a
 	/// <typeparamref name="T"/> (meaning the handler and its route template disagree).
 	/// </returns>
 	public static Result<T> Route<T>(this Req @this, string name) =>
@@ -32,10 +33,10 @@ public static partial class ReqExtensions
 				f
 		};
 
-	[Failure("Route value {Name} is missing.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route value {Name} is missing.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteValueIsMissing(string name);
 
-	[Failure("Route value {Name} is not a {Type}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route value {Name} is not a {Type}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteValueIsIncorrectType(string name, Type type);
 
 	/// <summary>
@@ -49,7 +50,7 @@ public static partial class ReqExtensions
 	/// <param name="name">Parameter name in the route template (case is ignored).</param>
 	/// <returns>
 	/// Some value; None if no value was captured for <paramref name="name"/>; or an
-	/// <see cref="FailureKind.Unexpected"/> failure if the value is not a <typeparamref name="T"/> (meaning the handler
+	/// <see cref="HttpKind.InternalServerError"/> failure if the value is not a <typeparamref name="T"/> (meaning the handler
 	/// and its route template disagree).
 	/// </returns>
 	public static Result<Maybe<T>> RouteOrNone<T>(this Req @this, string name) =>

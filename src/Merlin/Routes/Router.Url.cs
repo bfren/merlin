@@ -215,15 +215,15 @@ public sealed partial class Router
 		}
 	}
 
-	[Failure("Route name cannot be null or empty.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route name cannot be null or empty.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteNameCannotBeNullOrEmpty();
 
-	[Failure("Route '{Name}' not found.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route '{Name}' not found.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteNotFound(string name);
 
-	[Failure("Route value {Name} is missing for {Route}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route value {Name} is missing for {Route}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteValueIsMissing(string name, string route);
 
-	[Failure("Route value {Name} is not a valid {Type} for {Route}.", Kind = nameof(FailureKind.Unexpected))]
+	[Failure("Route value {Name} is not a valid {Type} for {Route}.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteValueIsNotValid(string name, Type type, string route);
 }
