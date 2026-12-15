@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -94,14 +93,12 @@ public static partial class ReqExtensions
 	/// <param name="name">Query string key (case is ignored).</param>
 	/// <returns>Every valid value, in order; or an empty list if the key is missing or none of its values is
 	/// valid.</returns>
-	public static IReadOnlyList<T> QueryAll<T>(this Req @this, string name)
+	public static ImmutableArray<T> QueryAll<T>(this Req @this, string name)
 		where T : IParsable<T> =>
 		@this.Query.TryGetValue(name, out var x) switch
 		{
 			true =>
-				x.Where(s => !string.IsNullOrEmpty(s))
-					.FilterMap(s => M.Parse<T>(s, CultureInfo.InvariantCulture))
-					.ToImmutableList(),
+				[.. x.Where(s => !string.IsNullOrEmpty(s)).FilterMap(s => M.Parse<T>(s, CultureInfo.InvariantCulture))],
 
 			false =>
 				[]
