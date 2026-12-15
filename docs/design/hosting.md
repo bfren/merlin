@@ -25,7 +25,7 @@
 Expected outcomes are replies; a `Failure` means something went wrong. Every Failure is logged, and if the response hasn't started, it becomes an error reply.
 
 - **Not found / method not allowed** are produced by the router as replies (404 / 405 with `Allow`), never Failures.
-- **Status from kind:** an error reply takes its status from the failure's kind, and a 4xx problem's detail is the failure's message (see [Replies](replies.md)). Context and exceptions go to the log, never to the client. Planned: apps supply their own mapping from a Failure to a reply (#46).
+- **Status from kind:** an error reply takes its status from the failure's kind, and a 4xx problem's detail is the failure's message (see [Replies](replies.md)). Context and exceptions go to the log, never to the client.
 - **A client that has gone is not an error**, and **anything thrown while handling a request becomes a Failure** (see Hosting).
 - **`result is Failure f`** works: Wrap v2 hooks into C# union pattern matching through `HasValue` / `Value` / `TryGetValue`.
 
