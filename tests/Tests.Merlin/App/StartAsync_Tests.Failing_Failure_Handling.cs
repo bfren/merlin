@@ -89,7 +89,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(_ => R.Fail(Rnd.Str).WithKind(FailureKind.Invalid)),
+				r => r.Map("/").Get(_ => R.Fail(Rnd.Str).WithKind(HttpKind.BadRequest)),
 				setup: a => a.Builder.Logging.AddProvider(new ThrowingLoggerProvider())
 			);
 
@@ -114,7 +114,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", new ThrowingToString()).WithKind(FailureKind.Invalid))
+				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", new ThrowingToString()).WithKind(HttpKind.BadRequest))
 			);
 
 			// Act & Assert
@@ -126,7 +126,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", new ThrowingToString()).WithKind(FailureKind.Invalid)),
+				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", new ThrowingToString()).WithKind(HttpKind.BadRequest)),
 				setup: a => a.Builder.Logging.ClearProviders()
 			);
 
@@ -139,7 +139,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", (object[])null!).WithKind(FailureKind.Invalid))
+				r => r.Map("/").Get(_ => R.Fail("Value {Thing} is broken.", (object[])null!).WithKind(HttpKind.BadRequest))
 			);
 
 			// Act & Assert

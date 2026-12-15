@@ -651,9 +651,9 @@ public partial class Url_Tests
 
 			// Assert
 			// the code asks for a route or values that don't exist: a programming error, so a 500
-			Assert.Equal(FailureKind.Unexpected, unknown.AssertFailure().Kind);
-			Assert.Equal(FailureKind.Unexpected, missing.AssertFailure().Kind);
-			Assert.Equal(FailureKind.Unexpected, invalid.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, unknown.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, missing.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, invalid.AssertFailure().Kind);
 		}
 	}
 }

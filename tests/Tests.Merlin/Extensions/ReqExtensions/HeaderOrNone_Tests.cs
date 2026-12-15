@@ -1,7 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using Wrap;
+using Merlin.Domain;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -138,7 +138,7 @@ public class HeaderOrNone_Tests
 			var result = req.HeaderOrNone<int>("X-Page");
 
 			// Assert
-			Assert.Equal(FailureKind.Invalid, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.BadRequest, result.AssertFailure().Kind);
 		}
 	}
 }

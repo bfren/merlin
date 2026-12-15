@@ -2,8 +2,8 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text;
+using Merlin.Domain;
 using Microsoft.Net.Http.Headers;
-using Wrap;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
 
@@ -153,7 +153,7 @@ public class File_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.NotFound, failure.Kind);
+			Assert.Equal(HttpKind.NotFound, failure.Kind);
 		}
 
 		[Theory]
@@ -170,7 +170,7 @@ public class File_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.NotFound, failure.Kind);
+			Assert.Equal(HttpKind.NotFound, failure.Kind);
 		}
 
 		[Theory]
@@ -188,7 +188,7 @@ public class File_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.NotFound, failure.Kind);
+			Assert.Equal(HttpKind.NotFound, failure.Kind);
 		}
 
 		[Fact]
@@ -204,7 +204,7 @@ public class File_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.NotFound, failure.Kind);
+			Assert.Equal(HttpKind.NotFound, failure.Kind);
 		}
 
 		[Fact]
@@ -220,7 +220,7 @@ public class File_Tests
 
 			// Assert
 			var failure = result.AssertFailure();
-			Assert.Equal(FailureKind.NotFound, failure.Kind);
+			Assert.Equal(HttpKind.NotFound, failure.Kind);
 		}
 
 		[Fact]

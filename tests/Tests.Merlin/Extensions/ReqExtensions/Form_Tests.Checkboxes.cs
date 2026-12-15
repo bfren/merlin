@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -80,7 +81,7 @@ public partial class Form_Tests
 
 			// Assert
 			// anything else fails rather than quietly becoming false
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "draft");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "draft");
 		}
 	}
 }

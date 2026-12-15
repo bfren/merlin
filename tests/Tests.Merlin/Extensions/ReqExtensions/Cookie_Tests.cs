@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
@@ -217,7 +218,7 @@ public class Cookie_Tests
 			var result = req.Cookie<int>("page");
 
 			// Assert
-			Assert.Equal(FailureKind.Invalid, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.BadRequest, result.AssertFailure().Kind);
 		}
 	}
 }

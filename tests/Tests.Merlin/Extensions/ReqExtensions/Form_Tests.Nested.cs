@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Wrap.Testing;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -139,7 +140,7 @@ public partial class Form_Tests
 			var result = await Bind<OrderDto>("address.geo.lat=abc");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "address.geo.lat");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "address.geo.lat");
 		}
 
 		[Fact]
@@ -151,7 +152,7 @@ public partial class Form_Tests
 			var result = await Bind<OrderDto>("address.verified=yes");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "address.verified");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "address.verified");
 		}
 
 		[Fact]
@@ -163,7 +164,7 @@ public partial class Form_Tests
 			var result = await Bind<OrderDto>($"address={Rnd.Str}");
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidField, "address");
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, "address");
 		}
 	}
 }

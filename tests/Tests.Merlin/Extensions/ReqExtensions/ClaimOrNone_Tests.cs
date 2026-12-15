@@ -6,7 +6,6 @@ using System.Text.Json;
 using Merlin.Domain;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Http;
-using Wrap;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -175,7 +174,7 @@ public class ClaimOrNone_Tests
 			var result = req.ClaimOrNone<int>("tenant");
 
 			// Assert
-			Assert.Equal(FailureKind.Unexpected, result.AssertFailure().Kind);
+			Assert.Equal(HttpKind.InternalServerError, result.AssertFailure().Kind);
 		}
 	}
 }
