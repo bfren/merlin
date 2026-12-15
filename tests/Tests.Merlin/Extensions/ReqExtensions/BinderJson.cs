@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Merlin.Extensions.ReqExtensions_Tests;
@@ -82,6 +83,27 @@ public sealed class RequiredOrderDto
 }
 
 /// <summary>
+/// Always deserialises to null.
+/// </summary>
+[JsonConverter(typeof(NullDtoConverter))]
+public sealed class NullDto;
+
+/// <summary>
+/// Reads any JSON value as null, as a converter may for a value it can't use.
+/// </summary>
+public sealed class NullDtoConverter : JsonConverter<NullDto>
+{
+	public override NullDto? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+	{
+		reader.Skip();
+		return null;
+	}
+
+	public override void Write(Utf8JsonWriter writer, NullDto value, JsonSerializerOptions options) =>
+		writer.WriteNullValue();
+}
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -95,4 +117,5 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(SearchDto))]
 [JsonSerializable(typeof(RequiredDto))]
 [JsonSerializable(typeof(RequiredOrderDto))]
+[JsonSerializable(typeof(NullDto))]
 public partial class BinderJson : JsonSerializerContext;
