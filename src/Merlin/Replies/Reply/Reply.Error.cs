@@ -17,7 +17,7 @@ public abstract partial record class Reply
 	/// Create an RFC 9457 problem reply for a failure.
 	/// </summary>
 	/// <remarks>
-	/// The status comes from the failure's <see cref="FailureKind"/> (500 for cancelled, unexpected, unspecified and custom kinds),
+	/// The status comes from the failure's <see cref="FailureKind"/>, as listed in <see cref="HttpKind"/> (500 for cancelled, unexpected, unspecified and an app's own kinds),
 	/// and the title is its standard reason phrase. A 4xx reply has the failure's message, with its args filled in (formatted with Wrap's
 	/// <c>F.DisplayCulture</c>), as <c>detail</c>;
 	/// a 5xx reply has no <c>detail</c>, so internal details are not sent to the client.
@@ -40,14 +40,27 @@ public abstract partial record class Reply
 
 	private static readonly Dictionary<FailureKind, Status> Statuses = new()
 	{
-		[FailureKind.Invalid] = Status.BadRequest,
-		[FailureKind.Unauthenticated] = Status.Unauthorised,
-		[FailureKind.Forbidden] = Status.Forbidden,
-		[FailureKind.NotFound] = Status.NotFound,
-		[FailureKind.Conflict] = Status.Conflict,
-		[FailureKind.Unavailable] = Status.ServiceUnavailable,
-		[FailureKind.Timeout] = Status.GatewayTimeout,
-		// Cancelled, Unexpected, Unspecified and custom kinds fall through to 500
+		[HttpKind.BadRequest] = Status.BadRequest,
+		[HttpKind.Unauthorised] = Status.Unauthorised,
+		[HttpKind.PaymentRequired] = Status.PaymentRequired,
+		[HttpKind.Forbidden] = Status.Forbidden,
+		[HttpKind.NotFound] = Status.NotFound,
+		[HttpKind.Conflict] = Status.Conflict,
+		[HttpKind.Gone] = Status.Gone,
+		[HttpKind.PreconditionFailed] = Status.PreconditionFailed,
+		[HttpKind.PayloadTooLarge] = Status.PayloadTooLarge,
+		[HttpKind.UnsupportedMediaType] = Status.UnsupportedMediaType,
+		[HttpKind.UnprocessableEntity] = Status.UnprocessableEntity,
+		[HttpKind.Locked] = Status.Locked,
+		[HttpKind.PreconditionRequired] = Status.PreconditionRequired,
+		[HttpKind.TooManyRequests] = Status.TooManyRequests,
+		[HttpKind.UnavailableForLegalReasons] = Status.UnavailableForLegalReasons,
+		[HttpKind.InternalServerError] = Status.InternalServerError,
+		[HttpKind.NotImplemented] = Status.NotImplemented,
+		[HttpKind.BadGateway] = Status.BadGateway,
+		[HttpKind.ServiceUnavailable] = Status.ServiceUnavailable,
+		[HttpKind.GatewayTimeout] = Status.GatewayTimeout,
+		// Cancelled, Unspecified and an app's own kinds fall through to 500
 	};
 
 	/// <summary>
