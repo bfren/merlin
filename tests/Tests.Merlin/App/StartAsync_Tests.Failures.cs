@@ -5,6 +5,7 @@ using System.Text.Json;
 using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Replies;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,9 +34,9 @@ public partial class StartAsync_Tests
 		}
 
 		[Theory]
-		[InlineData(nameof(FailureKind.Invalid), 400)]
-		[InlineData(nameof(FailureKind.NotFound), 404)]
-		[InlineData(nameof(FailureKind.Unexpected), 500)]
+		[InlineData(HttpKind.BadRequestName, 400)]
+		[InlineData(HttpKind.NotFoundName, 404)]
+		[InlineData(HttpKind.InternalServerErrorName, 500)]
 		public async Task Writes_Error_Reply_With_Status_From_Kind(string kind, int expected)
 		{
 			// Arrange
@@ -56,7 +57,7 @@ public partial class StartAsync_Tests
 		{
 			// Arrange
 			var message = Rnd.Str;
-			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => R.Fail(message).WithKind(FailureKind.Invalid)));
+			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => R.Fail(message).WithKind(HttpKind.BadRequest)));
 
 			// Act
 			var (_, body, _) = await host.SendAsync(Method.Get, "/");
@@ -96,6 +97,25 @@ public partial class StartAsync_Tests
 
 			// Assert
 			Assert.Equal(400, (int)response.StatusCode);
+			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
+		}
+
+		[Fact]
+		public async Task Json_Over_Max_Body_Size_Is_413_And_Not_Logged_As_Error()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Post(async req => (await req.Json<TestDto>()).Bind(_ => Reply.Text("ok"))),
+				setup: a => a.Builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 10)
+			);
+			var ct = TestContext.Current.CancellationToken;
+
+			// Act
+			using var response = await host.Client.PostAsync("/", JsonContent.Create(new TestDto(Rnd.Int, Rnd.Str)), ct);
+			_ = await host.Completed.ReadAsync(ct);
+
+			// Assert
+			Assert.Equal(413, (int)response.StatusCode);
 			Assert.DoesNotContain(host.Logs, l => l.Level >= LogLevel.Error);
 		}
 

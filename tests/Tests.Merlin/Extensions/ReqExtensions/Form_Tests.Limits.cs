@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 
@@ -9,7 +10,7 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 public partial class Form_Tests
 {
 	/// <summary>
-	/// A request that breaks one of ASP.NET's body limits is the client's fault, so it is a 400, not a 500 (#93).
+	/// A request that breaks one of ASP.NET's body limits is the client's fault, so it is a 400, or a 413 for a body that is too large, not a 500 (#93, #46).
 	/// </summary>
 	public class Limits
 	{
@@ -32,22 +33,34 @@ public partial class Form_Tests
 			var result = await req.Form<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotReadable);
+			AssertFailure(result, HttpKind.BadRequest, NotReadable);
 		}
 
-		[Theory]
-		[InlineData(StatusCodes.Status413PayloadTooLarge)]
-		[InlineData(StatusCodes.Status400BadRequest)]
-		public async Task Bad_Request_Body_Is_Invalid(int status)
+		[Fact]
+		public async Task Body_Over_Max_Size_Is_Payload_Too_Large()
 		{
 			// Arrange
-			var req = NewReq(Form, new BadHttpRequestException(Rnd.Str, status));
+			// what Kestrel throws past MaxRequestBodySize (#46)
+			var req = NewReq(Form, new BadHttpRequestException(Rnd.Str, StatusCodes.Status413PayloadTooLarge));
 
 			// Act
 			var result = await req.Form<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotReadable);
+			AssertFailure(result, new("Merlin.PayloadTooLarge"), TooLarge);
+		}
+
+		[Fact]
+		public async Task Bad_Request_Body_Is_Invalid()
+		{
+			// Arrange
+			var req = NewReq(Form, new BadHttpRequestException(Rnd.Str, StatusCodes.Status400BadRequest));
+
+			// Act
+			var result = await req.Form<PostDto>();
+
+			// Assert
+			AssertFailure(result, HttpKind.BadRequest, NotReadable);
 		}
 	}
 }

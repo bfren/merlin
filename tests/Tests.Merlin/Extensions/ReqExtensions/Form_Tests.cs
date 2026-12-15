@@ -16,6 +16,8 @@ public partial class Form_Tests
 
 	private const string NotReadable = "Request body could not be read.";
 
+	private const string TooLarge = "Request body is too large.";
+
 	private static Task<Wrap.Result<PostDto>> Bind(string body) =>
 		Bind<PostDto>(body);
 

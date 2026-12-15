@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using Wrap.Testing;
 using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
@@ -108,6 +109,8 @@ public class Json_Tests
 
 	private const string NotReadable = "Request body could not be read.";
 
+	private const string TooLarge = "Request body is too large.";
+
 	private static void AssertFailure<T>(Wrap.Result<T> result, Wrap.FailureKind kind, string message, params object[] args)
 	{
 		var failure = result.AssertFailure(message, args);
@@ -120,7 +123,7 @@ public class Json_Tests
 		[InlineData("text/plain")]
 		[InlineData("application/x-www-form-urlencoded")]
 		[InlineData(null)]
-		public async Task Wrong_Content_Type_Is_Invalid(string? contentType)
+		public async Task Wrong_Content_Type_Is_Unsupported_Media_Type(string? contentType)
 		{
 			// Arrange
 			var req = NewReq(contentType, /*lang=json,strict*/ """{"title":"x"}""");
@@ -129,7 +132,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotJson);
+			AssertFailure(result, HttpKind.UnsupportedMediaType, NotJson);
 		}
 
 		[Theory]
@@ -144,7 +147,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, Empty);
+			AssertFailure(result, HttpKind.BadRequest, Empty);
 		}
 
 		[Fact]
@@ -158,7 +161,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, Empty);
+			AssertFailure(result, HttpKind.BadRequest, Empty);
 		}
 
 		// paths checked against System.Text.Json on 2026-11-26
@@ -175,7 +178,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, path);
+			AssertFailure(result, HttpKind.BadRequest, InvalidJson, path);
 		}
 
 		[Theory]
@@ -191,7 +194,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, path);
+			AssertFailure(result, HttpKind.BadRequest, InvalidJson, path);
 		}
 
 		[Fact]
@@ -207,20 +210,32 @@ public class Json_Tests
 			Assert.Equal(Wrap.FailureKind.Cancelled, result.AssertFailure().Kind);
 		}
 
-		// past Kestrel's MaxRequestBodySize (413), or a malformed chunked body (400): the client's fault (#93)
-		[Theory]
-		[InlineData(StatusCodes.Status413PayloadTooLarge)]
-		[InlineData(StatusCodes.Status400BadRequest)]
-		public async Task Bad_Request_Body_Is_Invalid(int status)
+		[Fact]
+		public async Task Body_Over_Max_Size_Is_Payload_Too_Large()
 		{
 			// Arrange
-			var req = NewReq(Json, new BadHttpRequestException(Rnd.Str, status));
+			// what Kestrel throws past MaxRequestBodySize (#46)
+			var req = NewReq(Json, new BadHttpRequestException(Rnd.Str, StatusCodes.Status413PayloadTooLarge));
 
 			// Act
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, NotReadable);
+			AssertFailure(result, new("Merlin.PayloadTooLarge"), TooLarge);
+		}
+
+		// a malformed chunked body: the client's fault (#93)
+		[Fact]
+		public async Task Bad_Request_Body_Is_Invalid()
+		{
+			// Arrange
+			var req = NewReq(Json, new BadHttpRequestException(Rnd.Str, StatusCodes.Status400BadRequest));
+
+			// Act
+			var result = await req.Json<PostDto>();
+
+			// Assert
+			AssertFailure(result, HttpKind.BadRequest, NotReadable);
 		}
 
 		[Fact]
@@ -234,7 +249,7 @@ public class Json_Tests
 
 			// Assert
 			// the type was never registered: the server's fault, not the client's
-			AssertFailure(result, Wrap.FailureKind.Unexpected, Unregistered, typeof(Unregistered));
+			AssertFailure(result, HttpKind.InternalServerError, Unregistered, typeof(Unregistered));
 		}
 	}
 
@@ -270,7 +285,7 @@ public class Json_Tests
 			var result = await req.Json<PostDto>();
 
 			// Assert
-			AssertFailure(result, Wrap.FailureKind.Invalid, InvalidJson, "$.views");
+			AssertFailure(result, HttpKind.BadRequest, InvalidJson, "$.views");
 		}
 	}
 }
