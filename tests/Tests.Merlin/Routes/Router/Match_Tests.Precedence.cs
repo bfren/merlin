@@ -205,9 +205,9 @@ public partial class Match_Tests
 		}
 
 		[Theory]
-		[InlineData("1e5", 1e5)]   // decimal does not accept exponents
+		[InlineData("1e30", 1e30)]   // too big for decimal
 		[InlineData("79228162514264337593543950336", 79228162514264337593543950336d)]   // decimal.MaxValue + 1
-		public void Decimal_Beats_Double_And_Double_Gets_Exponents_And_Values_Too_Big_For_Decimal(
+		public void Decimal_Beats_Double_And_Double_Gets_Values_Too_Big_For_Decimal(
 			string segment, double expected)
 		{
 			// Arrange
@@ -221,15 +221,80 @@ public partial class Match_Tests
 
 			// Act
 			var fraction = router.Match(Method.Get, "/x/1.5");
+			var exponent = router.Match(Method.Get, "/x/1e5");
 			var other = router.Match(Method.Get, $"/x/{segment}");
 
 			// Assert
 			var f = Assert.IsType<Matched>(fraction);
 			Assert.Same(decimalHandler, f.Handler.Value);
 			Assert.Equal(1.5m, f.Values["m"]);
+			var e = Assert.IsType<Matched>(exponent);
+			Assert.Same(decimalHandler, e.Handler.Value);
+			Assert.Equal(100_000m, e.Values["m"]);
 			var o = Assert.IsType<Matched>(other);
 			Assert.Same(doubleHandler, o.Handler.Value);
 			Assert.Equal(expected, o.Values["d"]);
+		}
+
+		[Theory]
+		[InlineData("int")]
+		[InlineData("long")]
+		[InlineData("decimal")]
+		[InlineData("double")]
+		public void Numbers_Beat_Bool_And_Bool_Gets_Words(string number)
+		{
+			// Arrange
+			// "1" parses as a bool too, so bool is tried after every number type, even when it was added first (#128)
+			var router = new Router();
+			var boolHandler = NewHandler();
+			var numberHandler = NewHandler();
+			router.Map("/x/{b:bool}").Get(boolHandler);
+			router.Map($"/x/{{n:{number}}}").Get(numberHandler);
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var one = router.Match(Method.Get, "/x/1");
+			var on = router.Match(Method.Get, "/x/on");
+
+			// Assert
+			Assert.Same(numberHandler, Assert.IsType<Matched>(one).Handler.Value);
+			var o = Assert.IsType<Matched>(on);
+			Assert.Same(boolHandler, o.Handler.Value);
+			Assert.Equal(true, o.Values["b"]);
+		}
+
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void Custom_Type_With_Default_Priority_Beats_Bool(bool boolFirst)
+		{
+			// Arrange
+			// an ID type must get 1 and 0, which bool also reads, whichever route is added first (#128)
+			var router = new Router();
+			router.Types.Add<short>("postid");
+			var boolHandler = NewHandler();
+			var idHandler = NewHandler();
+			if (boolFirst)
+			{
+				router.Map("/x/{b:bool}").Get(boolHandler);
+				router.Map("/x/{id:postid}").Get(idHandler);
+			}
+			else
+			{
+				router.Map("/x/{id:postid}").Get(idHandler);
+				router.Map("/x/{b:bool}").Get(boolHandler);
+			}
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var one = router.Match(Method.Get, "/x/1");
+			var on = router.Match(Method.Get, "/x/on");
+
+			// Assert
+			Assert.Same(idHandler, Assert.IsType<Matched>(one).Handler.Value);
+			Assert.Same(boolHandler, Assert.IsType<Matched>(on).Handler.Value);
 		}
 
 		[Fact]

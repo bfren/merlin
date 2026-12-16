@@ -104,6 +104,48 @@ public sealed class NullDtoConverter : JsonConverter<NullDto>
 }
 
 /// <summary>
+/// One value, for reading the same text as each type.
+/// </summary>
+public sealed record class ValueDto<T>(T V);
+
+/// <summary>
+/// Dates that are optional, repeated and nested.
+/// </summary>
+public sealed record class DatesDto(
+	DateTimeOffset? Nullable,
+	Wrap.Maybe<DateTimeOffset> Maybe,
+	DateTimeOffset[]? All,
+	ValueDto<DateTimeOffset>? Nested
+);
+
+/// <summary>
+/// A checkbox with a converter of its own, and a number with its own number handling.
+/// </summary>
+public sealed record class AttributesDto(
+	[property: JsonConverter(typeof(YesNoConverter))] bool Agree,
+	[property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] double Price
+);
+
+/// <summary>
+/// Reads <c>"yes"</c> and <c>"no"</c>, as well as JSON booleans.
+/// </summary>
+public sealed class YesNoConverter : JsonConverter<bool>
+{
+	public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+		reader.TokenType switch
+		{
+			JsonTokenType.True => true,
+			JsonTokenType.False => false,
+			JsonTokenType.String when reader.ValueTextEquals("yes") => true,
+			JsonTokenType.String when reader.ValueTextEquals("no") => false,
+			_ => throw new JsonException()
+		};
+
+	public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) =>
+		writer.WriteBooleanValue(value);
+}
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -118,4 +160,20 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(RequiredDto))]
 [JsonSerializable(typeof(RequiredOrderDto))]
 [JsonSerializable(typeof(NullDto))]
+[JsonSerializable(typeof(ValueDto<int>), TypeInfoPropertyName = "IntValueDto")]
+[JsonSerializable(typeof(ValueDto<long>), TypeInfoPropertyName = "LongValueDto")]
+[JsonSerializable(typeof(ValueDto<short>), TypeInfoPropertyName = "ShortValueDto")]
+[JsonSerializable(typeof(ValueDto<decimal>), TypeInfoPropertyName = "DecimalValueDto")]
+[JsonSerializable(typeof(ValueDto<double>), TypeInfoPropertyName = "DoubleValueDto")]
+[JsonSerializable(typeof(ValueDto<float>), TypeInfoPropertyName = "FloatValueDto")]
+[JsonSerializable(typeof(ValueDto<Guid>), TypeInfoPropertyName = "GuidValueDto")]
+[JsonSerializable(typeof(ValueDto<bool>), TypeInfoPropertyName = "BoolValueDto")]
+[JsonSerializable(typeof(ValueDto<DateOnly>), TypeInfoPropertyName = "DateOnlyValueDto")]
+[JsonSerializable(typeof(ValueDto<TimeOnly>), TypeInfoPropertyName = "TimeOnlyValueDto")]
+[JsonSerializable(typeof(ValueDto<DateTimeOffset>), TypeInfoPropertyName = "DateTimeOffsetValueDto")]
+[JsonSerializable(typeof(ValueDto<DateTime>), TypeInfoPropertyName = "DateTimeValueDto")]
+[JsonSerializable(typeof(ValueDto<string>), TypeInfoPropertyName = "StringValueDto")]
+[JsonSerializable(typeof(DatesDto))]
+[JsonSerializable(typeof(AttributesDto))]
+[JsonSerializable(typeof(ValueDto<uint>), TypeInfoPropertyName = "UintValueDto")]
 public partial class BinderJson : JsonSerializerContext;

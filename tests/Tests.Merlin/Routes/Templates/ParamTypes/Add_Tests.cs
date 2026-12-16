@@ -1,6 +1,12 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Diagnostics.CodeAnalysis;
+using Merlin.Domain;
+using Merlin.Routes.Matching;
+using Microsoft.Extensions.DependencyInjection;
+using Wrap.Testing;
+
 namespace Merlin.Routes.Templates.ParamTypes_Tests;
 
 public class Add_Tests
@@ -125,5 +131,30 @@ public class Add_Tests
 
 		// Assert
 		Assert.IsType<ArgumentException>(result);
+	}
+
+	[Fact]
+	public void Param_Type_Uses_Its_Own_Parser_And_Formatter()
+	{
+		// Arrange
+		// the built-in rules need a GUID's hyphens, so an app that leaves them out brings its own parser
+		var id = Guid.NewGuid();
+		var key = new Templates.ParamType("key", typeof(Guid), 10, (s, [NotNullWhen(true)] out v) =>
+		{
+			v = Guid.TryParseExact(s, "N", out var x) ? x : null;
+			return v is not null;
+		}, v => v is Guid x ? x.ToString("N") : string.Empty);
+		var router = new Router();
+		router.Types.Add(key);
+		router.Map("/files/{id:key}", "file").Get(Substitute.For<HandlerAsync>());
+		router.Lock(Substitute.For<IServiceProvider>(), new ServiceCollection());
+
+		// Act
+		var url = router.Url("file", ("id", id));
+		var match = router.Match(Method.Get, $"/files/{id:N}");
+
+		// Assert
+		url.AssertOk($"/files/{id:N}");
+		Assert.Equal(id, Assert.IsType<Matched>(match).Values["id"]);
 	}
 }

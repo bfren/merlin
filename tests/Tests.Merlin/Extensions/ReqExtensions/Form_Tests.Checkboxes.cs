@@ -83,5 +83,21 @@ public partial class Form_Tests
 			// anything else fails rather than quietly becoming false
 			AssertFailure(result, HttpKind.BadRequest, InvalidField, "draft");
 		}
+
+		[Theory]
+		[InlineData("on", true)]
+		[InlineData("1", true)]
+		[InlineData("off", false)]
+		[InlineData("yes", true)]   // only the property's own converter reads this
+		public async Task Property_With_Its_Own_Converter_Gets_A_Boolean(string value, bool expected)
+		{
+			// Arrange
+
+			// Act
+			var result = await Bind<AttributesDto>($"agree={value}");
+
+			// Assert
+			Assert.Equal(expected, result.AssertOk().Agree);
+		}
 	}
 }

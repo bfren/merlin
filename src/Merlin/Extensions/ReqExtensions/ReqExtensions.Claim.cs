@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using Merlin.Domain;
@@ -18,10 +17,10 @@ public static partial class ReqExtensions
 	/// Get a required claim from the request's user, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse with the invariant culture.
-	/// Like <see cref="ClaimsPrincipal.FindFirst(string)"/>, claim types ignore case, every identity is searched (also
-	/// one that isn't authenticated), and a repeated claim uses its first value (use
-	/// <see cref="ClaimAll{T}(Req, string)"/> for every value).
+	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse as they do for
+	/// <see cref="Query{T}(Req, string)"/>. Like <see cref="ClaimsPrincipal.FindFirst(string)"/>, claim types ignore
+	/// case, every identity is searched (also one that isn't authenticated), and a repeated claim uses its first value
+	/// (use <see cref="ClaimAll{T}(Req, string)"/> for every value).
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -60,10 +59,10 @@ public static partial class ReqExtensions
 	/// Get an optional claim from the request's user, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse with the invariant culture.
-	/// Like <see cref="ClaimsPrincipal.FindFirst(string)"/>, claim types ignore case, every identity is searched (also
-	/// one that isn't authenticated), and a repeated claim uses its first value (use
-	/// <see cref="ClaimAll{T}(Req, string)"/> for every value).
+	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse as they do for
+	/// <see cref="Query{T}(Req, string)"/>. Like <see cref="ClaimsPrincipal.FindFirst(string)"/>, claim types ignore
+	/// case, every identity is searched (also one that isn't authenticated), and a repeated claim uses its first value
+	/// (use <see cref="ClaimAll{T}(Req, string)"/> for every value).
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -77,7 +76,7 @@ public static partial class ReqExtensions
 		@this.User.FindFirst(name) switch
 		{
 			Claim c =>
-				M.Parse<T>(c.Value, CultureInfo.InvariantCulture) switch
+				TextParser.Parse<T>(c.Value) switch
 				{
 					None =>
 						ClaimIsIncorrectType(name, typeof(T)),
@@ -94,11 +93,11 @@ public static partial class ReqExtensions
 	/// Get every value of a claim from the request's user, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse with the invariant culture
-	/// and keep their order, duplicates included. Like <see cref="ClaimsPrincipal.FindAll(string)"/>, claim types ignore
-	/// case and every identity is searched (also one that isn't authenticated). Unlike
-	/// <see cref="QueryAll{T}(Req, string)"/>, a value that cannot be parsed is a failure, not skipped: claims are the
-	/// app's own data, so a bad one is a bug.
+	/// Reads <see cref="Req.User"/>, so a user set by a hook is the one seen. Values parse as they do for
+	/// <see cref="Query{T}(Req, string)"/>, and keep their order, duplicates included. Like
+	/// <see cref="ClaimsPrincipal.FindAll(string)"/>, claim types ignore case and every identity is searched (also one
+	/// that isn't authenticated). Unlike <see cref="QueryAll{T}(Req, string)"/>, a value that cannot be parsed is a
+	/// failure, not skipped: claims are the app's own data, so a bad one is a bug.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -110,7 +109,7 @@ public static partial class ReqExtensions
 	public static Result<ImmutableArray<T>> ClaimAll<T>(this Req @this, string name)
 		where T : IParsable<T> =>
 		@this.User.FindAll(name)
-			.Select(c => M.Parse<T>(c.Value, CultureInfo.InvariantCulture)
+			.Select(c => TextParser.Parse<T>(c.Value)
 				.ToResult(() => ClaimIsIncorrectType(name, typeof(T)))
 			)
 			.Collect()

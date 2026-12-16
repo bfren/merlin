@@ -50,9 +50,13 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 		};
 
 	/// <summary>
-	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with the
-	/// invariant culture, and formatting values with the invariant culture.
+	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place, and
+	/// formatting values with the invariant culture.
 	/// </summary>
+	/// <remarks>
+	/// Number, date, time, <see cref="Guid"/> and <see langword="bool"/> types parse by the rules the binders use for query
+	/// values; any other type uses its own parser, with the invariant culture.
+	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates.</param>
 	/// <param name="priority">Order in which sibling parameters are tried during matching - lower first.</param>
@@ -62,9 +66,12 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 		Create<T>(name, priority, DefaultFormatValue);
 
 	/// <summary>
-	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place with the
-	/// invariant culture.
+	/// Create a param type from any <see cref="ISpanParsable{TSelf}"/> type, parsing the segment in place.
 	/// </summary>
+	/// <remarks>
+	/// Number, date, time, <see cref="Guid"/> and <see langword="bool"/> types parse by the rules the binders use for query
+	/// values; any other type uses its own parser, with the invariant culture.
+	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates.</param>
 	/// <param name="priority">Order in which sibling parameters are tried during matching - lower first.</param>
@@ -74,7 +81,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 		where T : ISpanParsable<T> =>
 		new(name, typeof(T), priority, (s, [NotNullWhen(true)] out v) =>
 		{
-			if (T.TryParse(s, CultureInfo.InvariantCulture, out var t))
+			if (TextParser.TryParse<T>(s, out var t))
 			{
 				v = t;
 				return true;

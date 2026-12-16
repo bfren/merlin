@@ -2,16 +2,12 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Wrap;
 using Wrap.Extensions;
 
@@ -20,37 +16,113 @@ namespace Merlin.Extensions;
 public static partial class ReqExtensions
 {
 	/// <summary>
-	/// Read the request body as a form, mapping its fields onto <typeparamref name="T"/>'s properties
-	/// through its JSON metadata, so naming policy, <c>[JsonPropertyName]</c>, init-only properties
-	/// and constructors behave as they do for JSON. Dotted names (<c>address.street</c>) bind nested objects.
+	/// Get a required form field, parsed as <typeparamref name="T"/>.
 	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// The type does not need registering for JSON. Values parse by the same rules as <see cref="Query{T}(Req, string)"/>
+	/// and <see cref="Form{T}(Req)"/>. A repeated field uses the first value (use
+	/// <see cref="FormAll{T}(Req, string)"/> for every value), and an empty field is missing.
+	/// </para>
+	/// <para>
+	/// A <see langword="bool"/> is read as a checkbox: <c>on</c>, <c>true</c> and <c>1</c> are <see langword="true"/>,
+	/// <c>off</c>, <c>false</c> and <c>0</c> are <see langword="false"/>, and case is ignored. A browser sends nothing
+	/// for an unticked checkbox, so a missing or empty field is <see langword="false"/> too, and so is a mistyped name:
+	/// use <see cref="FormOrNone{T}(Req, string)"/> to tell a field that was not sent from one that is false.
+	/// </para>
+	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
+	/// <param name="name">Field name (case is ignored).</param>
 	/// <returns>
-	/// The bound value, or a failure if the type is not registered, the body is not a form or cannot be read
-	/// (e.g. it breaks one of the server's form or body size limits), a required field is missing or empty,
-	/// or a field cannot be converted.
+	/// The parsed value; <see langword="false"/> if a <see langword="bool"/> field is missing or empty; a
+	/// <see cref="HttpKind.BadRequest"/> failure if any other field is missing or empty, or a value cannot be parsed; or
+	/// a failure if the body is not a form or cannot be read (e.g. it breaks one of the server's form or body size
+	/// limits).
 	/// </returns>
-	public static Task<Result<T>> Form<T>(this Req @this) =>
-		@this.JsonOptions.TryGetTypeInfo<T>(out var info)
-			? Form(@this, info)
-			: UnableToGetFormTypeInfo(typeof(T)).AsTask<T>();
+	public static async Task<Result<T>> Form<T>(this Req @this, string name)
+		where T : IParsable<T> =>
+		await FormOrNone<T>(@this, name) switch
+		{
+			Ok<Maybe<T>>(Some<T>(var v)) =>
+				v,
 
-	[Failure("Type {Type} is not registered for JSON.", Kind = HttpKind.InternalServerErrorName)]
-	private static partial Failure UnableToGetFormTypeInfo(Type type);
+			// checkbox missing means it is unchecked, not an error
+			// so None when T is bool needs to return false - i.e. default(bool)
+			Ok<Maybe<T>>(None) when default(bool) is T checkboxIsFalse =>
+				checkboxIsFalse,
+
+			Ok<Maybe<T>>(None) =>
+				FormFieldIsMissing(name),
+
+			Failure f =>
+				f
+		};
+
+	[Failure("Form field {Name} is missing.", Kind = HttpKind.BadRequestName)]
+	private static partial Failure FormFieldIsMissing(string name);
 
 	/// <summary>
-	/// Read the request body as a form: turn its fields into a JSON object shaped by <paramref name="info"/>,
-	/// then deserialise that with the request's JSON options.
+	/// Get an optional form field, parsed as <typeparamref name="T"/>.
 	/// </summary>
+	/// <remarks>
+	/// Values parse as they do for <see cref="Form{T}(Req, string)"/>, checkboxes included. A repeated field uses the
+	/// first value (use <see cref="FormAll{T}(Req, string)"/> for every value), and an empty field is missing.
+	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
-	/// <param name="info">Source-generated type information for <typeparamref name="T"/>.</param>
+	/// <param name="name">Field name (case is ignored).</param>
 	/// <returns>
-	/// The bound value, or a failure if the body is not a form or cannot be read (e.g. it breaks one of the
-	/// server's form or body size limits), a required field is missing or empty, or a field cannot be converted.
+	/// Some value; None if the field is missing (as an unticked checkbox is) or empty; a
+	/// <see cref="HttpKind.BadRequest"/> failure if its value cannot be parsed; or a failure if the body is not a form
+	/// or cannot be read (e.g. it breaks one of the server's form or body size limits).
 	/// </returns>
-	private static async Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info)
+	public static Task<Result<Maybe<T>>> FormOrNone<T>(this Req @this, string name)
+		where T : IParsable<T> =>
+		ReadForm(@this).BindAsync(form => form[name] switch
+		{
+			[{ Length: > 0 } value, ..] =>
+				ParseField<T>(name, value).Map(x => M.Wrap(x)),
+
+			_ =>
+				default(Maybe<T>)
+		});
+
+	/// <summary>
+	/// Get every value of a form field, parsed as <typeparamref name="T"/>.
+	/// </summary>
+	/// <remarks>
+	/// Values parse as they do for <see cref="Form{T}(Req, string)"/>, checkboxes included, and keep their order in the
+	/// form, duplicates included. An empty value is skipped. Unlike <see cref="QueryAll{T}(Req, string)"/>, a value that
+	/// cannot be parsed is a failure, not skipped.
+	/// </remarks>
+	/// <typeparam name="T">Value type.</typeparam>
+	/// <param name="this">Request.</param>
+	/// <param name="name">Field name (case is ignored).</param>
+	/// <returns>
+	/// Every value, in order; an empty list if the field is missing or has only empty values; a
+	/// <see cref="HttpKind.BadRequest"/> failure if any value cannot be parsed; or a failure if the body is not a form
+	/// or cannot be read (e.g. it breaks one of the server's form or body size limits).
+	/// </returns>
+	public static Task<Result<ImmutableArray<T>>> FormAll<T>(this Req @this, string name)
+		where T : IParsable<T> =>
+		ReadForm(@this).BindAsync(form => form[name]
+			.OfType<string>()
+			.Where(value => value.Length > 0)
+			.Select(value => ParseField<T>(name, value))
+			.Collect()
+			.Map(x => x.ToImmutableArray())
+		);
+
+	/// <summary>
+	/// Read the request body as a form. ASP.NET keeps the form it has read, so several binders can share one body.
+	/// </summary>
+	/// <param name="this">Request.</param>
+	/// <returns>
+	/// The form, or a failure if the body is not a form or cannot be read (e.g. it breaks one of the server's form or
+	/// body size limits).
+	/// </returns>
+	private static async Task<Result<IFormCollection>> ReadForm(Req @this)
 	{
 		// check content type to support various valid options for Form content
 		if (!@this.HasFormContentType)
@@ -60,34 +132,7 @@ public static partial class ReqExtensions
 
 		try
 		{
-			var form = await @this.ReadFormAsync();
-			var json = ToJson(form, info, string.Empty, @this.JsonOptions);
-
-			// the serialiser would report a missing required property at "$", so name the fields here
-			var missing = FindMissingFields(json, info, string.Empty, @this.JsonOptions).ToList();
-			if (missing.Count > 0)
-			{
-				return MissingFields(string.Join(", ", missing));
-			}
-
-			// the JSON options do the rest: names, numbers from strings, constructors, init-only properties
-			return JsonSerializer.Deserialize(json, info) switch
-			{
-				T value =>
-					value,
-
-				_ =>
-					FormBodyIsNotReadable()
-			};
-		}
-		catch (JsonException ex)
-		{
-			// "$.views", "$.address.geo.lat" or "$.tags[1]" names the field
-			var path = ex.Path ?? "$";
-			return InvalidField(path.StartsWith("$.", StringComparison.Ordinal)
-				? path[2..].Split('[')[0]
-				: path
-			);
+			return R.Wrap(await @this.ReadFormAsync());
 		}
 		catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
 		{
@@ -104,137 +149,8 @@ public static partial class ReqExtensions
 		}
 	}
 
-	/// <summary>
-	/// Turn the form fields whose names start with <paramref name="prefix"/> into a JSON object,
-	/// with one property for each of <paramref name="info"/>'s properties that the form has a value for.
-	/// </summary>
-	/// <param name="form">Form fields.</param>
-	/// <param name="info">Type information for the object.</param>
-	/// <param name="prefix">Dotted name of the object (<c>address.</c>), empty at the top level.</param>
-	/// <param name="options">JSON options, for name comparison and nested type information.</param>
-	/// <returns>The JSON object (empty if the form has no fields for it).</returns>
-	private static JsonObject ToJson(IFormCollection form, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
-	{
-		var comparisonType = options.PropertyNameCaseInsensitive
-			? StringComparison.OrdinalIgnoreCase
-			: StringComparison.Ordinal;
-
-		var json = new JsonObject();
-		foreach (var property in info.Properties)
-		{
-			var name = prefix + property.Name;
-			var type = options.GetTypeInfo(property.PropertyType);
-
-			// shortcut: if two keys differ only by case, the first one wins
-			var key = form.Keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
-			if (key is Some<string>(var k) && !StringValues.IsNullOrEmpty(form[k]))
-			{
-				// a value for this property (title=x)
-				json[property.Name] = ToJson(form[k], type);
-			}
-			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparisonType)))
-			{
-				// fields for a nested object (address.street=x)
-				json[property.Name] = ToJson(form, type, name + ".", options);
-			}
-		}
-
-		return json;
-	}
-
-	/// <summary>
-	/// Find every required property (<c>required</c> or <c>[JsonRequired]</c>) with no value in
-	/// <paramref name="json"/>, looking inside nested objects too.
-	/// </summary>
-	/// <param name="json">JSON object built from the form.</param>
-	/// <param name="info">Type information for the object.</param>
-	/// <param name="prefix">Dotted name of the object (<c>address.</c>), empty at the top level.</param>
-	/// <param name="options">JSON options, for nested type information.</param>
-	/// <returns>The missing fields' dotted names, in property order (empty if every required property has a value).</returns>
-	private static IEnumerable<string> FindMissingFields(JsonObject json, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
-	{
-		foreach (var property in info.Properties)
-		{
-			var name = prefix + property.Name;
-			switch (json[property.Name])
-			{
-				case null when property.IsRequired:
-					yield return name;
-					break;
-
-				case JsonObject nested:
-					foreach (var field in FindMissingFields(nested, options.GetTypeInfo(property.PropertyType), name + ".", options))
-					{
-						yield return field;
-					}
-
-					break;
-			}
-		}
-	}
-
-	/// <summary>
-	/// Turn one form field into a JSON value: a collection as an array of its non-empty strings, a checkbox as a boolean,
-	/// and anything else as a string (the JSON options read numbers from strings).
-	/// </summary>
-	/// <param name="values">The field's values (more than one when the key is repeated).</param>
-	/// <param name="type">Type information for the property.</param>
-	/// <returns>The JSON value.</returns>
-	private static JsonNode? ToJson(StringValues values, JsonTypeInfo type) =>
-		type switch
-		{
-			// an empty value is left out (#109), as QueryAll<T> skips it
-			{ Kind: JsonTypeInfoKind.Enumerable } =>
-				new JsonArray([.. values.Where(v => !string.IsNullOrEmpty(v)).Select(v => JsonValue.Create(v))]),
-
-			_ when type.Type == typeof(bool) || type.Type == typeof(bool?) =>
-				Checkbox(values.ToString()),
-
-			// always a JSON string, so a value can never add JSON of its own
-			_ =>
-				JsonValue.Create(values.ToString())
-		};
-
-	/// <summary>
-	/// Turn a checkbox value into a JSON boolean.
-	/// </summary>
-	/// <param name="value">Form value.</param>
-	/// <returns>
-	/// True or false; any other value is left as a string, so reading it fails and names the field.
-	/// </returns>
-	private static JsonValue? Checkbox(string value) =>
-		Checked.Contains(value, StringComparer.OrdinalIgnoreCase) switch
-		{
-			true =>
-				JsonValue.Create(true),
-
-			false when Unchecked.Contains(value, StringComparer.OrdinalIgnoreCase) =>
-				JsonValue.Create(false),
-
-			false =>
-				JsonValue.Create(value)
-		};
-
-	/// <summary>
-	/// Checkbox values that mean checked.
-	/// </summary>
-	private static readonly string[] Checked =
-		["on", "true", "1"];
-
-	/// <summary>
-	/// Checkbox values that mean unchecked.
-	/// </summary>
-	private static readonly string[] Unchecked =
-		["off", "false", "0"];
-
 	[Failure("Request body is not a form.", Kind = HttpKind.UnsupportedMediaTypeName)]
 	private static partial Failure RequestIsNotAForm();
-
-	[Failure("Form field {Name} is not valid.", Kind = HttpKind.BadRequestName)]
-	private static partial Failure InvalidField(string name);
-
-	[Failure("Form fields {Names} are missing.", Kind = HttpKind.BadRequestName)]
-	private static partial Failure MissingFields(string names);
 
 	[Failure("Request body could not be read.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure FormBodyIsNotReadable();

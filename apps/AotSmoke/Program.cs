@@ -45,6 +45,12 @@ app.Router
 		.Post(req => from order in req.Form<Order>()
 					 from reply in Reply.Json(order)
 					 select reply)
+	.Map("/fields")
+		.Post(req => from name in req.Form<string>("name")
+					 from agree in req.FormOrNone<bool>("agree")
+					 from ids in req.FormAll<int>("id")
+					 from reply in Reply.Text($"{name} {agree.IsTrue()} {string.Join(',', ids)}")
+					 select reply)
 	.Map("/page/{title}")
 		.Get(req => from title in req.Route<string>("title")
 					let page = Views.Page(title, [new("<Pen>", 12), new("Cup", 1)])
@@ -93,6 +99,12 @@ using var client = new HttpClient { BaseAddress = address };
 		using var content = new FormUrlEncodedContent([new("name", "Pen"), new("count", "2"), new("address.city", "Leeds")]);
 		using var response = await client.PostAsync("/form", content);
 		return await response.Content.ReadAsStringAsync() == """{"name":"Pen","count":2,"address":{"city":"Leeds"}}""";
+	}),
+	("req.Form<T>(name), FormOrNone<T> and FormAll<T> read single fields from one body", async () =>
+	{
+		using var content = new FormUrlEncodedContent([new("name", "Pen"), new("agree", "on"), new("id", "1"), new("id", "2")]);
+		using var response = await client.PostAsync("/fields", content);
+		return await response.Content.ReadAsStringAsync() == "Pen True 1,2";
 	}),
 	("A .plume template from the package's generator renders, and encodes its values", async () =>
 		await client.GetStringAsync("/page/a&b") == "<h1>a&amp;b</h1>\n<ul>\n  <li>&lt;Pen&gt;: 0012</li>\n  <li>one</li>\n</ul>\n"
