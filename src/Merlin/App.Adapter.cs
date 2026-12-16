@@ -112,7 +112,8 @@ public sealed partial class App
 	}
 
 	/// <summary>
-	/// Get the reply for a route match: the handler's result for a matched route, or the router's 404 or 405 reply.
+	/// Get the reply for a route match: the handler's result for a matched route, or the router's 404 or 405 reply
+	/// (with the router's hooks around it, if it has any).
 	/// </summary>
 	/// <remarks>
 	/// Anything thrown by the handler is caught and returned as a failure holding the exception, so it is logged and
@@ -137,6 +138,10 @@ public sealed partial class App
 						(Req req, HandlerAsync h) =>
 							await h(req)
 					},
+
+				// no route matched, but the router's hooks still run
+				MethodNotAllowed or NotFound when Router.Unmatched is Some<HandlerAsync>(var h) =>
+					await h(new(ctx, logger, Router, RouteValuesDictionary.Empty, Json)),
 
 				MethodNotAllowed n =>
 					Reply.MethodNotAllowed(n.Allowed),

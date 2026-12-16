@@ -19,7 +19,8 @@ public sealed partial class App
 	/// <remarks>
 	/// <para>
 	/// Middleware runs in the order it is added, before Merlin matches the route, so it runs for every request,
-	/// including those Merlin answers with 404 or 405. Hooks (<see cref="Routes.Router.Use(Domain.Hook)"/>) run only for matched routes.
+	/// including those Merlin answers with 404 or 405. The router's hooks (<see cref="Routes.Router.Use(Domain.Hook)"/>) run for those too,
+	/// but after matching; a group's or a route's run only for matched routes.
 	/// Merlin answers every request, so middleware added after it would never run: to do work after Merlin, await <c>next</c>.
 	/// The builder passed to <paramref name="use"/> is the app itself, but endpoints mapped on it (e.g. <c>MapGet</c>) never run:
 	/// Merlin answers their requests too, with 404 if no route matches.
