@@ -234,6 +234,11 @@ public sealed partial class App
 	[Failure("An exception occurred while matching the route.")]
 	private static partial Failure MatchError(Exception ex);
 
+	/// <summary>
+	/// Create the failure for an exception thrown by a handler or hook, shared with the <c>ErrorPages</c> hook so both log the same.
+	/// </summary>
+	/// <param name="ex">Exception that was thrown.</param>
+	/// <returns>A failure holding <paramref name="ex"/>.</returns>
 	[Failure("An exception occurred while handling the request.")]
-	private static partial Failure HandlerError(Exception ex);
+	internal static partial Failure HandlerError(Exception ex);
 }
