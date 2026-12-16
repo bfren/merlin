@@ -46,6 +46,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `src/Merlin.Plume.Generators/`: the source generator (`netstandard2.0`), packed inside `Merlin.Plume`. `Tokenizer` splits a template into `Token`s, `Emitter` turns them into C#, and `TemplateGenerator` writes each `[Template]` method. `Microsoft.CodeAnalysis.CSharp` is pinned to the SDK's compiler version, because a newer one doesn't load.
 - `apps/AppBasic`: a sample app showing the fluent API.
 - `apps/AotSmoke`: publishes the packed packages with native AOT and checks the executable's replies (`apps/AotSmoke/run.sh`). A new feature that touches reflection-sensitive code (JSON, binders, services, templates) gets a check in its `Program.cs`.
+- `tools/vscode-plume`: the VS Code extension for `.plume` files (a grammar, closing pairs and snippets, no code). When the template syntax changes in `Tokenizer` or `Emitter`, change `plume.json` and `snippets.json` to match.
 - `tests/Tests.Merlin`, `tests/Tests.Merlin.Plume`, `tests/Tests.Merlin.Plume.Generators`: unit tests, one project per `src` project.
 
 ## Settled decisions
