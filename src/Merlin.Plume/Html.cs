@@ -40,4 +40,16 @@ public readonly record struct Html
 	/// <returns>The HTML of every item in order, or empty HTML if there are no items.</returns>
 	public static Html Each<T>(IEnumerable<T> items, Func<T, Html> render) =>
 		new(string.Concat(items.Select(i => render(i).Value)));
+
+	/// <summary>
+	/// Compare the encoded HTML, so that HTML with no content equals <see cref="Empty"/> however it was made.
+	/// </summary>
+	/// <param name="other">HTML to compare with.</param>
+	/// <returns>Whether the encoded HTML is the same.</returns>
+	public bool Equals(Html other) =>
+		Value == other.Value;
+
+	/// <inheritdoc/>
+	public override int GetHashCode() =>
+		Value.GetHashCode();
 }
