@@ -59,6 +59,9 @@
   <Folder Name="/tests/">
     <File Path="tests/.editorconfig" />
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Merlin.Plume.Generators/Tests.Merlin.Plume.Generators.csproj">
+      <Build Solution="Release|*" Project="false" />
+    </Project>
     <Project Path="tests/Tests.Merlin.Plume/Tests.Merlin.Plume.csproj">
       <Build Solution="Release|*" Project="false" />
     </Project>
