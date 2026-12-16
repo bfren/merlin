@@ -13,8 +13,8 @@ public static partial class ReqExtensions
 	/// Get a required request cookie, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. Cookies are read by ASP.NET's parser, so names ignore case, values are
-	/// percent-decoded, and a cookie with no value (<c>name=</c>) is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>. Cookies are read by ASP.NET's parser, so names
+	/// ignore case, values are percent-decoded, and a cookie with no value (<c>name=</c>) is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -45,8 +45,8 @@ public static partial class ReqExtensions
 	/// Get an optional request cookie, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. Cookies are read by ASP.NET's parser, so names ignore case, values are
-	/// percent-decoded, and a cookie with no value (<c>name=</c>) is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>. Cookies are read by ASP.NET's parser, so names
+	/// ignore case, values are percent-decoded, and a cookie with no value (<c>name=</c>) is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>

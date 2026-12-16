@@ -17,8 +17,27 @@ public static partial class ReqExtensions
 	/// Get a required query string value, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. A repeated key (<c>?page=1&amp;page=2</c>) uses the first value (use
-	/// <see cref="QueryAll{T}(Req, string)"/> for every value), and an empty value (<c>?page=</c>) is missing.
+	/// <para>
+	/// A repeated key (<c>?page=1&amp;page=2</c>) uses the first value (use <see cref="QueryAll{T}(Req, string)"/> for
+	/// every value), and an empty value (<c>?page=</c>) is missing.
+	/// </para>
+	/// <para>
+	/// Every binder that reads text, and every route param, parses it by the same strict rules, whatever the server's
+	/// culture or time zone:
+	/// </para>
+	/// <list type="bullet">
+	/// <item><description>Numbers (<see langword="byte"/> to <see langword="long"/>, signed or unsigned,
+	/// <see langword="float"/>, <see langword="double"/> and <see langword="decimal"/>) have an optional sign, and no
+	/// spaces or group separators, so <c>1,5</c> is not valid. The last three also accept a <c>.</c> decimal point and an
+	/// exponent.</description></item>
+	/// <item><description>A <see langword="bool"/> is read as a checkbox: <c>on</c>, <c>true</c> and <c>1</c>, or
+	/// <c>off</c>, <c>false</c> and <c>0</c>, ignoring case.</description></item>
+	/// <item><description>A <see cref="Guid"/> needs its hyphens, and has no braces.</description></item>
+	/// <item><description>Dates and times are ISO 8601. A <see cref="DateTimeOffset"/> keeps its offset, and without one is
+	/// UTC; it needs a time. A <see cref="DateTime"/> with an offset is converted to UTC, and without one has no zone; a
+	/// date on its own is midnight.</description></item>
+	/// <item><description>Any other type uses its own parser, with the invariant culture.</description></item>
+	/// </list>
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -49,8 +68,9 @@ public static partial class ReqExtensions
 	/// Get an optional query string value, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. A repeated key (<c>?page=1&amp;page=2</c>) uses the first value (use
-	/// <see cref="QueryAll{T}(Req, string)"/> for every value), and an empty value (<c>?page=</c>) is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>. A repeated key (<c>?page=1&amp;page=2</c>) uses
+	/// the first value (use <see cref="QueryAll{T}(Req, string)"/> for every value), and an empty value (<c>?page=</c>)
+	/// is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -83,9 +103,9 @@ public static partial class ReqExtensions
 	/// Get every valid query string value for a key, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture and keep their order in the query string, duplicates included. An
-	/// empty value (<c>?tag=</c> or <c>?tag</c>) is skipped, for every type, and so is a value that cannot be parsed:
-	/// unlike <see cref="Query{T}(Req, string)"/>, an invalid value is not a failure, so <c>?id=1&amp;id=abc</c> gives
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and keep their order in the query string,
+	/// duplicates included. An empty value (<c>?tag=</c> or <c>?tag</c>) is skipped, for every type, and so is a value
+	/// that cannot be parsed: unlike there, an invalid value is not a failure, so <c>?id=1&amp;id=abc</c> gives
 	/// <c>[1]</c> for <see langword="int"/>.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
