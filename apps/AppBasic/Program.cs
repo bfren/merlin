@@ -3,6 +3,7 @@
 
 using AppBasic;
 using Merlin;
+using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Plume;
 using Merlin.Plume.Extensions;
@@ -22,19 +23,18 @@ app.Use(
 
 // register singletons with the dependency provider
 app.Register<ISpeak, Speak>();
-app.Register<Clock>();
 
 // add a URL prefix and middleware that runs on every request
 app.Router.Base("/test")
-	.Use<Clock>(Hooks.Timing);
+	.Use(Hook.Timer());
 
 // map various methods, hooks can be added to all methods mapped to a URL template
 app.Router
 	.Map("/")
-		.Use(Hooks.NoStore)
+		.Use(Hook.NoStore())
 		.Get(Handlers.Home)
 	.Map("/hello/{name}")
-		.Use(Hooks.NoStore)
+		.Use(Hook.NoStore())
 		.Get<Speak>(Handlers.SayHello)
 		.Post(req => from name in req.Route<string>("name")
 					 from json in R.Wrap(new Greeting(name))
