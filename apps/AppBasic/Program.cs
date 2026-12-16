@@ -4,6 +4,7 @@
 using AppBasic;
 using Merlin;
 using Merlin.Extensions;
+using Merlin.Plume;
 using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
@@ -44,7 +45,12 @@ app.Router
 					from text in req.QueryOrNone<string>("text")
 					let view = Views.Index(name, text)
 					from reply in Reply.Html(view)
-					select reply);
+					select reply)
+	.Map("/today")
+		.Post(_ => Reply.Html(H.Of($"""
+			<h1>Today</h1>
+			<p>{DateTime.Now:d}</p>
+			""")));
 
 // create a group and apply a hook to every request within the group
 app.Router.Group("/calculate")
