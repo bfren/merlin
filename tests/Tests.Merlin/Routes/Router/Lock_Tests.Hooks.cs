@@ -10,7 +10,8 @@ namespace Merlin.Routes.Router_Tests;
 public partial class Lock_Tests
 {
 	/// <summary>
-	/// Hooks are composed with each route's handler once, at <see cref="Router.Lock"/> (issue #41).
+	/// Hooks are composed with each route's handler once, at <see cref="Router.Lock"/> (issue #41), and the router's
+	/// hooks once more, after the routes, for requests no route matches (issue #131).
 	/// </summary>
 	public class Hooks
 	{
@@ -121,8 +122,8 @@ public partial class Lock_Tests
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
 
-			// Assert
-			_ = hook.Received(2).Invoke(Arg.Any<HandlerAsync>());
+			// Assert: GET, POST and unmatched requests
+			_ = hook.Received(3).Invoke(Arg.Any<HandlerAsync>());
 		}
 
 		[Fact]
@@ -137,8 +138,8 @@ public partial class Lock_Tests
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
 
-			// Assert
-			_ = hook.Received(2).Invoke(Arg.Any<HandlerAsync>());
+			// Assert: /posts, /posts/{id:int} and unmatched requests
+			_ = hook.Received(3).Invoke(Arg.Any<HandlerAsync>());
 			Assert.Same(hooked, Matched(router, Method.Get, "/posts"));
 			Assert.Same(hooked, Matched(router, Method.Get, "/posts/42"));
 		}
@@ -310,8 +311,8 @@ public partial class Lock_Tests
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
 
-			// Assert
-			_ = hook.Received(1).Invoke(Arg.Any<HandlerAsync>());
+			// Assert: the route and unmatched requests
+			_ = hook.Received(2).Invoke(Arg.Any<HandlerAsync>());
 			Assert.Same(hooked, Matched(router, Method.Get, "/"));
 		}
 
@@ -347,8 +348,9 @@ public partial class Lock_Tests
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
 
-			// Assert: the innermost hook wraps the handler first, so the outermost runs first on a request
-			Assert.Equal(["route", "nested", "group", "router"], calls);
+			// Assert: the innermost hook wraps the handler first, so the outermost runs first on a request;
+			// the last call is for unmatched requests, which only the router's hooks wrap
+			Assert.Equal(["route", "nested", "group", "router", "router"], calls);
 		}
 
 		[Fact]
@@ -365,8 +367,8 @@ public partial class Lock_Tests
 			// Act
 			router.Lock(NewProvider(), new ServiceCollection());
 
-			// Assert: the first hook used is the outermost
-			Assert.Equal(["second", "first"], calls);
+			// Assert: the first hook used is the outermost, for the route and then for unmatched requests
+			Assert.Equal(["second", "first", "second", "first"], calls);
 		}
 
 		public class Factories
@@ -452,6 +454,23 @@ public partial class Lock_Tests
 				// Assert
 				var ex = Assert.IsType<InvalidOperationException>(result);
 				Assert.Equal("GET /posts/{id:int}: the hook factory failed.", ex.Message);
+				Assert.Same(inner, ex.InnerException);
+			}
+
+			[Fact]
+			public void Factory_Throwing_With_No_Routes_Throws_InvalidOperationException_Naming_Unmatched_Requests()
+			{
+				// Arrange
+				var router = new Router();
+				var inner = new InvalidOperationException(Rnd.Str);
+				router.Use<Thing>(_ => throw inner);
+
+				// Act
+				var result = Record.Exception(() => router.Lock(ProviderWith(new()), new ServiceCollection().AddSingleton<Thing>()));
+
+				// Assert
+				var ex = Assert.IsType<InvalidOperationException>(result);
+				Assert.Equal("Unmatched requests: the hook factory failed.", ex.Message);
 				Assert.Same(inner, ex.InnerException);
 			}
 

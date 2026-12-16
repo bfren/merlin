@@ -14,7 +14,7 @@ public partial class StartAsync_Tests
 {
 	/// <summary>
 	/// Hooks wrap a matched route's handler: they can run before and after it, stop the request, or change the reply
-	/// (issue #41).
+	/// (issue #41). The router's hooks also wrap its own 404 and 405 replies (issue #131).
 	/// </summary>
 	public class Hooks
 	{
@@ -237,13 +237,13 @@ public partial class StartAsync_Tests
 		[Theory]
 		[InlineData("/missing")]
 		[InlineData("/admin/missing")]
-		public async Task Hooks_Do_Not_Run_For_Not_Found(string path)
+		public async Task Only_Router_Hooks_Run_For_Not_Found(string path)
 		{
 			// Arrange
 			var calls = new ConcurrentQueue<string>();
 			await using var host = await TestHost.StartAsync(r =>
 			{
-				r.Use(Named(calls, "router"));
+				r.Use(Named(calls, "first")).Use(Named(calls, "second"));
 				r.Group("/admin").Use(Named(calls, "group")).Map("/").Get(Recording(calls));
 			});
 
@@ -252,18 +252,19 @@ public partial class StartAsync_Tests
 
 			// Assert
 			Assert.Equal(404, (int)response.StatusCode);
-			Assert.Empty(calls);
+			Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+			Assert.Equal(["first before", "second before", "second after", "first after"], calls);
 		}
 
 		[Fact]
-		public async Task Hooks_Do_Not_Run_For_Method_Not_Allowed()
+		public async Task Only_Router_Hooks_Run_For_Method_Not_Allowed()
 		{
 			// Arrange
 			var calls = new ConcurrentQueue<string>();
 			await using var host = await TestHost.StartAsync(r =>
 			{
 				r.Use(Named(calls, "router"));
-				r.Map("/").Use(Named(calls, "route")).Get(Recording(calls));
+				r.Map("/").Use(Named(calls, "route")).Get(Recording(calls)).Put(Recording(calls));
 			});
 
 			// Act
@@ -271,7 +272,119 @@ public partial class StartAsync_Tests
 
 			// Assert
 			Assert.Equal(405, (int)response.StatusCode);
+			Assert.Equal(["GET", "HEAD", "PUT"], response.Content.Headers.Allow.Order());
+			Assert.Equal(["router before", "router after"], calls);
+		}
+
+		[Theory]
+		[InlineData("GET", "/missing", 404)]
+		[InlineData("POST", "/admin", 405)]
+		public async Task Group_And_Route_Hooks_Alone_Do_Not_Run_For_Unmatched_Request(string method, string path, int expected)
+		{
+			// Arrange
+			var calls = new ConcurrentQueue<string>();
+			await using var host = await TestHost.StartAsync(r =>
+				r.Group("/admin").Use(Named(calls, "group")).Map("/").Use(Named(calls, "route")).Get(Recording(calls))
+			);
+
+			// Act
+			var (response, _, _) = await host.SendAsync(Method.Wrap(method), path);
+
+			// Assert
+			Assert.Equal(expected, (int)response.StatusCode);
 			Assert.Empty(calls);
+		}
+
+		[Theory]
+		[InlineData("GET", "/missing", 404)]
+		[InlineData("POST", "/", 405)]
+		public async Task Router_Hook_Can_Replace_Unmatched_Reply(string method, string path, int expected)
+		{
+			// Arrange
+			var text = Rnd.Str;
+			await using var host = await TestHost.StartAsync(r =>
+			{
+				r.Use(next => async req => await next(req) is Ok<Reply>(ProblemReply p)
+					? new TextReply(text) { Status = p.Status }
+					: Reply.Text("not a problem"));
+				r.Map("/").Get(_ => Reply.Text("handler"));
+			});
+
+			// Act
+			var (response, body, _) = await host.SendAsync(Method.Wrap(method), path);
+
+			// Assert
+			Assert.Equal(expected, (int)response.StatusCode);
+			Assert.Equal(text, body);
+		}
+
+		[Fact]
+		public async Task Router_Hook_Can_Refuse_Unmatched_Request()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r =>
+			{
+				r.Use(_ => _ => Reply.Error(R.Fail(Rnd.Str).WithKind(HttpKind.Unauthorised)).AsTask());
+				r.Map("/").Get(_ => Reply.Text("handler"));
+			});
+
+			// Act
+			var (response, _, _) = await host.SendAsync(Method.Get, "/missing");
+
+			// Assert
+			Assert.Equal(401, (int)response.StatusCode);
+		}
+
+		[Fact]
+		public async Task Router_Hook_Runs_For_Request_Outside_Base_Path()
+		{
+			// Arrange
+			var calls = new ConcurrentQueue<string>();
+			await using var host = await TestHost.StartAsync(r =>
+			{
+				r.Base("/api").Use(Named(calls, "router"));
+				r.Map("/").Get(Recording(calls));
+			});
+
+			// Act
+			var (response, _, _) = await host.SendAsync(Method.Get, "/elsewhere");
+
+			// Assert
+			Assert.Equal(404, (int)response.StatusCode);
+			Assert.Equal(["router before", "router after"], calls);
+		}
+
+		[Fact]
+		public async Task Router_Hook_Throwing_For_Unmatched_Request_Is_Logged_And_Does_Not_Escape_The_Adapter()
+		{
+			// Arrange
+			await using var host = await TestHost.StartAsync(r =>
+				r.Use(_ => _ => throw new HookException(Rnd.Str))
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/missing");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Null(done.Exception);
+			_ = Assert.Single(host.Logs, l => l.Exception is HookException);
+		}
+
+		[Fact]
+		public async Task Head_For_Unmatched_Request_Runs_Router_Hooks_And_Writes_No_Body()
+		{
+			// Arrange
+			var calls = new ConcurrentQueue<string>();
+			await using var host = await TestHost.StartAsync(r => r.Use(Named(calls, "router")));
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Head, "/missing");
+
+			// Assert
+			Assert.Equal(404, (int)response.StatusCode);
+			Assert.Equal(0, done.BodyBytes);
+			Assert.Equal(["router before", "router after"], calls);
 		}
 
 		[Fact]
