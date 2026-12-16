@@ -12,6 +12,6 @@ public abstract partial record class Reply
 	/// </summary>
 	/// <param name="content">HTML to write.</param>
 	/// <returns>An HTML reply.</returns>
-	public static Result<Reply> Html(string content) =>
+	public static Result<Reply> RawHtml(string content) =>
 		new HtmlReply(content);
 }
