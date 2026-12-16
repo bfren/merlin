@@ -1,6 +1,6 @@
 {
-  "name": "plume",
-  "displayName": "Plume",
+  "name": "merlin-plume",
+  "displayName": "Merlin Plume",
   "description": "Colours, closing tags and snippets for the .plume templates of Merlin, the .NET web framework.",
   "publisher": "bfren",
   "version": "0.1.0",

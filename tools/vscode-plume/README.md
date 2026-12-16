@@ -1,4 +1,4 @@
-# Plume for VS Code
+# Merlin Plume for VS Code
 
 Colours, closing tags and snippets for `.plume` files, the HTML templates of [Merlin](https://github.com/bfren/merlin). They open as HTML, so VS Code's HTML completion works in them too.
 
@@ -30,7 +30,7 @@ In this folder, with [Node.js](https://nodejs.org) installed:
 
 ```bash
 npx @vscode/vsce package
-code --install-extension plume-0.1.0.vsix
+code --install-extension merlin-plume-0.1.0.vsix
 ```
 
 ## Releasing
