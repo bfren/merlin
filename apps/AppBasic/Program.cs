@@ -4,6 +4,8 @@
 using AppBasic;
 using Merlin;
 using Merlin.Extensions;
+using Merlin.Plume;
+using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +39,18 @@ app.Router
 		.Post(req => from name in req.Route<string>("name")
 					 from json in R.Wrap(new Greeting(name))
 					 from reply in Reply.Json(json)
-					 select reply);
+					 select reply)
+	.Map("/plume/{name}")
+		.Get(req => from name in req.Route<string>("name")
+					from text in req.QueryOrNone<string>("text")
+					let view = Views.Index(name, text)
+					from reply in Reply.Html(view)
+					select reply)
+	.Map("/today")
+		.Post(_ => Reply.Html(H.Of($"""
+			<h1>Today</h1>
+			<p>{DateTime.Now:d}</p>
+			""")));
 
 // create a group and apply a hook to every request within the group
 app.Router.Group("/calculate")

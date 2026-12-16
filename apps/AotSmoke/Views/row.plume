@@ -1,0 +1,1 @@
+<li>{~ item.Name ~}: {~ item.Count:0000 ~}</li>

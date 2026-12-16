@@ -1,0 +1,11 @@
+<h1>{~ title ~}</h1>
+<ul>
+  {~# one line for each item ~}
+  {~@ each item in items ~}
+    {~@ if item.Count > 1 ~}
+  {~ Row(item) ~}
+    {~@ else ~}
+  <li>one</li>
+    {~@ /if ~}
+  {~@ /each ~}
+</ul>

@@ -9,11 +9,13 @@
 
   <ItemGroup>
     <PackageReference Include="Merlin" />
+    <PackageReference Include="Merlin.Plume" />
   </ItemGroup>
 
-  <!-- so ILC compiles all of Merlin's code, not only what Program.cs calls -->
+  <!-- so ILC compiles all of their code, not only what Program.cs calls -->
   <ItemGroup>
     <TrimmerRootAssembly Include="Merlin" />
+    <TrimmerRootAssembly Include="Merlin.Plume" />
   </ItemGroup>
 
 </Project>

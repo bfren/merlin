@@ -13,7 +13,7 @@ internal interface ISpeak
 	/// </summary>
 	/// <param name="name">Name to greet.</param>
 	/// <returns>The greeting.</returns>
-	public Task<string> SayHello(string name);
+	Task<string> SayHello(string name);
 }
 
 /// <summary>

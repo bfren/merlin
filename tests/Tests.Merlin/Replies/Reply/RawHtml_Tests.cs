@@ -7,7 +7,7 @@ using static Merlin.Replies.Helpers;
 
 namespace Merlin.Replies.Reply_Tests;
 
-public class Html_Tests
+public class RawHtml_Tests
 {
 	[Fact]
 	public void Returns_HtmlReply_With_Content()
@@ -16,7 +16,7 @@ public class Html_Tests
 		var content = Rnd.Str;
 
 		// Act
-		var result = Reply.Html(content);
+		var result = Reply.RawHtml(content);
 
 		// Assert
 		var reply = Assert.IsType<HtmlReply>(result.AssertOk());
@@ -31,7 +31,7 @@ public class Html_Tests
 		var content = $"<p>{Rnd.Str}</p>";
 
 		// Act
-		var (result, response, body) = await WriteAsync(Reply.Html(content).AssertOk());
+		var (result, response, body) = await WriteAsync(Reply.RawHtml(content).AssertOk());
 
 		// Assert
 		result.AssertOk();

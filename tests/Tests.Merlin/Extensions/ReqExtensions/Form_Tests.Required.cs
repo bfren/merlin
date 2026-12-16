@@ -115,7 +115,7 @@ public partial class Form_Tests
 			AssertFailure(result, HttpKind.BadRequest, MissingFields, "geo.lat");
 		}
 
-		[Fact(Skip = "Waits for bfren/wrap#294: MaybeJsonConverter reports the path $")]
+		[Fact]
 		public async Task Invalid_Maybe_Field_Is_Named()
 		{
 			// Arrange
