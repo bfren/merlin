@@ -406,3 +406,6 @@ launchSettings.json
 
 # macOS Finder metadata
 .DS_Store
+
+# Packaged VS Code extension
+*.vsix

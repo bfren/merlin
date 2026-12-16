@@ -1,0 +1,131 @@
+{
+  "scopeName": "plume.injection",
+  "injectionSelector": "L:text.html",
+  "patterns": [
+    {
+      "name": "comment.block.plume",
+      "begin": "\\{~#",
+      "end": "~\\}"
+    },
+    {
+      "name": "meta.embedded.statement.plume",
+      "match": "(\\{~@)\\s*(each)\\b(.*?)\\b(in)\\b(.*?)(~\\})",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.embedded.plume"
+        },
+        "2": {
+          "name": "keyword.control.plume"
+        },
+        "3": {
+          "patterns": [
+            {
+              "include": "source.cs"
+            }
+          ]
+        },
+        "4": {
+          "name": "keyword.control.plume"
+        },
+        "5": {
+          "patterns": [
+            {
+              "include": "source.cs"
+            }
+          ]
+        },
+        "6": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      }
+    },
+    {
+      "name": "meta.embedded.statement.plume",
+      "match": "(\\{~@)\\s*(else\\s+if\\b|if\\b|else\\b|/if\\b|/each\\b)?(.*?)(~\\})",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.embedded.plume"
+        },
+        "2": {
+          "name": "keyword.control.plume"
+        },
+        "3": {
+          "patterns": [
+            {
+              "include": "source.cs"
+            }
+          ]
+        },
+        "4": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      }
+    },
+    {
+      "name": "meta.embedded.value.plume",
+      "match": "(\\{~)(.*?)(~\\})",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.embedded.plume"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "source.cs"
+            }
+          ]
+        },
+        "3": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      }
+    },
+    {
+      "begin": "(\\{~@)(?:\\s*(else\\s+if\\b|if\\b|else\\b|each\\b|/if\\b|/each\\b))?",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.embedded.plume"
+        },
+        "2": {
+          "name": "keyword.control.plume"
+        }
+      },
+      "end": "~\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      },
+      "contentName": "meta.embedded.statement.plume",
+      "patterns": [
+        {
+          "name": "keyword.control.plume",
+          "match": "\\bin\\b"
+        },
+        {
+          "include": "source.cs"
+        }
+      ]
+    },
+    {
+      "begin": "\\{~",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      },
+      "end": "~\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.plume"
+        }
+      },
+      "contentName": "meta.embedded.value.plume",
+      "patterns": [
+        {
+          "include": "source.cs"
+        }
+      ]
+    }
+  ]
+}
