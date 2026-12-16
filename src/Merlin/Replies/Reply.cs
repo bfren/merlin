@@ -66,7 +66,7 @@ public abstract partial record class Reply
 	/// <returns>Content-Type (unless <paramref name="contentType"/> is <see langword="null"/>), Server and X-Clacks-Overhead headers.</returns>
 	private static ImmutableDictionary<string, string> BuildHeaders(string? contentType)
 	{
-		var headers = ImmutableDictionary<string, string>.Empty
+		var headers = ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)
 			.Add("Server", "Merlin")
 			.Add("X-Clacks-Overhead", "GNU Terry Pratchett");
 
