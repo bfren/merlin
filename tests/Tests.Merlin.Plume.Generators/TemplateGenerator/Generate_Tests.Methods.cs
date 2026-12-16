@@ -46,6 +46,48 @@ public partial class Generate_Tests
 			Assert.Empty(result);
 		}
 
+		[Theory]
+		[InlineData("int", "int?")]
+		[InlineData("string", "string[]")]
+		[InlineData("string[]", "string[][]")]
+		[InlineData("(int, int)", "(int, int)?")]
+		[InlineData("System.Collections.Generic.List<int>", "System.Collections.Generic.List<int?>")]
+		public void Overloads_Can_Differ_Only_By_Symbols(string first, string second)
+		{
+			// Arrange
+			var code = Views($"""
+				[Template] public static partial Html A({first} a);
+				[Template] public static partial Html A({second} a);
+				""");
+
+			// Act
+			var result = Run(code, Index());
+
+			// Assert
+			Assert.Empty(result);
+		}
+
+		[Theory]
+		[InlineData("Failure x")]
+		[InlineData("this Failure x, params Failure[] y")]
+		[InlineData("Failure? x, (int A, Failure? B)[] y, System.Collections.Generic.List<string?> z, dynamic w")]
+		public void Parameter_Can_Be_An_App_Type_With_The_Name_Of_A_Wrap_Type(string parameters)
+		{
+			// Arrange
+			var code = $$"""
+				using Merlin.Plume;
+				using Shop;
+				namespace App { static partial class Views { [Template] public static partial Html Index({{parameters}}); } }
+				namespace Shop { public record class Failure(string Name); }
+				""";
+
+			// Act
+			var result = Run(code, Index("{~ x?.Name ~}"));
+
+			// Assert
+			Assert.Empty(result);
+		}
+
 		[Fact]
 		public void Templates_Can_Call_Each_Other()
 		{

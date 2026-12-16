@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static System.FormattableString;
 
 namespace Merlin.Plume.Generators;
 
@@ -14,6 +15,9 @@ public sealed partial class TemplateGenerator
 	// what every template can use, whatever the C# file has
 	private static readonly string[] AlwaysUsed =
 		["Wrap", "Wrap.Extensions"];
+
+	private static readonly SymbolDisplayFormat FullName =
+		SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
 	private static TemplateDeclaration GetDeclaration(GeneratorAttributeSyntaxContext context)
 	{
@@ -76,9 +80,10 @@ public sealed partial class TemplateGenerator
 			}
 		}
 
-		// attributes and default values belong only on the half the app wrote
+		// attributes and default values belong only on the half the app wrote; the types are written in full, because the
+		// usings added above can make a short name mean two types, such as an app's own Failure
 		var parameters = syntax.ParameterList.Parameters
-			.Select(x => x.WithAttributeLists(default).WithDefault(null).NormalizeWhitespace().ToString());
+			.Zip(symbol.Parameters, (x, y) => $"{x.Modifiers} {y.Type.ToDisplayString(FullName)} {x.Identifier}");
 		_ = before.Append($"{syntax.Modifiers} {syntax.ReturnType} {syntax.Identifier}({string.Join(", ", parameters)})\n{{\n");
 
 		return new(
@@ -119,7 +124,8 @@ public sealed partial class TemplateGenerator
 		}
 	}
 
-	// the parameters are part of the name, so overloads each get a file
+	// the parameters are part of the name, so overloads each get a file; a file name can't have the likes of ? and <, so
+	// they are written as numbers, which keeps A(int) and A(int?) apart
 	private static string GetHintName(IMethodSymbol symbol) =>
-		string.Concat(symbol.ToDisplayString().Select(x => char.IsLetterOrDigit(x) || x is '.' ? x : '_')).TrimEnd('_') + ".g.cs";
+		string.Concat(symbol.ToDisplayString().Select(x => char.IsLetterOrDigit(x) || "., ()[]".Contains(x) ? $"{x}" : Invariant($"_{(int)x}"))) + ".g.cs";
 }
