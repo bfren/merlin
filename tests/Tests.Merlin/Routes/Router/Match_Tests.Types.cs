@@ -231,9 +231,7 @@ public partial class Match_Tests
 			[InlineData("42", "42")]
 			[InlineData("1.5", "1.5")]
 			[InlineData("-1.5", "-1.5")]
-			[InlineData("1,000", "1000")]   // the invariant group separator
-			[InlineData("1,000.5", "1000.5")]
-			[InlineData("1,5", "15")]   // group sizes are not checked
+			[InlineData("1e5", "100000")]
 			public void Captures_Value(string value, string expected)
 			{
 				// Arrange
@@ -263,7 +261,9 @@ public partial class Match_Tests
 			}
 
 			[Theory]
-			[InlineData("1e5")]   // no exponents
+			[InlineData("1,5")]   // no group separators, so not 15
+			[InlineData("1,000")]
+			[InlineData("1e30")]   // too big
 			[InlineData("NaN")]
 			[InlineData("79228162514264337593543950336")]   // decimal.MaxValue + 1
 			[InlineData("abc")]
@@ -288,8 +288,6 @@ public partial class Match_Tests
 			[InlineData("-1.5", -1.5d)]
 			[InlineData("1e5", 1e5d)]
 			[InlineData("1e300", 1e300d)]
-			[InlineData("1,000", 1000d)]   // the invariant group separator
-			[InlineData("1,5", 15d)]   // group sizes are not checked
 			public void Captures_Value(string value, double expected)
 			{
 				// Arrange
@@ -335,6 +333,8 @@ public partial class Match_Tests
 			}
 
 			[Theory]
+			[InlineData("1,5")]   // no group separators, so not 15
+			[InlineData("1,000")]
 			[InlineData("1.5.5")]
 			[InlineData("abc")]
 			public void Does_Not_Match_Other_Values(string value)
@@ -365,7 +365,7 @@ public partial class Match_Tests
 
 				// Assert
 				Assert.Equal(1.5m, Value<decimal>(point, "p"));   // de-DE would read 15
-				Assert.Equal(15m, Value<decimal>(comma, "p"));   // "," is the invariant group separator
+				_ = Assert.IsType<NotFound>(comma);   // de-DE would read 1.5
 			}
 
 			[Fact]
@@ -380,7 +380,7 @@ public partial class Match_Tests
 
 				// Assert
 				Assert.Equal(1.5d, Value<double>(point, "d"));   // de-DE would read 15
-				Assert.Equal(15d, Value<double>(comma, "d"));   // "," is the invariant group separator
+				_ = Assert.IsType<NotFound>(comma);   // de-DE would read 1.5
 			}
 
 			[Fact]

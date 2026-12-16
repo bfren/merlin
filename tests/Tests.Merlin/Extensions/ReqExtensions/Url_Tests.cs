@@ -170,8 +170,7 @@ public class Url_Tests
 		var (response, _, _) = await host.SendAsync(Method.Get, url);
 
 		// Assert
-		// a zone in the URL would make DateTime.TryParse convert to the server's time zone (Kind Local), which shifts
-		// the clock time on any server not on UTC
+		// an offset in the URL would make Query<DateTime> convert to UTC, which shifts the clock time
 		Assert.Equal(200, (int)response.StatusCode);
 		var at = Assert.NotNull(captured);
 		Assert.Equal(value.Ticks, at.Ticks);

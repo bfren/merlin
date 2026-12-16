@@ -84,33 +84,22 @@ public partial class Match_Tests
 			Assert.Equal(" a/ /b ", matched.Values["path"]);
 		}
 
-		// a typed param keeps whatever its parser does: int, like other number types, allows leading and trailing spaces
-		[Fact]
-		public void Typed_Param_Parses_As_Its_Type_Does()
-		{
-			// Arrange
-			var router = new Router();
-			router.Map("/posts/{id:int}").Get(NewHandler());
-
-			router.Lock(Sp, new ServiceCollection());
-
-			// Act
-			var result = router.Match(Method.Get, "/posts/ 42 ");
-
-			// Assert
-			var matched = Assert.IsType<Matched>(result);
-			Assert.Equal(42, matched.Values["id"]);
-		}
-
-		// dates and times are read in exact ISO forms, which have no room for spaces
+		// only text (string) keeps spaces: every other built-in type refuses them (#128)
 		[Theory]
+		[InlineData("int", " 42")]
+		[InlineData("int", "42 ")]
+		[InlineData("long", " 42")]
+		[InlineData("decimal", " 1.5")]
+		[InlineData("double", "1.5 ")]
+		[InlineData("bool", " true")]
+		[InlineData("guid", " 0f8fad5b-d9cb-469f-a165-70867728950e")]
 		[InlineData("dateonly", " 2026-11-25")]
 		[InlineData("dateonly", "2026-11-25 ")]
 		[InlineData("timeonly", " 10:30")]
 		[InlineData("timeonly", "10:30 ")]
 		[InlineData("datetime", " 2026-11-28T10:00Z")]
 		[InlineData("datetime", "2026-11-28T10:00Z ")]
-		public void Date_And_Time_Params_Do_Not_Allow_Spaces(string type, string value)
+		public void Typed_Params_Do_Not_Allow_Spaces(string type, string value)
 		{
 			// Arrange
 			var router = new Router();
