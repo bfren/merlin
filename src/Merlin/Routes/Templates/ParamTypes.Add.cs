@@ -13,7 +13,7 @@ public sealed partial class ParamTypes
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates, e.g. <c>postid</c> for <c>{id:postid}</c>.</param>
-	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>string</c> 100).</param>
+	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>bool</c> 60, <c>string</c> 100).</param>
 	/// <exception cref="InvalidOperationException"><paramref name="name"/> is reserved.</exception>
 	/// <exception cref="ArgumentException">A param type called <paramref name="name"/> already exists.</exception>
 	public void Add<T>(string name, int priority = 50)
@@ -25,7 +25,7 @@ public sealed partial class ParamTypes
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="name">Name used in route templates, e.g. <c>postid</c> for <c>{id:postid}</c>.</param>
-	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>string</c> 100).</param>
+	/// <param name="priority">Order among sibling parameters - lower is tried first (built-in types use 10-40, <c>bool</c> 60, <c>string</c> 100).</param>
 	/// <param name="formatValue">Formatter for a value, used to build URLs: it should write text the parser reads.</param>
 	/// <exception cref="InvalidOperationException"><paramref name="name"/> is reserved.</exception>
 	/// <exception cref="ArgumentException">A param type called <paramref name="name"/> already exists.</exception>
@@ -36,10 +36,13 @@ public sealed partial class ParamTypes
 	/// <summary>
 	/// Add a param type, using its name.
 	/// </summary>
+	/// <remarks>
+	/// Use this for a type that needs its own parser, e.g. a <see cref="Guid"/> written without hyphens.
+	/// </remarks>
 	/// <param name="type">Param type.</param>
 	/// <exception cref="InvalidOperationException">The type's name is reserved.</exception>
 	/// <exception cref="ArgumentException">A param type with the same name already exists.</exception>
-	private void Add(ParamType type)
+	public void Add(ParamType type)
 	{
 		// check for reserved names to avoid breaking segment parsing
 		var reserved = new[] { "*" };
