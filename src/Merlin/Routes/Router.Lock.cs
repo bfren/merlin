@@ -25,7 +25,7 @@ public sealed partial class Router
 
 	/// <summary>
 	/// Resolve every route's handler to a <see cref="Handler"/> or a <see cref="HandlerAsync"/> (calling each route's <see cref="HandlerFactory"/> once)
-	/// and wrap it with the route's hooks, then prevent any more routes or hooks being added.
+	/// and wrap it with the route's hooks, wrap the reply to unmatched requests with the router's hooks, then prevent any more routes or hooks being added.
 	/// </summary>
 	/// <param name="provider">The application's root service provider.</param>
 	/// <param name="services">The application's service registrations, used to check that handler and hook factories only resolve singletons.</param>
@@ -39,6 +39,8 @@ public sealed partial class Router
 		{
 			Resolve(method, root, container);
 		}
+
+		Unmatched = ResolveUnmatched(container);
 
 		locked = true;
 	}

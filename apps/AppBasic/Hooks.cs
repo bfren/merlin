@@ -15,8 +15,8 @@ namespace AppBasic;
 /// </summary>
 /// <remarks>
 /// A <see cref="Hook"/> takes the next handler (another hook, or the route's handler) and returns the handler to run in its
-/// place. Hooks are called once for each route when the app starts, not on each request, and run only for a route that matched,
-/// never for a 404 or 405. On a request the router's hooks run first, then each group's, then the route's own.
+/// place. Hooks are called once for each route when the app starts, not on each request. Group and route hooks run only for a
+/// route that matched; the router's also run for a 404 or 405. On a request the router's hooks run first, then each group's, then the route's own.
 /// </remarks>
 internal static class Hooks
 {
@@ -24,7 +24,7 @@ internal static class Hooks
 	/// Make a hook that times the rest of the request and adds a <c>Server-Timing</c> header (e.g. <c>app;dur=1.23</c>) to its reply.
 	/// </summary>
 	/// <remarks>
-	/// Used on the router with <c>app.Router.Use&lt;Clock&gt;(Hooks.Timing)</c>, so it wraps every route, and shows a hook made from
+	/// Used on the router with <c>app.Router.Use&lt;Clock&gt;(Hooks.Timing)</c>, so it wraps every route and the router's 404 and 405 replies, and shows a hook made from
 	/// a service: <see cref="Clock"/> is resolved from the app's services when the app starts, so it must be a singleton.
 	/// It runs outside the group and route hooks, so the time includes them, and a request that a group hook refuses is still timed.
 	/// A Failure is passed on unchanged, so it still becomes an error reply, with no header.

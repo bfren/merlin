@@ -4,12 +4,14 @@
 namespace Merlin.Domain;
 
 /// <summary>
-/// Wrap the handler of a matched route, to run code before and after it (e.g. timing), or instead of it (e.g. refusing a
+/// Wrap the handler of a route, to run code before and after it (e.g. timing), or instead of it (e.g. refusing a
 /// request that isn't signed in).
 /// </summary>
 /// <remarks>
 /// A hook is called once for each route it applies to, when the router is locked at startup, not on each request.
-/// Hooks run only for a route that matched, never for a 404 or 405 reply.
+/// Group and route hooks run only for a route that matched. The router's hooks also run when none did: <paramref name="next"/>
+/// then returns the 404 or 405 reply, and the request has no route values. So a router hook is called once more at startup,
+/// for those requests.
 /// <para>
 /// The router's hooks are outermost, then each group's from the outermost in, then the route's own. A hook can pass a
 /// changed request to <paramref name="next"/> (e.g. <c>next(req with { User = user })</c>), and only the inner hooks and
@@ -18,7 +20,8 @@ namespace Merlin.Domain;
 /// </para>
 /// </remarks>
 /// <param name="next">The rest of the request: the inner hooks and the route's handler as one handler, or just the handler
-/// if there are no inner hooks (a synchronous handler is passed as an asynchronous one).</param>
+/// if there are no inner hooks (a synchronous handler is passed as an asynchronous one). If no route matched, the handler
+/// returns the 404 or 405 reply.</param>
 /// <returns>The handler to run in place of <paramref name="next"/>: it can call <paramref name="next"/> or not, and can
 /// change its reply.</returns>
 public delegate HandlerAsync Hook(HandlerAsync next);
