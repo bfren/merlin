@@ -74,7 +74,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 		where T : ISpanParsable<T> =>
 		new(name, typeof(T), priority, (s, [NotNullWhen(true)] out v) =>
 		{
-			if (T.TryParse(s, CultureInfo.InvariantCulture, out var t))
+			if (TextParser.TryParse<T>(s, out var t))
 			{
 				v = t;
 				return true;

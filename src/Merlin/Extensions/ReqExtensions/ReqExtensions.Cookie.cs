@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Globalization;
 using Merlin.Domain;
 using Wrap;
 
@@ -61,7 +60,7 @@ public static partial class ReqExtensions
 		@this.Cookies.TryGetValue(name, out var x) switch
 		{
 			true =>
-				M.Parse<T>(x, CultureInfo.InvariantCulture) switch
+				TextParser.Parse<T>(x) switch
 				{
 					None =>
 						CookieIsIncorrectType(name, typeof(T)),

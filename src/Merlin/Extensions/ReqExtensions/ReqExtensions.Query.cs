@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
 using Merlin.Domain;
 using Wrap;
@@ -67,7 +66,7 @@ public static partial class ReqExtensions
 			// an empty value (?page= or ?page) is missing: a GET form sends every field, so it means the field was
 			// left blank
 			true when !string.IsNullOrEmpty(x[0]) =>
-				M.Parse<T>(x[0], CultureInfo.InvariantCulture) switch
+				TextParser.Parse<T>(x[0]) switch
 				{
 					None =>
 						QueryValueIsIncorrectType(name, typeof(T)),
@@ -99,7 +98,7 @@ public static partial class ReqExtensions
 		@this.Query.TryGetValue(name, out var x) switch
 		{
 			true =>
-				[.. x.Where(s => !string.IsNullOrEmpty(s)).FilterMap(s => M.Parse<T>(s, CultureInfo.InvariantCulture))],
+				[.. x.Where(s => !string.IsNullOrEmpty(s)).FilterMap(s => TextParser.Parse<T>(s))],
 
 			false =>
 				[]

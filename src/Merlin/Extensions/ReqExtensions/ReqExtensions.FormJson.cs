@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -31,9 +32,32 @@ public static partial class ReqExtensions
 	/// or a field cannot be converted.
 	/// </returns>
 	public static Task<Result<T>> Form<T>(this Req @this) =>
-		@this.JsonOptions.TryGetTypeInfo<T>(out var info)
+		FormOptions.GetValue(@this.JsonOptions, CreateFormOptions).TryGetTypeInfo<T>(out var info)
 			? Form(@this, info)
 			: UnableToGetFormTypeInfo(typeof(T)).AsTask<T>();
+
+	/// <summary>
+	/// The options forms are read with, for each app's JSON options: built once, because options cache type information.
+	/// </summary>
+	private static readonly ConditionalWeakTable<JsonSerializerOptions, JsonSerializerOptions> FormOptions =
+		[];
+
+	/// <summary>
+	/// Copy JSON options, reading checkboxes and dates with a time as the other text binders do. The JSON serialiser
+	/// already reads the other types by the same rules.
+	/// </summary>
+	/// <param name="options">The request's JSON options.</param>
+	/// <returns>The options to read forms with.</returns>
+	private static JsonSerializerOptions CreateFormOptions(JsonSerializerOptions options) =>
+		new(options)
+		{
+			Converters =
+			{
+				new TextConverter<bool>(),
+				new TextConverter<DateTime>(),
+				new TextConverter<DateTimeOffset>()
+			}
+		};
 
 	[Failure("Type {Type} is not registered for JSON.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure UnableToGetFormTypeInfo(Type type);
@@ -50,7 +74,7 @@ public static partial class ReqExtensions
 	/// server's form or body size limits), a required field is missing or empty, or a field cannot be converted.
 	/// </returns>
 	private static Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info) =>
-		ReadForm(@this).BindAsync(form => FromForm(form, info, @this.JsonOptions));
+		ReadForm(@this).BindAsync(form => FromForm(form, info, info.Options));
 
 	/// <summary>
 	/// Turn the form's fields into a JSON object shaped by <paramref name="info"/>, then deserialise that.
@@ -170,8 +194,8 @@ public static partial class ReqExtensions
 	}
 
 	/// <summary>
-	/// Turn one form field into a JSON value: a collection as an array of its non-empty strings, a checkbox as a boolean,
-	/// and anything else as a string (the JSON options read numbers from strings).
+	/// Turn one form field into a JSON value: a collection as an array of its non-empty strings, and
+	/// anything else as a string (the form options read numbers, checkboxes and dates from strings).
 	/// </summary>
 	/// <param name="values">The field's values (more than one when the key is repeated).</param>
 	/// <param name="type">Type information for the property.</param>
@@ -183,29 +207,9 @@ public static partial class ReqExtensions
 			{ Kind: JsonTypeInfoKind.Enumerable } =>
 				new JsonArray([.. values.Where(v => !string.IsNullOrEmpty(v)).Select(v => JsonValue.Create(v))]),
 
-			_ when type.Type == typeof(bool) || type.Type == typeof(bool?) =>
-				Checkbox(values.ToString()),
-
 			// always a JSON string, so a value can never add JSON of its own
 			_ =>
 				JsonValue.Create(values.ToString())
-		};
-
-	/// <summary>
-	/// Turn a checkbox value into a JSON boolean.
-	/// </summary>
-	/// <param name="value">Form value.</param>
-	/// <returns>
-	/// True or false; any other value is left as a string, so reading it fails and names the field.
-	/// </returns>
-	private static JsonValue? Checkbox(string value) =>
-		ParseCheckbox(value) switch
-		{
-			Some<bool>(var x) =>
-				JsonValue.Create(x),
-
-			None =>
-				JsonValue.Create(value)
 		};
 
 	[Failure("Form field {Name} is not valid.", Kind = HttpKind.BadRequestName)]

@@ -66,7 +66,7 @@ public static partial class ReqExtensions
 			// an empty value is missing, as for query values and cookies
 			true when !StringValues.IsNullOrEmpty(x) =>
 				// one value is the usual case, and needs no array to join
-				M.Parse<T>(x.Count == 1 ? x[0] : string.Join(", ", x.ToArray()), CultureInfo.InvariantCulture) switch
+				ParseHeader<T>(x.Count == 1 ? x[0] : string.Join(", ", x.ToArray())) switch
 				{
 					None =>
 						HeaderIsIncorrectType(name, typeof(T)),
@@ -78,4 +78,19 @@ public static partial class ReqExtensions
 			_ =>
 				default(Maybe<T>)
 		};
+
+	/// <summary>
+	/// Parse a header value, also reading a <see cref="DateTimeOffset"/> from an HTTP date
+	/// (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>), which is how HTTP writes dates in its own headers.
+	/// </summary>
+	/// <typeparam name="T">Value type.</typeparam>
+	/// <param name="value">Header value.</param>
+	/// <returns>The value, or None if it cannot be parsed.</returns>
+	private static Maybe<T> ParseHeader<T>(string? value)
+		where T : IParsable<T> =>
+		typeof(T) == typeof(DateTimeOffset)
+			&& DateTimeOffset.TryParseExact(value, "R", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
+			&& date is T httpDate
+				? httpDate
+				: TextParser.Parse<T>(value);
 }

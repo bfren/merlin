@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using Merlin.Domain;
@@ -77,7 +76,7 @@ public static partial class ReqExtensions
 		@this.User.FindFirst(name) switch
 		{
 			Claim c =>
-				M.Parse<T>(c.Value, CultureInfo.InvariantCulture) switch
+				TextParser.Parse<T>(c.Value) switch
 				{
 					None =>
 						ClaimIsIncorrectType(name, typeof(T)),
@@ -110,7 +109,7 @@ public static partial class ReqExtensions
 	public static Result<ImmutableArray<T>> ClaimAll<T>(this Req @this, string name)
 		where T : IParsable<T> =>
 		@this.User.FindAll(name)
-			.Select(c => M.Parse<T>(c.Value, CultureInfo.InvariantCulture)
+			.Select(c => TextParser.Parse<T>(c.Value)
 				.ToResult(() => ClaimIsIncorrectType(name, typeof(T)))
 			)
 			.Collect()
