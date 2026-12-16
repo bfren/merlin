@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- Give every .plume template in the app to the generator, leaving out bin and obj -->
+  <ItemGroup>
+    <AdditionalFiles Include="**/*.plume" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+</Project>
