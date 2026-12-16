@@ -24,9 +24,7 @@ public sealed partial class TemplateGenerator : IIncrementalGenerator
 				transform: static (ctx, _) => GetDeclaration(ctx));
 
 		var methods = declarations
-			.Select(static (x, _) => x.Method)
-			.Where(static x => x is not null)
-			.Select(static (x, _) => x!)
+			.SelectMany(static (x, _) => x.Method is { } method ? ImmutableArray.Create(method) : [])
 			.Collect();
 
 		// a project can list a file twice, so keep one of each
