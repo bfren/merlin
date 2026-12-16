@@ -119,6 +119,33 @@ public sealed record class DatesDto(
 );
 
 /// <summary>
+/// A checkbox with a converter of its own, and a number with its own number handling.
+/// </summary>
+public sealed record class AttributesDto(
+	[property: JsonConverter(typeof(YesNoConverter))] bool Agree,
+	[property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] double Price
+);
+
+/// <summary>
+/// Reads <c>"yes"</c> and <c>"no"</c>, as well as JSON booleans.
+/// </summary>
+public sealed class YesNoConverter : JsonConverter<bool>
+{
+	public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+		reader.TokenType switch
+		{
+			JsonTokenType.True => true,
+			JsonTokenType.False => false,
+			JsonTokenType.String when reader.ValueTextEquals("yes") => true,
+			JsonTokenType.String when reader.ValueTextEquals("no") => false,
+			_ => throw new JsonException()
+		};
+
+	public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) =>
+		writer.WriteBooleanValue(value);
+}
+
+/// <summary>
 /// Not registered with <see cref="BinderJson"/>.
 /// </summary>
 public sealed record class Unregistered(string Value);
@@ -147,4 +174,6 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(ValueDto<DateTime>), TypeInfoPropertyName = "DateTimeValueDto")]
 [JsonSerializable(typeof(ValueDto<string>), TypeInfoPropertyName = "StringValueDto")]
 [JsonSerializable(typeof(DatesDto))]
+[JsonSerializable(typeof(AttributesDto))]
+[JsonSerializable(typeof(ValueDto<uint>), TypeInfoPropertyName = "UintValueDto")]
 public partial class BinderJson : JsonSerializerContext;

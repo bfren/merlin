@@ -264,6 +264,39 @@ public partial class Match_Tests
 			Assert.Equal(true, o.Values["b"]);
 		}
 
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void Custom_Type_With_Default_Priority_Beats_Bool(bool boolFirst)
+		{
+			// Arrange
+			// an ID type must get 1 and 0, which bool also reads, whichever route is added first (#128)
+			var router = new Router();
+			router.Types.Add<short>("postid");
+			var boolHandler = NewHandler();
+			var idHandler = NewHandler();
+			if (boolFirst)
+			{
+				router.Map("/x/{b:bool}").Get(boolHandler);
+				router.Map("/x/{id:postid}").Get(idHandler);
+			}
+			else
+			{
+				router.Map("/x/{id:postid}").Get(idHandler);
+				router.Map("/x/{b:bool}").Get(boolHandler);
+			}
+
+			router.Lock(Sp, new ServiceCollection());
+
+			// Act
+			var one = router.Match(Method.Get, "/x/1");
+			var on = router.Match(Method.Get, "/x/on");
+
+			// Assert
+			Assert.Same(idHandler, Assert.IsType<Matched>(one).Handler.Value);
+			Assert.Same(boolHandler, Assert.IsType<Matched>(on).Handler.Value);
+		}
+
 		[Fact]
 		public void Does_Not_Depend_On_Registration_Order()
 		{

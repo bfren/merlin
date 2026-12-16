@@ -11,7 +11,7 @@ public class Get_Tests
 	[InlineData("decimal", typeof(decimal), 30)]
 	[InlineData("double", typeof(double), 40)]
 	[InlineData("guid", typeof(Guid), 10)]
-	[InlineData("bool", typeof(bool), 45)]
+	[InlineData("bool", typeof(bool), 60)]
 	[InlineData("dateonly", typeof(DateOnly), 10)]
 	[InlineData("timeonly", typeof(TimeOnly), 10)]
 	[InlineData("datetime", typeof(DateTimeOffset), 20)]

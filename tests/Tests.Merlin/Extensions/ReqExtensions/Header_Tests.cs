@@ -58,12 +58,15 @@ public class Header_Tests
 			result.AssertOk(value);
 		}
 
-		[Fact]
-		public void Returns_Parsed_Http_Date()
+		[Theory]
+		[InlineData("Wed, 21 Oct 2026 07:28:00 GMT")]
+		[InlineData("Wednesday, 21-Oct-26 07:28:00 GMT")]   // RFC 850
+		[InlineData("Wed Oct 21 07:28:00 2026")]   // asctime
+		public void Returns_Parsed_Http_Date(string value)
 		{
 			// Arrange
-			// HTTP dates (RFC 9110) are always in this form, in GMT
-			var req = NewReqWithHeaders(("If-Modified-Since", "Wed, 21 Oct 2026 07:28:00 GMT"));
+			// RFC 9110 has servers read all three forms, always in GMT
+			var req = NewReqWithHeaders(("If-Modified-Since", value));
 
 			// Act
 			var result = req.Header<DateTimeOffset>("If-Modified-Since");

@@ -37,5 +37,17 @@ public partial class Form_Tests
 			// Assert
 			AssertFailure(result, HttpKind.BadRequest, InvalidField, "views");
 		}
+
+		[Fact]
+		public async Task Binds_Property_With_Its_Own_Number_Handling()
+		{
+			// Arrange
+
+			// Act
+			var result = await Bind<AttributesDto>("price=1.5");
+
+			// Assert
+			Assert.Equal(1.5d, result.AssertOk().Price);
+		}
 	}
 }

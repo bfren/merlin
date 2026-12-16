@@ -59,6 +59,8 @@ public class Parsing_Tests
 		(typeof(double), "1.5", 1.5d),
 		(typeof(double), "1e300", 1e300d),
 		(typeof(double), "NaN", double.NaN),
+		(typeof(double), "nan", double.NaN),
+		(typeof(double), "1e400", double.PositiveInfinity),
 		(typeof(double), "1,5", null),
 		(typeof(double), "1,000", null),
 		(typeof(double), "1.5 ", null),
@@ -66,6 +68,8 @@ public class Parsing_Tests
 		// every other number type follows the same rules
 		(typeof(short), "42", (short)42),
 		(typeof(short), " 42", null),
+		(typeof(uint), "+5", 5u),
+		(typeof(uint), "-5", null),
 		(typeof(float), "1.5", 1.5f),
 		(typeof(float), "1,5", null),
 
@@ -95,6 +99,8 @@ public class Parsing_Tests
 		(typeof(TimeOnly), "10:30", new TimeOnly(10, 30)),
 		(typeof(TimeOnly), "10:30:15", new TimeOnly(10, 30, 15)),
 		(typeof(TimeOnly), "10:30:15.25", new TimeOnly(10, 30, 15, 250)),
+		(typeof(TimeOnly), "24:00", new TimeOnly(0, 0)),
+		(typeof(TimeOnly), "9:30", null),
 		(typeof(TimeOnly), "10:30 AM", null),
 		(typeof(TimeOnly), " 10:30", null),
 
@@ -103,6 +109,12 @@ public class Parsing_Tests
 		(typeof(DateTimeOffset), "2026-07-16T10:30:00.0000000", Moment(0)),
 		(typeof(DateTimeOffset), "2026-07-16T10:30Z", Moment(0)),
 		(typeof(DateTimeOffset), "2026-07-16T10:30+05:00", Moment(5)),
+		(typeof(DateTimeOffset), "2026-07-16T10:30+05", Moment(5)),
+		(typeof(DateTimeOffset), "2026-07-16T10:30:00+05", Moment(5)),
+		(typeof(DateTimeOffset), "2026-07-16T10:30:00.000000099Z", Moment(0)),   // Go and Java write 9 digits
+		(typeof(DateTimeOffset), "2026-07-16T10:30:00.000000099+05:00", Moment(5)),
+		(typeof(DateTimeOffset), "2026-07-16T10:30:00.000000099", Moment(0)),
+		(typeof(DateTimeOffset), "2026-07-16T10:30:00.0000000x9Z", null),
 		(typeof(DateTimeOffset), "2026-07-16", null),   // a date is not a moment
 		(typeof(DateTimeOffset), "07/16/2026", null),
 		(typeof(DateTimeOffset), "10:30", null),   // not today at 10:30
@@ -114,6 +126,7 @@ public class Parsing_Tests
 		(typeof(DateTime), "2026-07-16T10:30:00.0000000", Clock(10, 30, DateTimeKind.Unspecified)),
 		(typeof(DateTime), "2026-07-16T10:30Z", Clock(10, 30, DateTimeKind.Utc)),
 		(typeof(DateTime), "2026-07-16T10:30+05:00", Clock(5, 30, DateTimeKind.Utc)),
+		(typeof(DateTime), "2026-07-16T10:30:00.000000099Z", Clock(10, 30, DateTimeKind.Utc)),
 		(typeof(DateTime), "2026-07-16", Clock(0, 0, DateTimeKind.Unspecified)),   // <input type="date">
 		(typeof(DateTime), "07/16/2026", null),
 		(typeof(DateTime), "10:30", null),
@@ -143,6 +156,7 @@ public class Parsing_Tests
 			_ when type == typeof(int) => binder.Read<int>(text),
 			_ when type == typeof(long) => binder.Read<long>(text),
 			_ when type == typeof(short) => binder.Read<short>(text),
+			_ when type == typeof(uint) => binder.Read<uint>(text),
 			_ when type == typeof(decimal) => binder.Read<decimal>(text),
 			_ when type == typeof(double) => binder.Read<double>(text),
 			_ when type == typeof(float) => binder.Read<float>(text),
