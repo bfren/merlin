@@ -99,6 +99,7 @@ public class Parsing_Tests
 		(typeof(TimeOnly), "10:30", new TimeOnly(10, 30)),
 		(typeof(TimeOnly), "10:30:15", new TimeOnly(10, 30, 15)),
 		(typeof(TimeOnly), "10:30:15.25", new TimeOnly(10, 30, 15, 250)),
+		(typeof(TimeOnly), "10:30:15.250000099", new TimeOnly(10, 30, 15, 250)),   // Go and Java write 9 digits
 		(typeof(TimeOnly), "24:00", new TimeOnly(0, 0)),
 		(typeof(TimeOnly), "9:30", null),
 		(typeof(TimeOnly), "10:30 AM", null),

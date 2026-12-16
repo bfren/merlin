@@ -112,7 +112,7 @@ internal static class TextParser
 				DateOnly.TryParseExact(s, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out v)),
 
 			[typeof(TimeOnly)] = new TryRead<TimeOnly>(static (s, out v) =>
-				TimeOnly.TryParseExact(s, TimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out v)),
+				TimeOnly.TryParseExact(CutFraction(s), TimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out v)),
 
 			// a moment: without an offset it is UTC, not the server's time zone
 			[typeof(DateTimeOffset)] = new TryRead<DateTimeOffset>(static (s, out v) =>
@@ -126,7 +126,7 @@ internal static class TextParser
 	/// <summary>
 	/// Cut a fraction of a second to the 7 digits .NET can hold, because Go and Java write 9.
 	/// </summary>
-	/// <param name="text">ISO 8601 date and time.</param>
+	/// <param name="text">ISO 8601 time, with or without a date.</param>
 	/// <returns>The text, with any later digits of the fraction removed.</returns>
 	private static ReadOnlySpan<char> CutFraction(ReadOnlySpan<char> text)
 	{
