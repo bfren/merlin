@@ -4,4 +4,15 @@
   <ItemGroup>
     <AdditionalFiles Include="**/*.plume" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
   </ItemGroup>
+
+  <!--
+    MSBuild compares only the dates of AdditionalFiles, so it misses a template that was deleted or replaced by an older
+    one, and keeps the old page. Adding their names and dates to its list of inputs makes it compile again.
+  -->
+  <Target Name="MerlinPlumeTemplateInputs" BeforeTargets="_GenerateCompileDependencyCache">
+    <ItemGroup>
+      <_MerlinPlumeTemplate Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.plume'" />
+      <CoreCompileCache Include="@(_MerlinPlumeTemplate->'%(FullPath)|%(ModifiedTime)')" />
+    </ItemGroup>
+  </Target>
 </Project>
