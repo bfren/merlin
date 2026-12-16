@@ -7,6 +7,7 @@ using AotSmoke;
 using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
+using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +45,11 @@ app.Router
 		.Post(req => from order in req.Form<Order>()
 					 from reply in Reply.Json(order)
 					 select reply)
+	.Map("/page/{title}")
+		.Get(req => from title in req.Route<string>("title")
+					let page = Views.Page(title, [new("<Pen>", 12), new("Cup", 1)])
+					from reply in Reply.Html(page)
+					select reply)
 	.Map("/missing")
 		.Get(_ => R.Fail("No such item.").WithKind(HttpKind.NotFound));
 
@@ -88,6 +94,9 @@ using var client = new HttpClient { BaseAddress = address };
 		using var response = await client.PostAsync("/form", content);
 		return await response.Content.ReadAsStringAsync() == """{"name":"Pen","count":2,"address":{"city":"Leeds"}}""";
 	}),
+	("A .plume template from the package's generator renders, and encodes its values", async () =>
+		await client.GetStringAsync("/page/a&b") == "<h1>a&amp;b</h1>\n<ul>\n  <li>&lt;Pen&gt;: 0012</li>\n  <li>one</li>\n</ul>\n"
+	),
 	("A Failure becomes a problem reply", async () =>
 	{
 		using var response = await client.GetAsync("/missing");

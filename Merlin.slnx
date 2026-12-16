@@ -16,6 +16,9 @@
     <File Path="apps/AotSmoke/Program.cs" />
     <File Path="apps/AotSmoke/run.sh" />
     <File Path="apps/AotSmoke/Types.cs" />
+    <File Path="apps/AotSmoke/Views/page.plume" />
+    <File Path="apps/AotSmoke/Views/row.plume" />
+    <File Path="apps/AotSmoke/Views/Views.cs" />
   </Folder>
   <Folder Name="/apps/Benchmark/">
     <File Path="apps/Benchmark/allocations.sh" />
