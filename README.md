@@ -104,7 +104,9 @@ A path in `[Template]` starts from the folder of the C# file, and can leave out 
 
 ### Editors
 
-Open `.plume` files as HTML. In VS Code, add this to the settings:
+For VS Code, the [Merlin Plume](https://marketplace.visualstudio.com/items?itemName=bfren.merlin-plume) extension colours the tags, closes them and adds snippets for `if` and `each`. Its source is in [`tools/vscode-plume`](tools/vscode-plume/README.md).
+
+Without it, open `.plume` files as HTML by adding this to the settings:
 
 ```json
 "files.associations": { "*.plume": "html" }

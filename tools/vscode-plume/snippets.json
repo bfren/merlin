@@ -1,0 +1,17 @@
+{
+  "if": {
+    "prefix": "if",
+    "body": "if ${1:condition} ~}$0{~@ /if",
+    "description": "if … /if"
+  },
+  "if else": {
+    "prefix": "ifelse",
+    "body": "if ${1:condition} ~}$2{~@ else ~}$0{~@ /if",
+    "description": "if … else … /if"
+  },
+  "each": {
+    "prefix": "each",
+    "body": "each ${1:item} in ${2:items} ~}$0{~@ /each",
+    "description": "each … /each"
+  }
+}

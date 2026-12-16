@@ -1,0 +1,92 @@
+{
+  "name": "merlin-plume",
+  "displayName": "Merlin Plume",
+  "description": "Colours, closing tags and snippets for the .plume templates of Merlin, the .NET web framework.",
+  "publisher": "bfren",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bfren/merlin.git",
+    "directory": "tools/vscode-plume"
+  },
+  "homepage": "https://github.com/bfren/merlin/tree/main/tools/vscode-plume",
+  "bugs": {
+    "url": "https://github.com/bfren/merlin/issues"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "merlin",
+    "plume",
+    "html",
+    "template"
+  ],
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "html",
+        "extensions": [
+          ".plume"
+        ],
+        "configuration": "./html.json"
+      },
+      {
+        "id": "plume-statement",
+        "configuration": "./language.json"
+      },
+      {
+        "id": "plume-value",
+        "configuration": "./language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "scopeName": "plume.injection",
+        "path": "./plume.json",
+        "injectTo": [
+          "text.html.derivative",
+          "text.html.basic"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.statement.plume": "plume-statement",
+          "meta.embedded.value.plume": "plume-value"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "plume-statement",
+        "path": "./snippets.json"
+      }
+    ],
+    "configurationDefaults": {
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": "punctuation.section.embedded.plume",
+            "settings": {
+              "foreground": "#E0824A"
+            }
+          }
+        ],
+        "[*Light*]": {
+          "textMateRules": [
+            {
+              "scope": "punctuation.section.embedded.plume",
+              "settings": {
+                "foreground": "#B7410E"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
