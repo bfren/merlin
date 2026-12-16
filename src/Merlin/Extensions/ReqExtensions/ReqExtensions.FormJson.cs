@@ -24,6 +24,10 @@ public static partial class ReqExtensions
 	/// through its JSON metadata, so naming policy, <c>[JsonPropertyName]</c>, init-only properties
 	/// and constructors behave as they do for JSON. Dotted names (<c>address.street</c>) bind nested objects.
 	/// </summary>
+	/// <remarks>
+	/// Values parse as they do for <see cref="Form{T}(Req, string)"/>, not as they do in a JSON body. A collection takes
+	/// every value of a repeated field, and an empty value is left out.
+	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <returns>
@@ -43,8 +47,8 @@ public static partial class ReqExtensions
 		[];
 
 	/// <summary>
-	/// Copy JSON options, reading checkboxes and dates with a time as the other text binders do. The JSON serialiser
-	/// already reads the other types by the same rules.
+	/// Copy JSON options, adding a converter for every type with a rule in <see cref="TextParser"/>, because the JSON
+	/// serialiser reads some text differently (e.g. <c>9:30</c> as a <see cref="TimeOnly"/>).
 	/// </summary>
 	/// <param name="options">The request's JSON options.</param>
 	/// <returns>The options to read forms with.</returns>
@@ -53,9 +57,23 @@ public static partial class ReqExtensions
 		{
 			Converters =
 			{
+				new TextConverter<sbyte>(),
+				new TextConverter<byte>(),
+				new TextConverter<short>(),
+				new TextConverter<ushort>(),
+				new TextConverter<int>(),
+				new TextConverter<uint>(),
+				new TextConverter<long>(),
+				new TextConverter<ulong>(),
+				new TextConverter<float>(),
+				new TextConverter<double>(),
+				new TextConverter<decimal>(),
 				new TextConverter<bool>(),
-				new TextConverter<DateTime>(),
-				new TextConverter<DateTimeOffset>()
+				new TextConverter<Guid>(),
+				new TextConverter<DateOnly>(),
+				new TextConverter<TimeOnly>(),
+				new TextConverter<DateTimeOffset>(),
+				new TextConverter<DateTime>()
 			}
 		};
 
@@ -64,7 +82,7 @@ public static partial class ReqExtensions
 
 	/// <summary>
 	/// Read the request body as a form: turn its fields into a JSON object shaped by <paramref name="info"/>,
-	/// then deserialise that with the request's JSON options.
+	/// then deserialise that with the options <paramref name="info"/> came from.
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -206,6 +224,10 @@ public static partial class ReqExtensions
 			// an empty value is left out (#109), as QueryAll<T> skips it
 			{ Kind: JsonTypeInfoKind.Enumerable } =>
 				new JsonArray([.. values.Where(v => !string.IsNullOrEmpty(v)).Select(v => JsonValue.Create(v))]),
+
+			// a JSON boolean, because a property with its own converter expects one
+			_ when (type.Type == typeof(bool) || type.Type == typeof(bool?)) && TextParser.Parse<bool>(values.ToString()) is Some<bool>(var ticked) =>
+				JsonValue.Create(ticked),
 
 			// always a JSON string, so a value can never add JSON of its own
 			_ =>

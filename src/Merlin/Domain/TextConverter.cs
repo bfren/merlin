@@ -18,11 +18,33 @@ internal sealed class TextConverter<T> : JsonConverter<T>
 {
 	/// <inheritdoc/>
 	public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-		reader.TokenType == JsonTokenType.String && TextParser.Parse<T>(reader.GetString()) is Some<T>(var value)
+		TextParser.Parse<T>(Text(ref reader)) is Some<T>(var value)
 			? value
 			: throw new JsonException();   // the serialiser adds the path, which names the field
 
+	/// <summary>
+	/// Get the text of a JSON string or boolean (a checkbox has already been turned into one).
+	/// </summary>
+	/// <param name="reader">Reader.</param>
+	/// <returns>The text, or an empty string (which no type reads) for any other JSON value.</returns>
+	private static string Text(ref Utf8JsonReader reader) =>
+		reader.TokenType switch
+		{
+			JsonTokenType.String =>
+				reader.GetString() ?? string.Empty,
+
+			JsonTokenType.True =>
+				"true",
+
+			JsonTokenType.False =>
+				"false",
+
+			_ =>
+				string.Empty
+		};
+
 	/// <inheritdoc/>
+	/// <exception cref="NotSupportedException">Always: forms are only read.</exception>
 	public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
 		throw new NotSupportedException("Forms are only read.");
 }

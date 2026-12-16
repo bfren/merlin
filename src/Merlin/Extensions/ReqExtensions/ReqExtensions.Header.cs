@@ -2,9 +2,9 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
-using System.Globalization;
 using Merlin.Domain;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 using Wrap;
 
 namespace Merlin.Extensions;
@@ -15,9 +15,10 @@ public static partial class ReqExtensions
 	/// Get a required request header, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. A repeated header is joined with <c>", "</c> before it is parsed, as
-	/// RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives <c>"a, b"</c>). An
-	/// empty value is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> can also be an
+	/// HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header is joined with <c>", "</c> before it is
+	/// parsed, as RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives
+	/// <c>"a, b"</c>). An empty value is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -48,9 +49,10 @@ public static partial class ReqExtensions
 	/// Get an optional request header, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse with the invariant culture. A repeated header is joined with <c>", "</c> before it is parsed, as
-	/// RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives <c>"a, b"</c>). An
-	/// empty value is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> can also be an
+	/// HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header is joined with <c>", "</c> before it is
+	/// parsed, as RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives
+	/// <c>"a, b"</c>). An empty value is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -89,7 +91,7 @@ public static partial class ReqExtensions
 	private static Maybe<T> ParseHeader<T>(string? value)
 		where T : IParsable<T> =>
 		typeof(T) == typeof(DateTimeOffset)
-			&& DateTimeOffset.TryParseExact(value, "R", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
+			&& HeaderUtilities.TryParseDate(value, out var date)
 			&& date is T httpDate
 				? httpDate
 				: TextParser.Parse<T>(value);
