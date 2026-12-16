@@ -9,6 +9,7 @@
     <p>Hello, {~ name ~}</p>
     <p>{~ text.UnwrapOr("nothing to show here") ~}</p>
     <p>additional text is {~ text.Map(t => t.Length).UnwrapOr(0) ~} characters long.</p>
+    <p>Today is {~ DateTime.Now:yyyy-MM-dd ~}</p>
 </body>
 
 </html>
