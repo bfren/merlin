@@ -131,21 +131,6 @@ public class Base_Tests
 		}
 
 		[Fact]
-		public void Captures_Param_In_Base_Path()
-		{
-			// Arrange
-			var router = new Router();
-			var tenant = Rnd.Str;
-
-			// Act
-			router.Base("/{tenant}").Map("/posts").Get(Substitute.For<HandlerAsync>());
-
-			// Assert
-			var matched = Assert.IsType<Matched>(LockAndMatch(router, $"/{tenant}/posts"));
-			Assert.Equal(tenant, matched.Values["tenant"]);
-		}
-
-		[Fact]
 		public void Duplicate_Error_Shows_Full_Template()
 		{
 			// Arrange
@@ -163,6 +148,24 @@ public class Base_Tests
 
 	public class Errors
 	{
+		[Theory]
+		[InlineData("/{tenant}")]
+		[InlineData("/v1/{tenant}")]
+		[InlineData("/{id:int}/api")]
+		[InlineData("/{path:*}")]
+		public void Param_Throws_Naming_Base_Path_And_Group(string basePath)
+		{
+			// Arrange
+			var router = new Router();
+
+			// Act
+			var result = Record.Exception(() => router.Base(basePath));
+
+			// Assert
+			var ex = Assert.IsType<InvalidOperationException>(result);
+			Assert.Equal($"Base path '{basePath.Trim('/')}' cannot have params - use Group() instead.", ex.Message);
+		}
+
 		[Fact]
 		public void Second_Call_Throws_Naming_Base_Path_Already_Set()
 		{
