@@ -83,7 +83,7 @@ internal static class Tokenizer
 		}
 
 		var expression = Trim(template, inside.Start, inside.Start + end);
-		return new(template.Substring(expression.Start, expression.Length), expression, code.Substring(end + 1), tag);
+		return new(template.Substring(expression.Start, expression.Length), expression, code.Substring(end + 1).TrimStart(), tag);
 	}
 
 	private static Token.Block Block(string template, TextSpan inside, TextSpan tag)

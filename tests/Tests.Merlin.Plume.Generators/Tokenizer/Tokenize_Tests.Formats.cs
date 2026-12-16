@@ -11,6 +11,7 @@ public partial class Tokenize_Tests
 		[InlineData("p.Price:N2", "p.Price", "N2")]
 		[InlineData("p.Date:yyyy-MM-dd", "p.Date", "yyyy-MM-dd")]
 		[InlineData("p.Date:yyyy-MM-dd HH:mm", "p.Date", "yyyy-MM-dd HH:mm")]
+		[InlineData("p.Price : N2", "p.Price", "N2")]
 		[InlineData("p.Dates[0]:d", "p.Dates[0]", "d")]
 		[InlineData("F(p, b: 2):N2", "F(p, b: 2)", "N2")]
 		[InlineData("(a ? b : c):N2", "(a ? b : c)", "N2")]
