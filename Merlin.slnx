@@ -52,6 +52,7 @@
   <Folder Name="/src/">
     <File Path="src/.editorconfig" />
     <File Path="src/Directory.Build.props" />
+    <Project Path="src/Merlin.Plume.Generators/Merlin.Plume.Generators.csproj" />
     <Project Path="src/Merlin/Merlin.csproj" />
   </Folder>
   <Folder Name="/tests/">
