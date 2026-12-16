@@ -221,8 +221,15 @@ internal sealed class Emitter
 		}
 
 		var lines = template.Lines.GetLinePositionSpan(span);
+		var (start, end) = (lines.Start, lines.End);
+
+		// the compiler refuses a column over 65,536, such as after an inline image, so then give it only the line
+		var place = Math.Max(start.Character, end.Character) < 65_536
+			? Invariant($"({start.Line + 1},{start.Character + 1})-({end.Line + 1},{end.Character + 1}) {before.Length}")
+			: Invariant($"{start.Line + 1}");
+
 		_ = body
-			.Append(Invariant($"#line ({lines.Start.Line + 1},{lines.Start.Character + 1})-({lines.End.Line + 1},{lines.End.Character + 1}) {before.Length} \"{path}\"\n"))
+			.Append($"#line {place} \"{path}\"\n")
 			.Append(before).Append(code)
 			.Append("\n#line hidden\n")
 			.Append(after);

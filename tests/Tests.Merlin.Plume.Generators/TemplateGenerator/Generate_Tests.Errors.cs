@@ -48,6 +48,21 @@ public partial class Generate_Tests
 			Assert.Equal(["CS1061 index.plume"], result);
 		}
 
+		[Theory]
+		[InlineData("title", new string[0])]
+		[InlineData("titel", new[] { "CS0103 index.plume" })]
+		public void Tag_Can_Be_Far_Along_A_Line(string code, string[] expected)
+		{
+			// Arrange
+			var template = Index($"{new string('x', 70_000)}{{~ {code} ~}}");
+
+			// Act
+			var result = Run(Views("[Template] public static partial Html Index(string title);"), template);
+
+			// Assert
+			Assert.Equal(expected, result);
+		}
+
 		[Fact]
 		public void Possible_Null_Is_Reported_In_The_Template()
 		{
