@@ -147,18 +147,46 @@ public partial class Form_Tests
 			Assert.True(result.AssertOk());
 		}
 
-		[Fact]
-		public async Task Unticked_Checkbox_Is_Missing()
+		[Theory]
+		[InlineData("")]
+		[InlineData("other=x")]   // an unticked checkbox sends nothing
+		[InlineData("agree=")]
+		public async Task Unticked_Checkbox_Is_False(string body)
 		{
 			// Arrange
-			// an unticked checkbox sends nothing
-			var req = NewReq(Form, "other=x");
+			var req = NewReq(Form, body);
 
 			// Act
 			var result = await req.Form<bool>("agree");
 
 			// Assert
-			AssertFailure(result, HttpKind.BadRequest, MissingField, "agree");
+			Assert.False(result.AssertOk());
+		}
+
+		[Fact]
+		public async Task Checkbox_With_Another_Value_Is_Invalid()
+		{
+			// Arrange
+			var req = NewReq(Form, "agree=banana");
+
+			// Act
+			var result = await req.Form<bool>("agree");
+
+			// Assert
+			AssertFailure(result, HttpKind.BadRequest, IncorrectType, "agree", typeof(bool));
+		}
+
+		[Fact]
+		public async Task Checkbox_In_A_Body_That_Is_Not_A_Form_Is_A_Failure()
+		{
+			// Arrange
+			var req = NewReq("application/json", "{}");
+
+			// Act
+			var result = await req.Form<bool>("agree");
+
+			// Assert
+			AssertFailure(result, HttpKind.UnsupportedMediaType, NotForm);
 		}
 
 		[Fact]

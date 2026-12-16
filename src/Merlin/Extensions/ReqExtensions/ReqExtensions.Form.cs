@@ -20,24 +20,25 @@ public static partial class ReqExtensions
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// The type does not need registering for JSON. Values parse with the invariant culture, as
-	/// <see cref="Query{T}(Req, string)"/> parses them, which accepts some text that <see cref="Form{T}(Req)"/> does not
-	/// (e.g. spaces around a number, or <c>12/16/2026</c> as a date). A repeated field uses the first value (use
+	/// The type does not need registering for JSON. Values parse by the same rules as <see cref="Query{T}(Req, string)"/>
+	/// and <see cref="Form{T}(Req)"/>. A repeated field uses the first value (use
 	/// <see cref="FormAll{T}(Req, string)"/> for every value), and an empty field is missing.
 	/// </para>
 	/// <para>
 	/// A <see langword="bool"/> is read as a checkbox: <c>on</c>, <c>true</c> and <c>1</c> are <see langword="true"/>,
 	/// <c>off</c>, <c>false</c> and <c>0</c> are <see langword="false"/>, and case is ignored. A browser sends nothing
-	/// for an unticked checkbox, so it is missing: use <see cref="FormOrNone{T}(Req, string)"/> unless it must be ticked.
+	/// for an unticked checkbox, so a missing or empty field is <see langword="false"/> too, and so is a mistyped name:
+	/// use <see cref="FormOrNone{T}(Req, string)"/> to tell a field that was not sent from one that is false.
 	/// </para>
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <param name="name">Field name (case is ignored).</param>
 	/// <returns>
-	/// The parsed value; a <see cref="HttpKind.BadRequest"/> failure if the field is missing or empty, or its value
-	/// cannot be parsed; or a failure if the body is not a form or cannot be read (e.g. it breaks one of the server's
-	/// form or body size limits).
+	/// The parsed value; <see langword="false"/> if a <see langword="bool"/> field is missing or empty; a
+	/// <see cref="HttpKind.BadRequest"/> failure if any other field is missing or empty, or a value cannot be parsed; or
+	/// a failure if the body is not a form or cannot be read (e.g. it breaks one of the server's form or body size
+	/// limits).
 	/// </returns>
 	public static async Task<Result<T>> Form<T>(this Req @this, string name)
 		where T : IParsable<T> =>
@@ -45,6 +46,11 @@ public static partial class ReqExtensions
 		{
 			Ok<Maybe<T>>(Some<T>(var v)) =>
 				v,
+
+			// checkbox missing means it is unchecked, not an error
+			// so None when T is bool needs to return false - i.e. default(bool)
+			Ok<Maybe<T>>(None) when default(bool) is T checkboxIsFalse =>
+				checkboxIsFalse,
 
 			Ok<Maybe<T>>(None) =>
 				FormFieldIsMissing(name),
