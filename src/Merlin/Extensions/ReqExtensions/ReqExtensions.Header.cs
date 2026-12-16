@@ -15,10 +15,10 @@ public static partial class ReqExtensions
 	/// Get a required request header, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> can also be an
-	/// HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header is joined with <c>", "</c> before it is
-	/// parsed, as RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives
-	/// <c>"a, b"</c>). An empty value is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> or
+	/// <see cref="DateTime"/> (in UTC) can also be an HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header
+	/// is joined with <c>", "</c> before it is parsed, as RFC 9110 treats repeated lines of a list header
+	/// (<c>Accept: a</c> then <c>Accept: b</c> gives <c>"a, b"</c>). An empty value is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -49,10 +49,10 @@ public static partial class ReqExtensions
 	/// Get an optional request header, parsed as <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
-	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> can also be an
-	/// HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header is joined with <c>", "</c> before it is
-	/// parsed, as RFC 9110 treats repeated lines of a list header (<c>Accept: a</c> then <c>Accept: b</c> gives
-	/// <c>"a, b"</c>). An empty value is missing.
+	/// Values parse as they do for <see cref="Query{T}(Req, string)"/>, and a <see cref="DateTimeOffset"/> or
+	/// <see cref="DateTime"/> (in UTC) can also be an HTTP date (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>). A repeated header
+	/// is joined with <c>", "</c> before it is parsed, as RFC 9110 treats repeated lines of a list header
+	/// (<c>Accept: a</c> then <c>Accept: b</c> gives <c>"a, b"</c>). An empty value is missing.
 	/// </remarks>
 	/// <typeparam name="T">Value type.</typeparam>
 	/// <param name="this">Request.</param>
@@ -82,7 +82,7 @@ public static partial class ReqExtensions
 		};
 
 	/// <summary>
-	/// Parse a header value, also reading a <see cref="DateTimeOffset"/> from an HTTP date
+	/// Parse a header value, also reading a <see cref="DateTimeOffset"/> or a UTC <see cref="DateTime"/> from an HTTP date
 	/// (<c>Wed, 21 Oct 2026 07:28:00 GMT</c>), which is how HTTP writes dates in its own headers.
 	/// </summary>
 	/// <typeparam name="T">Value type.</typeparam>
@@ -90,9 +90,9 @@ public static partial class ReqExtensions
 	/// <returns>The value, or None if it cannot be parsed.</returns>
 	private static Maybe<T> ParseHeader<T>(string? value)
 		where T : IParsable<T> =>
-		typeof(T) == typeof(DateTimeOffset)
-			&& HeaderUtilities.TryParseDate(value, out var date)
-			&& date is T httpDate
-				? httpDate
-				: TextParser.Parse<T>(value);
+		(typeof(T) == typeof(DateTimeOffset) || typeof(T) == typeof(DateTime)) && HeaderUtilities.TryParseDate(value, out var date)
+			? date is T moment
+				? moment
+				: date.UtcDateTime is T clock ? clock : M.None
+			: TextParser.Parse<T>(value);
 }

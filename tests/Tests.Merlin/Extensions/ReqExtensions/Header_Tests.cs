@@ -76,6 +76,21 @@ public class Header_Tests
 		}
 
 		[Fact]
+		public void Returns_Http_Date_As_Utc_DateTime()
+		{
+			// Arrange
+			var req = NewReqWithHeaders(("If-Modified-Since", "Wed, 21 Oct 2026 07:28:00 GMT"));
+
+			// Act
+			var result = req.Header<DateTime>("If-Modified-Since");
+
+			// Assert
+			var value = result.AssertOk();
+			Assert.Equal(new DateTime(2026, 10, 21, 7, 28, 0, DateTimeKind.Utc), value);
+			Assert.Equal(DateTimeKind.Utc, value.Kind);
+		}
+
+		[Fact]
 		public void Ignores_Name_Case()
 		{
 			// Arrange
