@@ -44,6 +44,7 @@
     <File Path=".github/workflows/test.yml" />
     <File Path=".github/workflows/workflow-cleanup.yml" />
     <File Path=".gitignore" />
+    <File Path="CHANGELOG.md" />
     <File Path="CLAUDE.md" />
     <File Path="Directory.Packages.props" />
     <File Path="LICENSE" />
