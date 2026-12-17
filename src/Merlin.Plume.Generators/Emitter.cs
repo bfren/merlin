@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using static System.FormattableString;
 
@@ -27,6 +28,9 @@ internal sealed class Emitter
 
 	private const string EachStart =
 		"foreach (var ";
+
+	private const string Check =
+		"global::Merlin.Plume.H.Check(";
 
 	// preview, so that code using a preview feature is left for the compiler to allow or refuse
 	private static readonly CSharpParseOptions ParseOptions =
@@ -167,7 +171,7 @@ internal sealed class Emitter
 	}
 
 	private void AddCondition(string before, Token.Block block) =>
-		AddCode(before, block.Code, block.CodeSpan, ")\n{\n", block.Span, "a condition, such as 'post.Published'");
+		AddCode(before, block.Code, block.CodeSpan, ")\n{\n", block.Span, "a condition, such as 'post.Published'", GetSomePatterns);
 
 	// an 'else' or 'else if' needs an open 'if' that has had no 'else'
 	private bool Continue(Token.Block block, bool hasElse)
@@ -203,9 +207,8 @@ internal sealed class Emitter
 		}
 	}
 
-	// The code goes on a line of its own after #line, so the compiler reports errors in it at its place in the template.
-	// The text before it is on the same line, because the compiler reports a value of the wrong type at the method's name.
-	private void AddCode(string before, string code, TextSpan span, string after, TextSpan tag, string needs)
+	// 'replace' finds the parts of the code to write differently, in order
+	private void AddCode(string before, string code, TextSpan span, string after, TextSpan tag, string needs, Func<string, IEnumerable<Replacement>>? replace = null)
 	{
 		if (code.Length == 0)
 		{
@@ -220,7 +223,33 @@ internal sealed class Emitter
 			return;
 		}
 
-		var lines = template.Lines.GetLinePositionSpan(span);
+		// each piece of code between the replacements keeps its own place in the template
+		var position = 0;
+		foreach (var (start, end, text) in replace?.Invoke(code) ?? [])
+		{
+			if (start > position)
+			{
+				AddMapped(before, code.Substring(position, start - position), span.Start + position);
+				before = string.Empty;
+			}
+
+			(before, position) = (before + text, end);
+		}
+
+		if (position < code.Length)
+		{
+			AddMapped(before, code.Substring(position), span.Start + position);
+			before = string.Empty;
+		}
+
+		_ = body.Append(before).Append(after);
+	}
+
+	// The code goes on a line of its own after #line, so the compiler reports errors in it at its place in the template.
+	// The text before it is on the same line, because the compiler reports a value of the wrong type at the method's name.
+	private void AddMapped(string before, string code, int position)
+	{
+		var lines = template.Lines.GetLinePositionSpan(new(position, code.Length));
 		var (start, end) = (lines.Start, lines.End);
 
 		// the compiler refuses a column over 65,536, such as after an inline image, so then give it only the line
@@ -231,9 +260,40 @@ internal sealed class Emitter
 		_ = body
 			.Append($"#line {place} \"{path}\"\n")
 			.Append(before).Append(code)
-			.Append("\n#line hidden\n")
-			.Append(after);
+			.Append("\n#line hidden\n");
 	}
+
+	// 'x is Some y' becomes 'H.Check(x) is (true, { } y)', because C# infers a type argument for a method but not for a
+	// pattern. It stays a pattern so that, as in C#, using 'y' where there is no value is an error: an 'out' variable would
+	// write a blank. 'x is Some' becomes 'H.Check(x).IsSome'; there is no 'is not Some', because that is 'is None'.
+	private static IEnumerable<Replacement> GetSomePatterns(string code) =>
+		SyntaxFactory.ParseExpression(code, options: ParseOptions)
+			.DescendantNodesAndSelf()
+			.SelectMany(node => node switch
+			{
+				IsPatternExpressionSyntax { Pattern: DeclarationPatternSyntax { Type: var type, Designation: var name } } x when IsSome(type) =>
+					GetNamed(x, name, "is"),
+
+				IsPatternExpressionSyntax { Pattern: UnaryPatternSyntax { Pattern: DeclarationPatternSyntax { Type: var type, Designation: var name } } } x when IsSome(type) =>
+					GetNamed(x, name, "is not"),
+
+				BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: var type } x when IsSome(type) =>
+					[new(x.SpanStart, x.SpanStart, Check), new(x.Left.Span.End, x.Span.End, ").IsSome")],
+
+				_ =>
+					Array.Empty<Replacement>()
+			})
+			.OrderBy(x => x.Start);
+
+	private static bool IsSome(SyntaxNode type) =>
+		type is IdentifierNameSyntax { Identifier.ValueText: "Some" };
+
+	private static Replacement[] GetNamed(IsPatternExpressionSyntax x, VariableDesignationSyntax name, string test) =>
+		[
+			new(x.SpanStart, x.SpanStart, Check),
+			new(x.Expression.Span.End, name.SpanStart, $") {test} (true, {{ }} "),
+			new(name.Span.End, name.Span.End, ")")
+		];
 
 	// the first syntax error in the code, with its position in the code
 	private static (TextSpan Span, string Message)? SyntaxError(string before, string code)
@@ -279,4 +339,12 @@ internal sealed class Emitter
 	/// <param name="Tag">Where the tag that opened it is in the template.</param>
 	/// <param name="HasElse">Whether it has had its <c>else</c>.</param>
 	private readonly record struct OpenBlock(string Keyword, TextSpan Tag, bool HasElse);
+
+	/// <summary>
+	/// Part of a template's code to write differently.
+	/// </summary>
+	/// <param name="Start">Where the part starts in the code.</param>
+	/// <param name="End">Where the part ends in the code - the same as <paramref name="Start"/> to only insert text.</param>
+	/// <param name="Text">C# to write instead.</param>
+	private readonly record struct Replacement(int Start, int End, string Text);
 }

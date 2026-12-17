@@ -53,7 +53,7 @@ app.Router
 					 select reply)
 	.Map("/page/{title}")
 		.Get(req => from title in req.Route<string>("title")
-					let page = Views.Page(title, [new("<Pen>", 12), new("Cup", 1)])
+					let page = Views.Page(title, [new("<Pen>", 12), new("Cup", 1)], 13, M.None)
 					from reply in Reply.Html(page)
 					select reply)
 	.Map("/missing")
@@ -106,8 +106,8 @@ using var client = new HttpClient { BaseAddress = address };
 		using var response = await client.PostAsync("/fields", content);
 		return await response.Content.ReadAsStringAsync() == "Pen True 1,2";
 	}),
-	("A .plume template from the package's generator renders, and encodes its values", async () =>
-		await client.GetStringAsync("/page/a&b") == "<h1>a&amp;b</h1>\n<ul>\n  <li>&lt;Pen&gt;: 0012</li>\n  <li>one</li>\n</ul>\n"
+	("A .plume template from the package's generator renders, encodes its values and tests a Maybe", async () =>
+		await client.GetStringAsync("/page/a&b") == "<h1>a&amp;b</h1>\n<ul>\n  <li>&lt;Pen&gt;: 0012</li>\n  <li>one</li>\n</ul>\n<p>13</p>\n"
 	),
 	("A Failure becomes a problem reply", async () =>
 	{
