@@ -29,6 +29,9 @@ internal sealed class Emitter
 	private const string EachStart =
 		"foreach (var ";
 
+	private const string Check =
+		"global::Merlin.Plume.H.Check(";
+
 	// preview, so that code using a preview feature is left for the compiler to allow or refuse
 	private static readonly CSharpParseOptions ParseOptions =
 		new(LanguageVersion.Preview);
@@ -262,24 +265,35 @@ internal sealed class Emitter
 
 	// 'x is Some y' becomes 'H.Check(x) is (true, { } y)', because C# infers a type argument for a method but not for a
 	// pattern. It stays a pattern so that, as in C#, using 'y' where there is no value is an error: an 'out' variable would
-	// write a blank.
+	// write a blank. 'x is Some' becomes 'H.Check(x).IsSome'; there is no 'is not Some', because that is 'is None'.
 	private static IEnumerable<Replacement> GetSomePatterns(string code) =>
 		SyntaxFactory.ParseExpression(code, options: ParseOptions)
 			.DescendantNodesAndSelf()
-			.OfType<IsPatternExpressionSyntax>()
-			.SelectMany(x => (x.Pattern is UnaryPatternSyntax not ? not.Pattern : x.Pattern) is DeclarationPatternSyntax
+			.SelectMany(node => node switch
 			{
-				Type: IdentifierNameSyntax { Identifier.ValueText: "Some" },
-				Designation: var name
-			}
-				? new Replacement[]
-				{
-					new(x.SpanStart, x.SpanStart, "global::Merlin.Plume.H.Check("),
-					new(x.Expression.Span.End, name.SpanStart, x.Pattern is UnaryPatternSyntax ? ") is not (true, { } " : ") is (true, { } "),
-					new(name.Span.End, name.Span.End, ")")
-				}
-				: [])
+				IsPatternExpressionSyntax { Pattern: DeclarationPatternSyntax { Type: var type, Designation: var name } } x when IsSome(type) =>
+					GetNamed(x, name, "is"),
+
+				IsPatternExpressionSyntax { Pattern: UnaryPatternSyntax { Pattern: DeclarationPatternSyntax { Type: var type, Designation: var name } } } x when IsSome(type) =>
+					GetNamed(x, name, "is not"),
+
+				BinaryExpressionSyntax { RawKind: (int)SyntaxKind.IsExpression, Right: var type } x when IsSome(type) =>
+					[new(x.SpanStart, x.SpanStart, Check), new(x.Left.Span.End, x.Span.End, ").IsSome")],
+
+				_ =>
+					Array.Empty<Replacement>()
+			})
 			.OrderBy(x => x.Start);
+
+	private static bool IsSome(SyntaxNode type) =>
+		type is IdentifierNameSyntax { Identifier.ValueText: "Some" };
+
+	private static Replacement[] GetNamed(IsPatternExpressionSyntax x, VariableDesignationSyntax name, string test) =>
+		[
+			new(x.SpanStart, x.SpanStart, Check),
+			new(x.Expression.Span.End, name.SpanStart, $") {test} (true, {{ }} "),
+			new(name.Span.End, name.Span.End, ")")
+		];
 
 	// the first syntax error in the code, with its position in the code
 	private static (TextSpan Span, string Message)? SyntaxError(string before, string code)
