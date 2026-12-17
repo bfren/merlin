@@ -3,7 +3,7 @@
     <!-- the compiler only loads generators built for netstandard2.0 -->
     <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <!-- shipped inside the Merlin.Plume package, not as a package of its own -->
+    <!-- shipped inside the Merlin package, not as a package of its own -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
