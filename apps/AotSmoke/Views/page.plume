@@ -9,3 +9,9 @@
     {~@ /if ~}
   {~@ /each ~}
 </ul>
+{~@ if total is Some x ~}
+<p>{~ x ~}</p>
+{~@ /if ~}
+{~@ if note is Some ~}
+<p>note</p>
+{~@ /if ~}
