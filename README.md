@@ -93,7 +93,7 @@ For a template with one parameter, a chain is shorter: `req.Route<string>("name"
 
 - A line with only a statement or a comment on it is removed. The `~` doesn't trim anything.
 - The first `~}` always ends a tag. To write `{~` itself, use `{~ "{~" ~}`.
-- A `Maybe<T>` has to be dealt with: use `{~ text.UnwrapOr("nothing") ~}`, or `{~@ if text is Some x ~}{~ x ~}{~@ /if ~}`. `is Some x` and `is not Some x` work in `if` and `else if`, and name the value without its type; C# itself needs `is Some<string>(var x)`. Writing a `Maybe<T>` directly is a build error, and so is a `Result<T>`.
+- A `Maybe<T>` has to be dealt with: use `{~ text.UnwrapOr("nothing") ~}`, or `{~@ if text is Some x ~}{~ x ~}{~@ /if ~}`. `is Some x` and `is not Some x` work in `if` and `else if`, and name the value without its type; C# itself needs `is Some<string>(var x)`. To only test it, use `is Some` or `is None`. Writing a `Maybe<T>` directly is a build error, and so is a `Result<T>`.
 - A template has the usings of the C# file that declares it, plus `Wrap` and `Wrap.Extensions`.
 - `H.Raw(html)` writes a string without encoding it, so only use it for HTML you trust. In C#, `H.Of($"<b>{name}</b>")` makes `Html` with its values encoded.
 - Encoding doesn't make a URL safe: `href="{~ url ~}"` with a value from a user can still be a `javascript:` link, so check it first. Put values in quoted attributes, and not inside `<script>` or `<style>`.
