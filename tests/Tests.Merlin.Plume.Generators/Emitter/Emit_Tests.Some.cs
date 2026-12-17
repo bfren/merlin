@@ -33,6 +33,24 @@ public partial class Emit_Tests
 			Assert.Equal("none", none);
 		}
 
+		[Theory]
+		[InlineData("{~@ if Wrap.M.Wrap(user) is Some ~}some{~@ else ~}none{~@ /if ~}")]
+		[InlineData("{~@ if Wrap.M.Wrap(user) is Some && post.Published ~}some{~@ else ~}none{~@ /if ~}")]
+		[InlineData("{~@ if post.Published && Wrap.M.Wrap(user) is Some x && Wrap.M.Wrap(x) is Some ~}some{~@ else ~}none{~@ /if ~}")]
+		[InlineData("{~@ if Wrap.M.Wrap(user) is Wrap.None ~}none{~@ else if Wrap.M.Wrap(user) is Some ~}some{~@ /if ~}")]
+		public void Name_Can_Be_Left_Out(string template)
+		{
+			// Arrange
+
+			// Act
+			var some = Render(template, user: "a");
+			var none = Render(template);
+
+			// Assert
+			Assert.Equal("some", some);
+			Assert.Equal("none", none);
+		}
+
 		[Fact]
 		public void Value_Has_Its_Own_Type()
 		{
@@ -81,6 +99,7 @@ public partial class Emit_Tests
 		[InlineData("{~@ if Wrap.M.Wrap(user) is Some x && x.Nope ~}{~@ /if ~}", "CS1061 Nope")]
 		[InlineData("{~@ if Wrap.M.Wrap(user) is Some x && Wrap.M.Wrap(nope) is Some y ~}{~@ /if ~}", "CS0103 nope")]
 		[InlineData("{~@ if post.Nope && Wrap.M.Wrap(user) is Some x ~}{~@ /if ~}", "CS1061 Nope")]
+		[InlineData("{~@ if Wrap.M.Wrap(user) is Some && post.Nope ~}{~@ /if ~}", "CS1061 Nope")]
 		[InlineData("<p>\r\n\t{~@ if Wrap.M.Wrap(user)\n\t\tis Some post ~}{~@ /if ~}", "CS0136 post")]
 		[InlineData("{~@ if Wrap.M.Wrap(user) is Some x ~}{~ x.Nope ~}{~@ /if ~}", "CS1061 Nope")]
 		public void Errors_Point_To_The_Name(string template, string expected)
@@ -111,6 +130,8 @@ public partial class Emit_Tests
 
 		[Theory]
 		[InlineData("{~@ if user is Some x ~}{~@ /if ~}")]
+		[InlineData("{~@ if user is Some ~}{~@ /if ~}")]
+		[InlineData("{~@ if Wrap.M.Wrap(user) is not Some ~}{~@ /if ~}")]
 		[InlineData("{~@ if Wrap.R.Wrap(post.Title) is Some x ~}{~@ /if ~}")]
 		[InlineData("{~@ if Wrap.R.Wrap(post.Title) is Ok x ~}{~@ /if ~}")]
 		[InlineData("{~ Wrap.M.Wrap(user) is Some x ? x : \"none\" ~}")]
