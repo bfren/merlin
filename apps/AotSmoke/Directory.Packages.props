@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- imports the root Directory.Packages.props, so the Wrap version can't drift, and adds the Merlin packages run.sh has just packed -->
+<!-- imports the root Directory.Packages.props, so the Wrap version can't drift, and adds the Merlin package run.sh has just packed -->
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)../'))" />
   <ItemGroup>
     <PackageVersion Include="Merlin" Version="$(MerlinVersion)" />
-    <PackageVersion Include="Merlin.Plume" Version="$(MerlinVersion)" />
   </ItemGroup>
 </Project>

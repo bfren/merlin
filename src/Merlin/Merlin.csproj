@@ -4,6 +4,12 @@
     <PackageReference Include="Wrap" />
     <None Include="buildTransitive/Merlin.targets" Pack="true" PackagePath="buildTransitive" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- build order only: not a reference, and not a package dependency -->
+    <ProjectReference Include="..\Merlin.Plume.Generators\Merlin.Plume.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <!-- NuGet only runs generators from analyzers/dotnet/cs -->
+    <None Include="..\Merlin.Plume.Generators\bin\$(Configuration)\netstandard2.0\Merlin.Plume.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

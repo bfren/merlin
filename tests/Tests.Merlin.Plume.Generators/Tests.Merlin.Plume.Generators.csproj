@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Merlin.Plume.Generators\Merlin.Plume.Generators.csproj" />
-    <ProjectReference Include="..\..\src\Merlin.Plume\Merlin.Plume.csproj" />
+    <ProjectReference Include="..\..\src\Merlin\Merlin.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />

@@ -4,10 +4,8 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Merlin.Plume\Merlin.Plume.csproj" />
-    <!-- an app that uses the Merlin.Plume package gets the generator and the targets from it -->
+    <!-- an app that uses the Merlin package gets the generator from it -->
     <ProjectReference Include="..\..\src\Merlin.Plume.Generators\Merlin.Plume.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\Merlin\Merlin.csproj" />
   </ItemGroup>
-  <Import Project="..\..\src\Merlin.Plume\buildTransitive\Merlin.Plume.targets" />
 </Project>

@@ -6,7 +6,7 @@ An app that references Merlin gets server GC, as `Microsoft.NET.Sdk.Web` gives i
 
 ## HTML templates
 
-The `Merlin.Plume` package compiles `.plume` templates to C# when the app builds. They are strongly typed and work with native AOT, and a mistake in one is a build error at its line and column in the template.
+Merlin compiles `.plume` templates to C# when the app builds. They are strongly typed and work with native AOT, and a mistake in one is a build error at its line and column in the template.
 
 Declare each template as a `partial` method returning `Html`. Its parameters are what the template can use:
 

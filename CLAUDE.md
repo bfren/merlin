@@ -42,12 +42,12 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `src/Merlin/Replies/`: `Reply` (status, headers, `WriteAsync`), `TextReply`, `JsonReply<T>`. Static helpers on `Reply` all return `Result<Reply>` for consistency.
 - `src/Merlin/Extensions/`: partial static extension classes, one method (or a binder and its `OrNone` form) per file in a folder, e.g. `ReqExtensions/ReqExtensions.Route.cs`. `HookExtensions` adds the standard hooks to `Hook` as static members.
 - `src/Merlin/Req.cs`: what a handler sees (method, path, query, user, typed route values, JSON options, cancellation). The `HttpContext` is private; `Req.HttpRequest.cs` holds the internal members binders read.
-- `src/Merlin.Plume/`: HTML templates, in their own package. `Html`, `HtmlHandler` (encodes the values of an interpolated string), `H`, `[Template]`, `[TemplateBase]` and `Reply.Html`. `buildTransitive/Merlin.Plume.targets` gives the app's `.plume` files to the generator.
-- `src/Merlin.Plume.Generators/`: the source generator (`netstandard2.0`), packed inside `Merlin.Plume`. `Tokenizer` splits a template into `Token`s, `Emitter` turns them into C#, and `TemplateGenerator` writes each `[Template]` method. `Microsoft.CodeAnalysis.CSharp` is pinned to the SDK's compiler version, because a newer one doesn't load.
+- `src/Merlin/Plume/`: HTML templates (namespace `Merlin.Plume`). `Html`, `HtmlHandler` (encodes the values of an interpolated string), `H`, `[Template]`, `[TemplateBase]` and `Reply.Html`. `buildTransitive/Merlin.targets` gives the app's `.plume` files to the generator.
+- `src/Merlin.Plume.Generators/`: the source generator (`netstandard2.0`), packed inside `Merlin`. `Tokenizer` splits a template into `Token`s, `Emitter` turns them into C#, and `TemplateGenerator` writes each `[Template]` method. `Microsoft.CodeAnalysis.CSharp` is pinned to the SDK's compiler version, because a newer one doesn't load.
 - `apps/AppBasic`: a sample app showing the fluent API.
-- `apps/AotSmoke`: publishes the packed packages with native AOT and checks the executable's replies (`apps/AotSmoke/run.sh`). A new feature that touches reflection-sensitive code (JSON, binders, services, templates) gets a check in its `Program.cs`.
+- `apps/AotSmoke`: publishes the packed package with native AOT and checks the executable's replies (`apps/AotSmoke/run.sh`). A new feature that touches reflection-sensitive code (JSON, binders, services, templates) gets a check in its `Program.cs`.
 - `tools/vscode-plume`: the VS Code extension for `.plume` files (a grammar, closing pairs and snippets, no code). When the template syntax changes in `Tokenizer` or `Emitter`, change `plume.json` and `snippets.json` to match.
-- `tests/Tests.Merlin`, `tests/Tests.Merlin.Plume`, `tests/Tests.Merlin.Plume.Generators`: unit tests, one project per `src` project.
+- `tests/Tests.Merlin`, `tests/Tests.Merlin.Plume.Generators`: unit tests, one project per `src` project.
 
 ## Settled decisions
 
