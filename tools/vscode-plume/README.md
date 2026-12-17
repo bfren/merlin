@@ -4,7 +4,7 @@ Colours, closing tags and snippets for `.plume` files, the HTML templates of [Me
 
 - **Colours:** the C# inside `{~ ~}` is coloured as C#, and `if`, `else`, `each … in` and the closing statements as keywords.
 - **Closing tags:** typing `{~` adds `~}`.
-- **Snippets:** type `if`, `ifelse` or `each` inside `{~@ ~}`.
+- **Snippets:** type `if`, `ifelse`, `ifsome` or `each` inside `{~@ ~}`.
 
 The tag markers are orange. To change that, set your own colour:
 
