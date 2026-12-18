@@ -51,7 +51,7 @@ public sealed partial class App
 		}
 
 		// add Merlin's request handler
-		web.Run(ctx => Adapter(ctx, web.Logger));
+		web.Run(CreateAdapter(web.Logger));
 
 		// run app
 		return web.RunAsync();

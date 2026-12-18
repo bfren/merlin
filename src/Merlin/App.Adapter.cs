@@ -21,6 +21,17 @@ namespace Merlin;
 public sealed partial class App
 {
 	/// <summary>
+	/// Create the delegate that handles every request, with what the requests share built once.
+	/// </summary>
+	/// <param name="logger">Application logger.</param>
+	/// <returns>A delegate that calls <see cref="Adapter"/>.</returns>
+	private RequestDelegate CreateAdapter(ILogger logger)
+	{
+		var shared = new ReqShared(logger, Router, Json);
+		return ctx => Adapter(ctx, shared);
+	}
+
+	/// <summary>
 	/// Handle one request: match it against the routes, run the handler and write its reply.
 	/// </summary>
 	/// <remarks>
@@ -32,9 +43,9 @@ public sealed partial class App
 	/// the body.
 	/// </remarks>
 	/// <param name="ctx">HTTP context of the request.</param>
-	/// <param name="logger">Application logger.</param>
+	/// <param name="shared">The application's logger, router and JSON options.</param>
 	/// <returns>A task that completes when the request has been handled.</returns>
-	private async Task Adapter(HttpContext ctx, ILogger logger)
+	private async Task Adapter(HttpContext ctx, ReqShared shared)
 	{
 		// headers set before Merlin ran (e.g. by CORS), put back if the reply fails: usually none, so nothing is copied
 		var before = ctx.Response.Headers.Count == 0
@@ -47,7 +58,7 @@ public sealed partial class App
 		var reply = GetRoute(method, path) switch
 		{
 			Ok<RouteMatch>(var route) =>
-				await GetReply(route, ctx, logger),
+				await GetReply(route, ctx, shared),
 
 			Failure f =>
 				f
@@ -83,7 +94,7 @@ public sealed partial class App
 		}
 
 		// log and replace the reply with the write error
-		await ReplaceWithErrorAsync(reply, ctx, logger, failure, before);
+		await ReplaceWithErrorAsync(reply, ctx, shared.Logger, failure, before);
 	}
 
 	/// <summary>
@@ -121,16 +132,16 @@ public sealed partial class App
 	/// </remarks>
 	/// <param name="route">Route match from <see cref="GetRoute"/>.</param>
 	/// <param name="ctx">HTTP context of the request.</param>
-	/// <param name="logger">Application logger, passed to the handler's <see cref="Req"/>.</param>
+	/// <param name="shared">The application's logger, router and JSON options, passed to the handler's <see cref="Req"/>.</param>
 	/// <returns>The reply, the handler's failure, or a failure holding the exception that was thrown.</returns>
-	private async ValueTask<Result<Reply>> GetReply(RouteMatch route, HttpContext ctx, ILogger logger)
+	private async ValueTask<Result<Reply>> GetReply(RouteMatch route, HttpContext ctx, ReqShared shared)
 	{
 		try
 		{
 			return route switch
 			{
 				Matched m =>
-					(new Req(ctx, logger, Router, m.Values, Json), m.Handler) switch
+					(new Req(ctx, shared, m.Values), m.Handler) switch
 					{
 						(Req req, Handler h) =>
 							h(req),
@@ -141,7 +152,7 @@ public sealed partial class App
 
 				// no route matched, but the router's hooks still run
 				MethodNotAllowed or NotFound when Router.Unmatched is Some<HandlerAsync>(var h) =>
-					await h(new(ctx, logger, Router, RouteValuesDictionary.Empty, Json)),
+					await h(new(ctx, shared, RouteValuesDictionary.Empty)),
 
 				MethodNotAllowed n =>
 					Reply.MethodNotAllowed(n.Allowed),
