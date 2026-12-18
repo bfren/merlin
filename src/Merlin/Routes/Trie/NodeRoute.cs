@@ -4,6 +4,7 @@
 using System;
 using Merlin.Domain;
 using Merlin.Routes.Building;
+using Merlin.Routes.Matching;
 using Wrap;
 
 namespace Merlin.Routes.Trie;
@@ -17,25 +18,26 @@ namespace Merlin.Routes.Trie;
 internal readonly record struct NodeRoute(string Source, Hooks Hooks, HandlerFactory Factory)
 {
 	/// <summary>
-	/// Gets the handler used for requests, with the route's hooks around it - <c>None</c> until the router is locked.
+	/// Gets the match for a request that captures no values, which holds the handler used for requests, with the route's
+	/// hooks around it - <c>None</c> until the router is locked.
 	/// </summary>
 	/// <remarks>
-	/// <see cref="Router.Match"/> treats a route with no handler as no match. This is read on every match, and a
-	/// <see cref="Some{T}"/> of a struct such as <see cref="RequestHandler"/> allocates nothing from Wrap 3.0.0-beta.3
-	/// (before that it allocated 24 B in unoptimised code: issue #100), so it needs no nullable.
+	/// <see cref="Router.Match"/> treats a route with none as no match. It is built once and shared, so matching a route
+	/// that has no params allocates nothing (issue #48); a route with params needs a <see cref="Matching.Matched"/> of its
+	/// own for each request, with the same handler.
 	/// </remarks>
-	internal Maybe<RequestHandler> Handler { get; init; }
+	internal Maybe<Matched> Matched { get; init; }
 
 	/// <summary>
 	/// Resolve this route's handler, by calling its factory and wrapping the result with its hooks.
 	/// </summary>
 	/// <param name="method">HTTP method, for error messages.</param>
 	/// <param name="container">Singleton-only services, passed to the handler factory and hook factories.</param>
-	/// <returns>This route with its handler set.</returns>
+	/// <returns>This route with its match set.</returns>
 	/// <exception cref="InvalidOperationException">The handler factory threw or did not return a handler, or a hook factory threw;
 	/// the original exception is the inner exception.</exception>
 	public NodeRoute Resolve(Method method, Container container) =>
-		this with { Handler = AddHooks(method, container) };
+		this with { Matched = new Matched(AddHooks(method, container), RouteValuesDictionary.Empty) };
 
 	/// <summary>
 	/// Get the route's handler from its factory and wrap it with the route's hooks.
