@@ -77,6 +77,9 @@ using var client = new HttpClient { BaseAddress = address };
 	("Server GC is on, from the package's buildTransitive targets", () =>
 		Task.FromResult(GCSettings.IsServerGC)
 	),
+	("App.Version is the packed version, without the commit", async () =>
+		App.Version == (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Version"))).Trim()
+	),
 	("A typed route param is parsed", async () =>
 		await client.GetStringAsync("/add/2/3") == "5"
 	),

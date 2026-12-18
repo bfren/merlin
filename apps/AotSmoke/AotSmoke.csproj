@@ -11,6 +11,11 @@
     <PackageReference Include="Merlin" />
   </ItemGroup>
 
+  <!-- Program.cs compares App.Version with this -->
+  <ItemGroup>
+    <None Include="../../Version" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
   <!-- so ILC compiles all of its code, not only what Program.cs calls -->
   <ItemGroup>
     <TrimmerRootAssembly Include="Merlin" />

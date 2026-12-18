@@ -5,4 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Merlin\Merlin.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- App/Version_Tests.cs compares App.Version with this -->
+    <None Include="..\..\Version" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
 </Project>
