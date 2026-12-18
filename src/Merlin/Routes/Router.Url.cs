@@ -77,7 +77,7 @@ public sealed partial class Router
 	/// Build the URL of a named route from route values, e.g. those captured for the current request.
 	/// </summary>
 	/// <remarks>
-	/// Values that don't fill a parameter are added to the query string, in no particular order.
+	/// Values that don't fill a parameter are added to the query string, in the order they were captured or added.
 	/// </remarks>
 	/// <param name="name">Route name given to <see cref="Map(string, Maybe{string})"/> - case-sensitive, ignoring whitespace around it.</param>
 	/// <param name="values">Values for the route's parameters, and for the query string.</param>

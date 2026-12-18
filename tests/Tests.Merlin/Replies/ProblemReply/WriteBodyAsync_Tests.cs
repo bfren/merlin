@@ -7,7 +7,7 @@ using static Merlin.Replies.Helpers;
 
 namespace Merlin.Replies.ProblemReply_Tests;
 
-public class WriteBodyAsync_Tests
+public partial class WriteBodyAsync_Tests
 {
 	[Theory]
 	[InlineData(false, false, false)]

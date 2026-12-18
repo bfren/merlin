@@ -31,7 +31,7 @@ public static partial class ReqExtensions
 	/// Build the URL of a named route in the app from route values, e.g. <see cref="Req.RouteValues"/> to link to the current route.
 	/// </summary>
 	/// <remarks>
-	/// Values that don't fill a parameter are added to the query string, in no particular order.
+	/// Values that don't fill a parameter are added to the query string, in the order they were captured or added.
 	/// </remarks>
 	/// <param name="this">Request.</param>
 	/// <param name="name">Route name given when the route was mapped - case-sensitive, ignoring whitespace around it.</param>

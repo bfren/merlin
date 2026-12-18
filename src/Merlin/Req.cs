@@ -19,6 +19,8 @@ public sealed partial record class Req
 {
 	private readonly HttpContext http;
 
+	private readonly ReqShared shared;
+
 	/// <summary>
 	/// Gets a token that is cancelled when the client disconnects.
 	/// </summary>
@@ -28,18 +30,20 @@ public sealed partial record class Req
 	/// <summary>
 	/// Gets the JSON options used by the JSON and form binders.
 	/// </summary>
-	public JsonSerializerOptions JsonOptions { get; }
+	public JsonSerializerOptions JsonOptions =>
+		shared.Json;
 
 	/// <summary>
 	/// Gets the logger for the application.
 	/// </summary>
-	public ILogger Logger { get; }
+	public ILogger Logger =>
+		shared.Logger;
 
 	/// <summary>
 	/// Gets the application's router, used to build URLs from route names.
 	/// </summary>
 	internal Router Router =>
-		field;
+		shared.Router;
 
 	/// <summary>
 	/// Gets the typed values captured from the path when the route matched, keyed by parameter name.
@@ -70,6 +74,16 @@ public sealed partial record class Req
 	/// <param name="router">The application's router, used to build URLs from route names.</param>
 	/// <param name="values">Route values captured by the router.</param>
 	/// <param name="json">JSON options used by binders.</param>
-	public Req(HttpContext http, ILogger logger, Router router, RouteValuesDictionary values, JsonSerializerOptions json) =>
-		(this.http, JsonOptions, Logger, Router, RouteValues) = (http, json, logger, router, values);
+	public Req(HttpContext http, ILogger logger, Router router, RouteValuesDictionary values, JsonSerializerOptions json) :
+		this(http, new(logger, router, json), values)
+	{ }
+
+	/// <summary>
+	/// Create a request from the HTTP context, what every request in the app shares, and the captured route values.
+	/// </summary>
+	/// <param name="http">HTTP context for the current request.</param>
+	/// <param name="shared">The application's logger, router and JSON options.</param>
+	/// <param name="values">Route values captured by the router.</param>
+	internal Req(HttpContext http, ReqShared shared, RouteValuesDictionary values) =>
+		(this.http, this.shared, RouteValues) = (http, shared, values);
 }

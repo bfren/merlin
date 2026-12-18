@@ -4,29 +4,47 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Merlin.Domain;
 
 /// <summary>
-/// Typed values captured from a request path, keyed by parameter name (case-insensitive).
+/// Typed values captured from a request path, keyed by parameter name (case-insensitive), in the order they were added.
 /// </summary>
-public sealed record class RouteValuesDictionary : IReadOnlyDictionary<string, object>
+/// <remarks>
+/// Each instance holds one value and the values it was added to, so adding a value allocates one object and copies nothing.
+/// Finding a value checks each one in turn, which suits the few parameters a route has.
+/// </remarks>
+// a class and not a record, because a record's generated GetHashCode would never finish: Empty's previous values are itself
+public sealed class RouteValuesDictionary : IReadOnlyDictionary<string, object>
 {
 	/// <summary>
 	/// No values.
 	/// </summary>
 	public static readonly RouteValuesDictionary Empty =
-		new(ImmutableDictionary.Create<string, object>(StringComparer.OrdinalIgnoreCase));
+		new();
+
+	private readonly RouteValuesDictionary previous;
+
+	private readonly string name;
+
+	private readonly object value;
 
 	/// <summary>
-	/// Gets the values, keyed by parameter name (case-insensitive).
+	/// Create <see cref="Empty"/>, which ends every chain of values.
 	/// </summary>
-	private ImmutableDictionary<string, object> Items { get; }
+	private RouteValuesDictionary() =>
+		(previous, name, value) = (this, string.Empty, string.Empty);
 
-	private RouteValuesDictionary(ImmutableDictionary<string, object> items) =>
-		Items = items;
+	/// <summary>
+	/// Create route values holding one value more than <paramref name="previous"/>.
+	/// </summary>
+	/// <param name="previous">The values added before this one.</param>
+	/// <param name="name">Parameter name.</param>
+	/// <param name="value">Typed value captured from the path.</param>
+	private RouteValuesDictionary(RouteValuesDictionary previous, string name, object value) =>
+		(this.previous, this.name, this.value) = (previous, name, value);
 
 	/// <summary>
 	/// Add a value, returning new route values.
@@ -34,39 +52,76 @@ public sealed record class RouteValuesDictionary : IReadOnlyDictionary<string, o
 	/// <param name="name">Parameter name.</param>
 	/// <param name="value">Typed value captured from the path.</param>
 	/// <returns>New route values holding the existing values and this one.</returns>
-	/// <exception cref="ArgumentException">A value with this name has already been added.</exception>
+	/// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">A value with this name (ignoring case) has already been added.</exception>
 	public RouteValuesDictionary Add(string name, object value) =>
-		new(Items.Add(name, value));
-
-	// IReadOnlyDictionary members delegate to Items
+		ContainsKey(name)
+			? throw new ArgumentException($"A route value named '{name}' has already been added.", nameof(name))
+			: new(this, name, value);
 
 	/// <inheritdoc/>
 	public object this[string key] =>
-		Items[key];
+		TryGetValue(key, out var found)
+			? found
+			: throw new KeyNotFoundException($"There is no route value named '{key}'.");
 
 	/// <inheritdoc/>
 	public IEnumerable<string> Keys =>
-		Items.Keys;
+		this.Select(static v => v.Key);
 
 	/// <inheritdoc/>
 	public IEnumerable<object> Values =>
-		Items.Values;
+		this.Select(static v => v.Value);
 
 	/// <inheritdoc/>
-	public int Count =>
-		Items.Count;
+	public int Count
+	{
+		get
+		{
+			var count = 0;
+			for (var v = this; v != Empty; v = v.previous)
+			{
+				count++;
+			}
+
+			return count;
+		}
+	}
 
 	/// <inheritdoc/>
 	public bool ContainsKey(string key) =>
-		Items.ContainsKey(key);
+		TryGetValue(key, out _);
 
 	/// <inheritdoc/>
-	public bool TryGetValue(string key, [MaybeNullWhen(false)] out object value) =>
-		Items.TryGetValue(key, out value);
+	public bool TryGetValue(string key, [MaybeNullWhen(false)] out object value)
+	{
+		ArgumentNullException.ThrowIfNull(key);
+
+		for (var v = this; v != Empty; v = v.previous)
+		{
+			if (string.Equals(v.name, key, StringComparison.OrdinalIgnoreCase))
+			{
+				value = v.value;
+				return true;
+			}
+		}
+
+		value = default;
+		return false;
+	}
 
 	/// <inheritdoc/>
-	public IEnumerator<KeyValuePair<string, object>> GetEnumerator() =>
-		Items.GetEnumerator();
+	public IEnumerator<KeyValuePair<string, object>> GetEnumerator()
+	{
+		// the chain runs from the last value added to the first, and a stack turns it round
+		var items = new Stack<KeyValuePair<string, object>>();
+		for (var v = this; v != Empty; v = v.previous)
+		{
+			items.Push(new(v.name, v.value));
+		}
+
+		return items.GetEnumerator();
+	}
 
 	IEnumerator IEnumerable.GetEnumerator() =>
 		GetEnumerator();

@@ -4,6 +4,8 @@
 
 Eight changes cut Merlin's own allocations on `/plaintext` from 1,656 B to 120 B per request (93%), and on a 404 from 2,064 B to 136 B. Under load, Merlin now allocates 72–120 B per request more than ASP.NET Minimal APIs on a matched route, down from 1,580–1,820 B, and 104 B less on a 404. Throughput did not move measurably on either machine used.
 
+Since then, [issue #48](https://github.com/bfren/merlin/issues/48) (18 December 2026) took `/plaintext` to 88 B and a 404 to 0 B: under load, Merlin allocates 16–56 B per request more than Minimal APIs on a matched route, and on a 404 nothing above ASP.NET Core hosting itself.
+
 ## What was done
 
 Merlin's own bytes per request, measured with `Benchmark.Allocations` through the real `App.Adapter`. Steps 1–5 are from the 29 November prototype, measured on the Linux VM one change at a time on `/json` and a 404. Steps 6–8 were measured on 30 November on a Mac, after the earlier steps had been committed. On both machines, repeat runs agree to within about 10 B.
@@ -24,18 +26,24 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 | 9 | `Req` carries the `Router`, for `req.Url` (#87) | `Req.cs` | +8 | +8 | 0 |
 | 10 | Problems can carry extension members, and `[JsonExtensionData]` leaves `Problem` without a source-generated fast path (#82) | `Replies/Problem.cs` | 0 | 0 | +312 |
 | 11 | Extension members move to `ProblemWithAdditional`, so a problem without any is written on the fast path again (#100) | `Replies/ProblemReply.cs` | 0 | 0 | −312 |
-| | **Now** (10 December, Windows) | | **128** | **288** | **136** |
+| | *After 1–11* (10 December, Windows) | | *128* | *288* | *136* |
+| 12 | `Req.User`, which a hook can set (#104) | `Req.cs` | +8 | +8 | 0 |
+| 13 | `Req` holds one reference to what every request shares: the logger, router and JSON options (#48) | `Req.cs`, `ReqShared.cs` | −16 | −16 | 0 |
+| 14 | A route that captures nothing has one `Matched`, built at `Lock` (#48) | `Routes/Trie/NodeRoute.cs`, `Routes/Router.Match.cs` | −32 | −32 | 0 |
+| 15 | Problems are written with a JSON writer each thread keeps (#48) | `Replies/ProblemReply.cs` | 0 | 0 | −136 |
+| 16 | `RouteValuesDictionary` is a chain of values, not an `ImmutableDictionary`: −88 B per route value (#48) | `Domain/RouteValuesDictionary.cs` | 0 | 0 | 0 |
+| | **Now** (18 December, Mac) | | **88** | **248** | **0** |
 
-Changes 9 and 10 came with features. A third, a `Some` allocated on every match (+24 B, #30), was Wrap boxing a struct in unoptimised (Tier-0) code, and went with Wrap 3.0.0-beta.3 (#100, [wrap#235](https://github.com/bfren/wrap/issues/235)). `Benchmark.Allocations` runs each piece for about a millisecond, so it mostly measures Tier-0 code: run it with `DOTNET_TieredCompilation=0` as well to see fully optimised figures. On 10 December every whole-request figure was the same both ways.
+Changes 9, 10 and 12 came with features. A third, a `Some` allocated on every match (+24 B, #30), was Wrap boxing a struct in unoptimised (Tier-0) code, and went with Wrap 3.0.0-beta.3 (#100, [wrap#235](https://github.com/bfren/wrap/issues/235)). `Benchmark.Allocations` runs each piece for about a millisecond, so it mostly measures Tier-0 code: run it with `DOTNET_TieredCompilation=0` as well to see fully optimised figures. On 10 December every whole-request figure was the same both ways.
 
 Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [Replies](design/replies.md), [Routing](design/routing.md) and [Hosting](design/hosting.md).
 
 The rest of the routes, now:
 
-| Request | Before 7–8 | After 1–8 | Now |
-| --- | --- | --- | --- |
-| `/hello/bob` | 488 | 328 | 336 |
-| `/posts/42` | 648 | 440 | 448 |
+| Request | Before 7–8 | After 1–8 | After 1–11 | Now |
+| --- | --- | --- | --- | --- |
+| `/hello/bob` | 488 | 328 | 336 | 240 |
+| `/posts/42` | 648 | 440 | 448 | 352 |
 
 ### API changes
 
@@ -46,30 +54,28 @@ Changes 1–6 are internal. Changes 7 and 8 each changed a public API (Merlin is
 
 ## What is left
 
-What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (56 B), the handler's `TextReply` (40 B) and `Matched` (32 B). All three are part of the request model.
+What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (48 B) and the handler's `TextReply` (40 B). Both are part of the request model, but replies are immutable, so a handler whose reply never changes can return the same one every time and save its 40 B. A route with params also allocates a `Matched` (32 B), and 40 B per route value as well as the value itself.
 
 | Option | Saves (B per request) | Cost |
 | --- | --- | --- |
-| A small array-backed `RouteValuesDictionary` instead of wrapping `ImmutableDictionary` | Part of the 128 B measured per route value | Its public surface can stay the same |
-| Serialise the 404 problem body once and write the bytes | Part of the 216 B measured for writing it | A special case for one reply |
-| JSON: part of the 136 B per `JsonReply` write is the serializer's own state | Unknown | Inside `System.Text.Json` |
+| Reuse a JSON writer for `JsonReply`, as problems do (change 15) | 136 | A large body is held in memory whole before it is sent, and an `IAsyncEnumerable<T>` can't be written ([Replies](design/replies.md)) |
 | Server GC as the default for apps, which on .NET 11 turns DATAS on by itself (`buildTransitive/Merlin.targets`) | No bytes (the same per request in both modes), and much less memory. On 9 December on 4-core Linux, with the app and `wrk` on separate cores, Merlin AOT used 30 MB under load against 265 MB with workstation GC (as in the earlier 256 MB run), and Merlin JIT 86 MB against 317 MB; on a Mac, 29 MB against 35 MB. Throughput was the same within noise (AOT 1–6% faster, JIT 2–4% slower) | Done ([Hosting](design/hosting.md), #67) |
 
 A route value itself (the captured string, and a box for a typed value) has to be allocated. Making `Method` a struct would save nothing more now that standard methods are shared instances.
 
 ## End-to-end check
 
-Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response. These figures are from 30 November and weren't measured again: change 9 above adds 8 B to each matched route, and changes 10 and 11 cancel out.
+Total bytes per request under load, including the bytes that ASP.NET Core hosting allocates on its own: 1,560 B (JIT) and 1,728 B (AOT) for a single `app.Run` delegate. The hosting and ASP.NET figures were the same on both machines, so the before and after columns can be compared. On a 404 the comparison is not like for like: Merlin writes a problem body, where ASP.NET sends an empty response. "Now (JIT)" is from 18 December, one run per endpoint on a Mac; the ASP.NET and hosting figures measured with it were within 11 B of those here. The other figures are from 30 November, before changes 9–16, and weren't measured again.
 
-| Endpoint | Merlin before (JIT) | Merlin now (JIT) | ASP.NET (JIT) | Merlin now (AOT) | ASP.NET (AOT) |
-| --- | --- | --- | --- | --- | --- |
-| `/plaintext` | 3,184 | 1,680 | 1,608 | 1,848 | 1,776 |
-| `/json` | 3,352 | 1,840 | 1,752 | 2,008 | 1,920 |
-| `/hello/{name}` | 3,400 | 1,888 | 1,768 | 2,056 | 1,936 |
-| `/posts/{id:int}` | 3,560 | 2,000 | 1,896 | 2,168 | 2,064 |
-| 404 | 3,624 | 1,696 | 1,800 | 1,864 | 1,968 |
+| Endpoint | Merlin before (JIT) | Merlin after 1–8 (JIT) | Merlin now (JIT) | ASP.NET (JIT) | Merlin after 1–8 (AOT) | ASP.NET (AOT) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/plaintext` | 3,184 | 1,680 | 1,648 | 1,608 | 1,848 | 1,776 |
+| `/json` | 3,352 | 1,840 | 1,808 | 1,752 | 2,008 | 1,920 |
+| `/hello/{name}` | 3,400 | 1,888 | 1,800 | 1,768 | 2,056 | 1,936 |
+| `/posts/{id:int}` | 3,560 | 2,000 | 1,912 | 1,896 | 2,168 | 2,064 |
+| 404 | 3,624 | 1,696 | 1,560 | 1,800 | 1,864 | 1,968 |
 
-Merlin is 120 B above hosting on `/plaintext`, where ASP.NET Minimal APIs are 48 B above it. Every AOT build, the hosting floor included, allocates 168 B more per request than its JIT build.
+Merlin is 88 B above hosting on `/plaintext`, where ASP.NET Minimal APIs are 48 B above it. Every AOT build, the hosting floor included, allocates 168 B more per request than its JIT build.
 
 Throughput, median requests per second of three runs (30 November, Mac):
 

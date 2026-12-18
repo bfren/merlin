@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -155,6 +156,17 @@ public abstract partial record class Reply
 		var writer = response.BodyWriter;
 		_ = EncodingExtensions.GetBytes(Encoding.UTF8, text, writer);
 
+		return FlushAsync(writer, cancellationToken);
+	}
+
+	/// <summary>
+	/// Flush the response body, without allocating a task if the flush finishes at once.
+	/// </summary>
+	/// <param name="writer">Response body.</param>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	/// <returns>A task that completes when the body has been flushed: <see cref="Task.CompletedTask"/> if the flush finished at once.</returns>
+	private protected static Task FlushAsync(PipeWriter writer, CancellationToken cancellationToken)
+	{
 		var flush = writer.FlushAsync(cancellationToken);
 		return flush.IsCompletedSuccessfully ? Task.CompletedTask : flush.AsTask();
 	}
