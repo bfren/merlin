@@ -1,0 +1,28 @@
+name: VS Code extension test
+
+on:
+  pull_request:
+    paths:
+      - 'tools/vscode-plume/**'
+      - '.github/workflows/vscode-plume.yml'
+  workflow_dispatch:
+
+concurrency: # a newer push cancels the superseded run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest # has Node.js, and the tests need no packages
+    timeout-minutes: 5
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v7
+    -
+      name: Test
+      run: node --test
+      working-directory: tools/vscode-plume
