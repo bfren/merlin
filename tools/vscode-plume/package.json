@@ -1,7 +1,7 @@
 {
   "name": "merlin-plume",
   "displayName": "Merlin Plume",
-  "description": "Colours, closing tags and snippets for the .plume templates of Merlin, the .NET web framework.",
+  "description": "Colours, completion, closing tags and snippets for the .plume templates of Merlin, the .NET web framework.",
   "publisher": "bfren",
   "version": "0.1.0",
   "license": "MIT",
@@ -27,6 +27,13 @@
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.80.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:html"
+  ],
+  "scripts": {
+    "test": "node --test"
   },
   "contributes": {
     "languages": [
