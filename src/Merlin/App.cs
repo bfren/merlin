@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Merlin.Routes;
@@ -39,6 +40,23 @@ public sealed partial class App
 	/// Gets the JSON options passed to every request, combining the application's source-generated resolvers with Merlin's own.
 	/// </summary>
 	internal JsonSerializerOptions Json { get; }
+
+	/// <summary>
+	/// Gets the version of Merlin, including any prerelease part but not the commit, e.g. <c>1.0.0-beta.1</c>,
+	/// or 0.0.0.0 if it can't be read.
+	/// </summary>
+	/// <remarks>
+	/// Showing this publicly also tells people which known bugs a site may have.
+	/// </remarks>
+	public static string Version { get; } =
+		typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>() switch
+		{
+			{ } v =>
+				v.InformationalVersion.Split('+')[0],
+
+			_ =>
+				"0.0.0.0"
+		};
 
 	/// <summary>
 	/// Create a Merlin application.
