@@ -32,7 +32,7 @@ In this folder, with [Node.js](https://nodejs.org) installed:
 
 ```bash
 npx @vscode/vsce package
-code --install-extension merlin-plume-0.1.0.vsix
+code --install-extension merlin-plume-0.2.0.vsix
 ```
 
 To run the tests of `completion.js`, which need no packages: `node --test`.
