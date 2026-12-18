@@ -461,6 +461,20 @@ public partial class Url_Tests
 		}
 
 		[Fact]
+		public void Adds_Route_Values_To_Query_In_The_Order_They_Were_Added()
+		{
+			// Arrange
+			var router = MapOne("/posts/{id:int}", "post");
+			var values = RouteValuesDictionary.Empty.Add("d", 1).Add("b", 2).Add("id", 42).Add("c", 3).Add("a", 4);
+
+			// Act
+			var result = router.Url("post", values);
+
+			// Assert
+			result.AssertOk("/posts/42?d=1&b=2&c=3&a=4");
+		}
+
+		[Fact]
 		public void Missing_Value_Returns_Failure()
 		{
 			// Arrange
