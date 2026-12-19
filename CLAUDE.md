@@ -50,7 +50,7 @@ Behaviour explained in a comment on a test or the code, or in `docs/design/`, is
 
 ## Current state
 
-What is built is in the code, its XML docs and the repository's `README.md`. Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
+What is built is in the code, its XML docs, the repository's `README.md` and the user docs in `docs/` (one page per area, linked from `docs/README.md`). When the public API changes, the page that covers it changes too. Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
 
 ## Test conventions
 
