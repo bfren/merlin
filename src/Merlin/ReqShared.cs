@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Merlin;
 
+// one reference in place of three saves 16 B per request (#48)
 /// <summary>
 /// What is the same for every request an app handles, so each <see cref="Req"/> holds one reference to it and not three.
 /// </summary>

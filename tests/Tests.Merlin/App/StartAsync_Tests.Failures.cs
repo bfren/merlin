@@ -220,6 +220,8 @@ public partial class StartAsync_Tests
 			Assert.Null(done.Exception);
 		}
 
+		// removing the failed reply's headers by name would lose a middleware header it had replaced, such as CORS's
+		// "Vary: Origin" (#115)
 		[Fact]
 		public async Task Error_Reply_Restores_Header_Set_Before_Merlin_That_Failed_Reply_Replaced()
 		{

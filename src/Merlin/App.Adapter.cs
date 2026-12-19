@@ -136,6 +136,8 @@ public sealed partial class App
 	/// <returns>The reply, the handler's failure, or a failure holding the exception that was thrown.</returns>
 	private async ValueTask<Result<Reply>> GetReply(RouteMatch route, HttpContext ctx, ReqShared shared)
 	{
+		// caught apart from GetRoute, so the log says which failed; building the Req can't throw, so anything caught here
+		// came from a handler or hook (#5, #32)
 		try
 		{
 			return route switch

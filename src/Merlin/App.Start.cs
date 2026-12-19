@@ -29,7 +29,7 @@ public sealed partial class App
 			throw new InvalidOperationException("You can only start the application once.");
 		}
 
-		// stops any more middleware being added with Use()
+		// stops any more middleware being added with Use(), and a start that fails part way from being retried
 		started = true;
 
 		// validate services on build
