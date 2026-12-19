@@ -39,6 +39,7 @@ public partial class StartAsync_Tests
 			// Assert
 			Assert.Equal(405, (int)response.StatusCode);
 			Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+			// the only check of the order: Match_Tests compares the allowed methods after sorting them
 			Assert.Equal("GET, HEAD, PUT", string.Join(", ", response.Content.Headers.Allow));
 			Assert.Equal(405, JsonElement.Parse(body).GetProperty("status").GetInt32());
 		}

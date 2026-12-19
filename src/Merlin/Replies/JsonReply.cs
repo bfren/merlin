@@ -16,6 +16,8 @@ namespace Merlin.Replies;
 public sealed record class JsonReply<T>(T Content) : Reply("application/json")
 {
 	/// <inheritdoc/>
+	// not written with a writer each thread keeps, as a problem is: that holds the whole body in memory before sending
+	// any of it (6.8 MB for a large list, against 15 KB at a time), and can't write an IAsyncEnumerable<T> (#48)
 	protected override Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken) =>
 		JsonSerializer.SerializeAsync(response.BodyWriter, Content, json.GetTypeInfo<T>(), cancellationToken);
 }

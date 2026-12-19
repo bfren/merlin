@@ -73,7 +73,7 @@ public sealed partial class Router
 			allowed.Add(Method.Head);
 		}
 
-		// sorted so the Allow header is the same on every request
+		// sorted so the Allow header is the same on every request: a Dictionary doesn't guarantee its order
 		return new MethodNotAllowed([.. allowed.Distinct().Order()]);
 	}
 

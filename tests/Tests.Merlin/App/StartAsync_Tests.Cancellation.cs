@@ -12,6 +12,12 @@ namespace Merlin.App_Tests;
 
 public partial class StartAsync_Tests
 {
+	/// <summary>
+	/// Only a cancelled <see cref="HttpContext.RequestAborted"/> means the client has gone. A <c>Cancelled</c> failure
+	/// on a live request, such as a handler's own deadline, is a failure like any other: treating it as a client that
+	/// has gone sent an empty 200 (issue #91). The adapter checks again after each write, because a write with a
+	/// cancelled token returns a failure that would be logged as an error (issue #76).
+	/// </summary>
 	public class Cancellation
 	{
 		[Fact]

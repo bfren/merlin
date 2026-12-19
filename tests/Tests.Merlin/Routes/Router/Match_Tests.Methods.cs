@@ -84,6 +84,7 @@ public partial class Match_Tests
 			Assert.Equal(42, matched.Values["id"]);
 		}
 
+		// so that a route can answer HEAD without doing the work its GET handler does
 		[Fact]
 		public void Explicit_Head_Beats_Get_Fallback()
 		{

@@ -8,6 +8,8 @@ namespace Merlin.Plume.Extensions;
 
 public static partial class ReplyExtensions
 {
+	// Don't add Html(string) to Reply itself: its own members beat these extension members, so C# would pick it for
+	// Reply.Html($"…") and the values would be written without encoding. Reply.RawHtml takes a plain string (#64)
 	extension(Reply)
 	{
 		/// <summary>

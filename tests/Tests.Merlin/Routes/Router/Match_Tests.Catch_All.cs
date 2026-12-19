@@ -86,6 +86,7 @@ public partial class Match_Tests
 			Assert.IsType<NotFound>(result);
 		}
 
+		// decoding it would turn ..%2F..%2Fsecret into ../../secret, which gets past Kestrel's own handling of ..
 		[Fact]
 		public void Keeps_Encoded_Slash()
 		{
@@ -119,6 +120,7 @@ public partial class Match_Tests
 			Assert.IsType<NotFound>(result);
 		}
 
+		// a site that wants both maps / itself, as in Root_Route_Can_Sit_Beside_Root_Catch_All
 		[Theory]
 		[InlineData("/")]
 		[InlineData("")]

@@ -14,7 +14,8 @@ public partial class StartAsync_Tests
 {
 	/// <summary>
 	/// Hooks wrap a matched route's handler: they can run before and after it, stop the request, or change the reply
-	/// (issue #41). The router's hooks also wrap its own 404 and 405 replies (issue #131).
+	/// (issue #41). The router's hooks also wrap its own 404 and 405 replies, so that timing, logging and error pages
+	/// cover every request, and a hook that refuses requests doesn't reveal which URLs exist (issue #131).
 	/// </summary>
 	public class Hooks
 	{

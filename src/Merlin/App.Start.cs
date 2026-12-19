@@ -29,10 +29,10 @@ public sealed partial class App
 			throw new InvalidOperationException("You can only start the application once.");
 		}
 
-		// stops any more middleware being added with Use()
+		// stops any more middleware being added with Use(), and a start that fails part way from being retried
 		started = true;
 
-		// validate services on build
+		// validate services on build, so a registration with a missing dependency stops the app starting
 		_ = Builder.Host.UseDefaultServiceProvider(opt =>
 		{
 			opt.ValidateScopes = true;

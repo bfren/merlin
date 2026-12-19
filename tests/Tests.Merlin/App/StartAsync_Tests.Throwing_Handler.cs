@@ -10,7 +10,8 @@ public partial class StartAsync_Tests
 {
 	/// <summary>
 	/// A handler that throws is a Failure: the adapter logs it with its exception and replaces it with an error reply,
-	/// rather than letting the exception escape to Kestrel (issue #5).
+	/// rather than letting the exception escape to Kestrel, which sends an empty 500 without Merlin's headers or
+	/// logging. Handlers shouldn't throw, but a bug or a type that fails to load can make them (issue #5).
 	/// </summary>
 	public class Throwing_Handler
 	{

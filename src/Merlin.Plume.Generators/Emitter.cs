@@ -266,6 +266,8 @@ internal sealed class Emitter
 	// 'x is Some y' becomes 'H.Check(x) is (true, { } y)', because C# infers a type argument for a method but not for a
 	// pattern. It stays a pattern so that, as in C#, using 'y' where there is no value is an error: an 'out' variable would
 	// write a blank. 'x is Some' becomes 'H.Check(x).IsSome'; there is no 'is not Some', because that is 'is None'.
+	// Looking the type up instead would make each template depend on the whole compilation. Only conditions have this,
+	// because UnwrapOr does for a value. There is no 'is Ok y', because a failure belongs before the template (#141).
 	private static IEnumerable<Replacement> GetSomePatterns(string code) =>
 		SyntaxFactory.ParseExpression(code, options: ParseOptions)
 			.DescendantNodesAndSelf()

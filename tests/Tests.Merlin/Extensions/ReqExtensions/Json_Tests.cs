@@ -248,7 +248,8 @@ public class Json_Tests
 			var result = await req.Json<Unregistered>();
 
 			// Assert
-			// the type was never registered: the server's fault, not the client's
+			// the type was never registered: the server's fault, not the client's. It can't be found at startup,
+			// because a handler is a plain function, so Merlin doesn't know its types
 			AssertFailure(result, HttpKind.InternalServerError, Unregistered, typeof(Unregistered));
 		}
 	}

@@ -16,6 +16,8 @@ namespace Merlin.Domain;
 /// Each instance holds one value and the values it was added to, so adding a value allocates one object and copies nothing.
 /// Finding a value checks each one in turn, which suits the few parameters a route has.
 /// </remarks>
+// adding a value costs 40 B, against 128 B for an ImmutableDictionary and at least 64 B for an array, which is copied
+// each time (#48);
 // a class and not a record, because a record's generated GetHashCode would never finish: Empty's previous values are itself
 public sealed class RouteValuesDictionary : IReadOnlyDictionary<string, object>
 {

@@ -36,7 +36,7 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 
 Changes 9, 10 and 12 came with features. A third, a `Some` allocated on every match (+24 B, #30), was Wrap boxing a struct in unoptimised (Tier-0) code, and went with Wrap 3.0.0-beta.3 (#100, [wrap#235](https://github.com/bfren/wrap/issues/235)). `Benchmark.Allocations` runs each piece for about a millisecond, so it mostly measures Tier-0 code: run it with `DOTNET_TieredCompilation=0` as well to see fully optimised figures. On 10 December every whole-request figure was the same both ways.
 
-Shared headers and the closure-free adapter account for about two thirds of the saving. The design decisions behind each change, and the tests that pin them, are in [Replies](design/replies.md), [Routing](design/routing.md) and [Hosting](design/hosting.md).
+Shared headers and the closure-free adapter account for about two thirds of the saving. The reason for each change is in a comment on its code or its tests.
 
 The rest of the routes, now:
 
@@ -58,8 +58,8 @@ What `/plaintext` still allocates, from `Benchmark.Allocations`: `new Req` (48 B
 
 | Option | Saves (B per request) | Cost |
 | --- | --- | --- |
-| Reuse a JSON writer for `JsonReply`, as problems do (change 15) | 136 | A large body is held in memory whole before it is sent, and an `IAsyncEnumerable<T>` can't be written ([Replies](design/replies.md)) |
-| Server GC as the default for apps, which on .NET 11 turns DATAS on by itself (`buildTransitive/Merlin.targets`) | No bytes (the same per request in both modes), and much less memory. On 9 December on 4-core Linux, with the app and `wrk` on separate cores, Merlin AOT used 30 MB under load against 265 MB with workstation GC (as in the earlier 256 MB run), and Merlin JIT 86 MB against 317 MB; on a Mac, 29 MB against 35 MB. Throughput was the same within noise (AOT 1–6% faster, JIT 2–4% slower) | Done ([Hosting](design/hosting.md), #67) |
+| Reuse a JSON writer for `JsonReply`, as problems do (change 15) | 136 | A large body is held in memory whole before it is sent, and an `IAsyncEnumerable<T>` can't be written (`Replies/JsonReply.cs`) |
+| Server GC as the default for apps, which on .NET 11 turns DATAS on by itself (`buildTransitive/Merlin.targets`) | No bytes (the same per request in both modes), and much less memory. On 9 December on 4-core Linux, with the app and `wrk` on separate cores, Merlin AOT used 30 MB under load against 265 MB with workstation GC (as in the earlier 256 MB run), and Merlin JIT 86 MB against 317 MB; on a Mac, 29 MB against 35 MB. Throughput was the same within noise (AOT 1–6% faster, JIT 2–4% slower) | Done (#67) |
 
 A route value itself (the captured string, and a box for a typed value) has to be allocated. Making `Method` a struct would save nothing more now that standard methods are shared instances.
 

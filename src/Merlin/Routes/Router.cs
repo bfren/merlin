@@ -7,6 +7,7 @@ using Merlin.Domain;
 using Merlin.Routes.Templates;
 using Merlin.Routes.Trie;
 
+// not Merlin.Router: a namespace with the name of a class in it breaks that name in code under Merlin (CS0118, #72)
 namespace Merlin.Routes;
 
 /// <summary>

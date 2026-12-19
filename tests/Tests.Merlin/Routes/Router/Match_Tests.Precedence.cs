@@ -154,6 +154,7 @@ public partial class Match_Tests
 			Assert.Same(shortFirst ? shortHandler : intHandler, matched.Handler.Value);
 		}
 
+		// sibling types that accept the same value are allowed, not a conflict: the priority decides
 		[Fact]
 		public void Int_Beats_Long_And_Long_Gets_Values_Too_Big_For_Int()
 		{

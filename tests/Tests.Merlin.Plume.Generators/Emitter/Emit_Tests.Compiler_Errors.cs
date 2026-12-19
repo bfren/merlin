@@ -48,10 +48,14 @@ public partial class Emit_Tests
 			Assert.StartsWith(expected, Assert.Single(result), StringComparison.Ordinal);
 		}
 
+		// the template has to say what to write for None, rather than leave a blank nobody meant (#64). That includes
+		// 'x is None ? "nothing" : x', whose type is still Maybe<T>: allowing it needs a special case in the emitter,
+		// and UnwrapOr is simpler
 		[Theory]
 		[InlineData("{~ posts.Select(x => x.Title).FirstOrNone() ~}", "UnwrapOr")]
 		[InlineData("{~ posts.Select(x => x.Date).FirstOrNone():yyyy ~}", "UnwrapOr")]
 		[InlineData("{~ posts.Select(x => Merlin.Plume.H.Raw(x.Title)).FirstOrNone() ~}", "UnwrapOr")]
+		[InlineData("{~ posts.Select(x => x.Title).FirstOrNone() is var x && x is Wrap.None ? \"nothing\" : x ~}", "UnwrapOr")]
 		[InlineData("{~ Wrap.R.Wrap(post.Title) ~}", "before the template")]
 		public void Maybe_Or_Result_Is_Refused_With_Advice(string template, string advice)
 		{

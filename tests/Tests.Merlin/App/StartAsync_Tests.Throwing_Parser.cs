@@ -12,7 +12,8 @@ public partial class StartAsync_Tests
 {
 	/// <summary>
 	/// A param type parser that throws is a Failure: logged with its exception and replaced with an error reply,
-	/// not an exception that escapes to Kestrel, and not a non-match (issue #5).
+	/// not an exception that escapes to Kestrel, and not a non-match, so a broken parser can't quietly send requests to
+	/// another route (issue #5).
 	/// </summary>
 	public class Throwing_Parser
 	{

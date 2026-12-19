@@ -48,6 +48,7 @@ public abstract partial record class Reply
 			return RedirectLocationIsNotValid();
 		}
 
+		// not a type of its own, which would only add a typed Location property (#40)
 		var reply = new EmptyReply();
 		return reply with { Status = status, Headers = reply.Headers.SetItem("Location", location) };
 	}

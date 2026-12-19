@@ -103,8 +103,8 @@ public partial class Match_Tests
 			Assert.IsType<NotFound>(result);
 		}
 
-		// Kestrel decodes the path before Match sees it, except %2F, so Match does not decode again
-
+		// Kestrel decodes the path before Match sees it, except %2F, so Match does not decode again: that would decode
+		// twice, and turn 100%2525 into 100%
 		[Theory]
 		[InlineData("/hello/Ben Green", "Ben Green")]
 		[InlineData("/hello/100%25", "100%25")]

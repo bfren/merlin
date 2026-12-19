@@ -82,6 +82,8 @@ public partial class Tokenize_Tests
 			Assert.Equal(["value[]"], result);
 		}
 
+		// there is no tag for unencoded values: Html is already written as it is, so one would only make it easy to
+		// skip encoding a string, which H.Raw does where it can be seen (#64)
 		[Fact]
 		public void Exclamation_Mark_Is_Part_Of_The_Code()
 		{

@@ -12,7 +12,9 @@ namespace Merlin.Plume.Extensions.ReplyExtensions_Tests;
 public partial class Html_Tests
 {
 	/// <summary>
-	/// The ways a handler gets from its values, through a template, to a reply.
+	/// The ways a handler gets from its values, through a template, to a reply. A template returns <see cref="Html"/>,
+	/// not a <c>Result</c> or a reply, so that partials and layouts compose as plain values: <c>let</c> and <c>Map</c>
+	/// turn anything it throws into a failure, and an expected failure belongs in the handler, before it (issue #64).
 	/// </summary>
 	public class Composing
 	{

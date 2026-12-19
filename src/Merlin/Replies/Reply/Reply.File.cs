@@ -47,6 +47,7 @@ public abstract partial record class Reply
 
 			full = Path.GetFullPath(path, fullRoot);
 			var info = new FileInfo(full);
+			// the same failure for both, so a client can't find out which files exist outside the root (#40)
 			if (!full.StartsWith(fullRoot, StringComparison.Ordinal) || !info.Exists)
 			{
 				return FileNotFound();

@@ -2,15 +2,9 @@
 
 Merlin is a small, AOT-safe, Hono-like web framework for .NET, built on Ben's Wrap library. A handler is a function from a request to `Task<Result<Reply>>`; Kestrel handles HTTP underneath, and Merlin owns routing, binding, replies and failure handling.
 
-The design overview and the decisions settled so far (with the tests that pin them) are in `docs/design/`, the design docs: an overview in `README.md`, then one file per topic (hosting, replies, routing, binders, dependencies, testing). They leave signatures and step-by-step behaviour to the code, its XML docs and the tests. Before making a design suggestion, read the topic file for the area you are working in, not the whole folder. Where it differs from the code, the code is current. Open questions are GitHub issues labelled `decision`, and planned work is an issue too.
+The design docs are in `docs/design/`: an overview in `README.md`, then one file per topic (hosting, replies, routing, binders, dependencies, testing). They say how each area fits together, what was left out or ruled out, and the choices made across the whole project. The reason for a piece of code is in a comment on its test or beside it. Before making a design suggestion, read the topic file for the area you are working in, not the whole folder. Where it differs from the code, the code is current.
 
-**Each fact is in one place.** Don't repeat in the design docs what an issue, a PR, git or the code already holds.
-
-- **The issue holds the question and its answer:** the question, options, sketches and discussion, then a closing comment "Decided: X, because Y". The PR that records it says `Closes #N`.
-- **The PR holds the evidence for the change:** what changed, the tests that pin it, and any measurements.
-- **The topic's design doc holds the current outcome:** one Decisions entry per decision (outcome, a sentence or two of why, the tests, the issue link), and at most a one-line `Open: #N` or `Planned: #N` pointer for each topic's open issues. When a question is settled, delete its pointer; never tick it off or add an audit or history line as well. Rewrite a changed decision in place, naming what it replaces.
-
-Decisions settled before 2026-12-04 have no issue, so their Decisions entries keep their full reasoning.
+Open questions are GitHub issues labelled `decision`, and planned work is an issue too. A topic file points to its own with a line such as `Open: #N` or `Planned: #N`: delete the pointer when the issue closes.
 
 ## Shared rules
 
@@ -51,12 +45,11 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 
 ## Settled decisions
 
-Behaviour described in a Decisions entry in `docs/design/` is intended: read the topic file before reporting it as a bug.
+Behaviour explained in a comment on a test or the code, or in `docs/design/`, is intended: look there before reporting it as a bug.
 
 ## Current state
 
-Done: templates and parsing, typed param types, registration into the tries, matching (`Router.Match`: recursive walk with backtracking, HEAD falls back to GET, sorted `Allow` methods), fluent mapping, route groups and a base path, replies (including the `Error`, `NotFound` and `MethodNotAllowed` problem replies: `FailureKind` maps to a status, and `HttpKind` has a kind for each status, `title` is the standard reason phrase), `Reply.RawHtml` (content already encoded), file and stream replies (`Reply.File`, a file only from under a root), redirects (`Reply.Redirect`, an `EmptyReply` with a `Location` header), optional route params (read with `req.RouteOrNone<T>()`), route, query, header, cookie, claim, JSON and form binders (`req.Json<T>()` peeks the body pipe, so chunked requests work; `req.Form<T>()` turns the form into a `JsonObject` shaped by `T`'s JSON metadata, with dotted names for nested objects, and deserialises it with `App.Json`; `req.Form<T>(name)`, `FormOrNone<T>` and `FormAll<T>` read one field by name), handler factories (resolved once at `Lock`, singletons only), hooks around handlers (`Use` on the router, a group or a route, composed once at `Lock`; a route without hooks keeps its handler), standard hooks (`Hook.CacheControl`, `ErrorPages`, `Header`, `NoStore`, `Timer`), ASP.NET middleware before Merlin (`App.Use`, applied at `StartAsync`), the request's user (`req.User`, from `HttpContext.User` or set by a hook with `with`), URL generation from route names (`Router.Url` and `req.Url`), and the adapter in `App` (writes replies with `App.Json`, HEAD without a body, Failures logged and replaced with an error reply, requests whose client has gone not logged and given no reply, a `Cancelled` Failure on a live request a 500), and server GC by default for apps (`buildTransitive/Merlin.targets`; `<MerlinGcDefaults>false</MerlinGcDefaults>` turns it off), and HTML templates in `Merlin.Plume` (`.plume` files compiled by a source generator, `Reply.Html`).
-Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
+What is built is in the code, its XML docs and the repository's `README.md`. Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
 
 ## Test conventions
 
@@ -67,4 +60,4 @@ Follow the style of Ben's Wrap tests:
 - `// Arrange`, `// Act`, `// Assert` comments; `Rnd` for arbitrary values; `Substitute.For<Handler>()` for distinct handlers.
 - Prefer testing through the public API. Internals are visible to `Tests.Merlin` when needed.
 
-Tests for unwritten code are written first: they build and fail until the code is written. Record a decision that comes up while writing tests under that topic's "Decisions" in its topic file in `docs/design/`, naming the tests that pin it; open a `decision` issue for one that is still open.
+Tests for unwritten code are written first: they build and fail until the code is written. Give the reason for a decision that comes up while writing tests in a comment on the test that pins it; open a `decision` issue for one that is still open.

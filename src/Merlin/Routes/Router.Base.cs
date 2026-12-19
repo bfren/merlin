@@ -34,7 +34,8 @@ public sealed partial class Router
 		// cannot be null or empty - that is the default and set in Router.Map when the first route is mapped
 		var trimmed = DisallowEmpty(basePath, nameof(Base));
 
-		// the router's hooks run even when no route matches, so a param here might have no value
+		// the router's hooks run even when no route matches, so a param here might have no value: a hook that needed
+		// the tenant in "/{tenant}" would turn every 404 into a 500 (#131)
 		if (trimmed.Contains('{', StringComparison.Ordinal))
 		{
 			throw new InvalidOperationException($"Base path '{trimmed}' cannot have params - use Group() instead.");

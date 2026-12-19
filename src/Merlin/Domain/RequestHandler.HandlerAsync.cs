@@ -12,4 +12,5 @@ namespace Merlin.Domain;
 /// </summary>
 /// <param name="req">The request.</param>
 /// <returns>The reply to send, or a failure.</returns>
+// no CancellationToken argument: it is req.Cancellation
 public delegate Task<Result<Reply>> HandlerAsync(Req req);

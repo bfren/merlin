@@ -10,6 +10,11 @@ namespace Merlin.Replies.Reply_Tests;
 
 public partial class WriteAsync_Tests
 {
+	/// <summary>
+	/// <see cref="Reply.WriteAsync"/> isn't <c>async</c>: a body that is written at once returns one shared task, so a
+	/// request with a small body allocates nothing here. Anything thrown is a failure, by the headers too, so that the
+	/// adapter logs it and writes an error reply (issue #4).
+	/// </summary>
 	public class Paths
 	{
 		/// <summary>

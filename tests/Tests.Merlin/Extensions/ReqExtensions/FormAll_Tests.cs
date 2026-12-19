@@ -81,7 +81,8 @@ public class FormAll_Tests
 		public async Task Unparseable_Value_Returns_Failure()
 		{
 			// Arrange
-			// QueryAll<T> skips it, but Form<T>() fails on it too
+			// QueryAll<T> skips it, but Form<T>() fails on it too, and FormAll<T> returns a Result anyway, because the
+			// body may not be readable (#126)
 			var req = NewReq(Form, "id=1&id=abc");
 
 			// Act

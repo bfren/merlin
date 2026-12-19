@@ -72,6 +72,7 @@ public sealed partial class ParamTypes
 
 	private readonly Dictionary<string, ParamType> types = new(StringComparer.OrdinalIgnoreCase)
 	{
+		// numbers are in this order so that a value goes to the narrowest type that holds it (#50)
 		["int"] = ParamType.Create<int>("int", 10),
 		["long"] = ParamType.Create<long>("long", 20),
 		["decimal"] = ParamType.Create<decimal>("decimal", 30),

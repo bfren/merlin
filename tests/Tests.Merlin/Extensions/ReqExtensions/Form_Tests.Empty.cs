@@ -7,6 +7,10 @@ namespace Merlin.Extensions.ReqExtensions_Tests;
 
 public partial class Form_Tests
 {
+	/// <summary>
+	/// An empty field is missing, as an empty query value is (#109). Reading it as <c>""</c> made a blank optional
+	/// number a 400 in a POSTed form but <c>None</c> in a GET form.
+	/// </summary>
 	public class Empty
 	{
 		[Fact]
