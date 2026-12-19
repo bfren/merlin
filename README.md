@@ -4,6 +4,36 @@
 
 An app that references Merlin gets server GC, as `Microsoft.NET.Sdk.Web` gives it, unless the app sets `ServerGarbageCollection` itself. On .NET 11 server GC also turns on DATAS, which keeps the heap small when the app is quiet. To leave the GC as the SDK sets it, add `<MerlinGcDefaults>false</MerlinGcDefaults>` to the app's project. Test projects that reference Merlin get server GC too.
 
+## Routes are checked when the app builds
+
+A handler reads a route value by name and type, so it can disagree with its template. Merlin makes that a build error:
+
+```csharp
+app.Router
+    .Map("/posts/{id:int}")
+        .Get(req => from id in req.Route<Guid>("id") // MERLIN001: 'id' is 'int', not 'Guid'
+                    from reply in Reply.Text(id.ToString())
+                    select reply);
+```
+
+| Error | Meaning |
+| --- | --- |
+| `MERLIN001` | The route value is read as a type it isn't. |
+| `MERLIN002` | The route has no parameter with that name. |
+| `MERLIN003` | `Route<T>` is used for an optional parameter, such as `{id:int?}`. Use `RouteOrNone<T>`, as the path can leave the value out. |
+
+It checks handlers that are lambdas, methods or endpoint classes in the same project as the route, and includes the parameters of groups chained before `Map`. One handler can serve several routes: it is checked against each, but `RouteOrNone<T>` only needs the name to be in one of them.
+
+Where it can't be sure, it reports nothing, so test your routes as well. It doesn't check:
+
+- a template or a name that isn't a constant
+- a name that a group might have, when the group is in a variable
+- the type of a param type you added yourself, such as `{id:postid}`
+- a handler in a variable, or code in another method that the handler passes `req` to
+- a handler that a derived class can override
+- a name in `RouteOrNone<T>`, when the handler may have a route the analyzer can't see: it is also called from a lambda, say, or is public in a library
+- route values read in a hook
+
 ## HTML templates
 
 Merlin compiles `.plume` templates to C# when the app builds. They are strongly typed and work with native AOT, and a mistake in one is a build error at its line and column in the template.
