@@ -114,7 +114,7 @@ public class Query_Tests
 			result.AssertOk(value);
 		}
 
-		// as ASP.NET's own binding does
+		// as MVC does; minimal APIs join the values with a comma instead, so a repeated number is a 400
 		[Fact]
 		public void Repeated_Key_Uses_First_Value()
 		{
