@@ -17,6 +17,7 @@ Merlin is a small, Hono-like web framework for .NET where a handler is a functio
 
 - **Result-native.** Handlers, binders and reply writes all return Wrap's `Result<T>`, so a request composes as one `from … select` chain.
 - **Functional.** Immutable records for `Req`, `Reply` and templates; binders are extension methods; no hidden state in handlers.
+- **Absence is `Maybe<T>`, not null.** `default(Maybe<T>)` is `None` and a null converts to `None`, so `Maybe<string> name = default` is a safe optional parameter.
 - **AOT-safe: no reflection unless necessary, and even then only if it is AOT-safe.** Route and query values parse through static abstract parse methods; JSON and forms go through source-generated type information. `IsAotCompatible` is on in the library, `PublishAot` in apps.
 - **Kestrel underneath, isolated.** `HttpContext` appears in one adapter; everything else talks to `Req` and `Reply`, so the engine stays swappable.
 - **Own the interesting parts.** Routing and binding are written by hand, for learning; the security-critical HTTP layer is not.

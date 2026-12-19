@@ -58,6 +58,9 @@ public sealed partial record class Req
 	/// A user set with <see langword="with"/> is held by the new <see cref="Req"/> only, not written to the
 	/// <see cref="HttpContext"/>, so read the user from here.
 	/// </remarks>
+	// a hook passes on a copy of the Req, because writing to HttpContext.User would change it under the hooks around
+	// this one, and a public HttpContext would give handlers everything Req and the binders keep from them. It isn't an
+	// IPrincipal, because the claim binders need claims (#104)
 	public ClaimsPrincipal User
 	{
 		// read only when asked: with no user set, HttpContext.User creates and stores an empty one, which would cost

@@ -17,6 +17,8 @@ namespace Merlin.Routes.Building;
 /// A method returns a plain <see cref="RouteBuilder"/>, which has no <c>Use</c>, so <c>.Get(handler).Use(hook)</c> does not compile:
 /// a route's hooks wrap every method of its template, and after a method they would read as if they wrapped only that method.
 /// </remarks>
+// Use, rather than a params argument to Map and Group: that clashes with Map's optional route name, and can't hold a
+// hook made from a service (#41)
 public sealed class HookableRouteBuilder : RouteBuilder
 {
 	/// <summary>

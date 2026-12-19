@@ -68,6 +68,7 @@ public partial class Match_Tests
 			Assert.Same(handler, matched.Handler.Value);
 		}
 
+		// as in templates, where /posts and /posts/ are the same route
 		[Fact]
 		public void Ignores_Trailing_Slash()
 		{

@@ -33,6 +33,8 @@ public static partial class HookExtensions
 		/// </remarks>
 		/// <param name="page">Makes the page for a problem, e.g. <c>p => Reply.Html(Views.Error(p))</c>.</param>
 		/// <returns>A hook that replaces problem replies with pages for browsers.</returns>
+		// takes a function that returns a reply, not Html, so that any renderer works: the function encodes its own
+		// values (#105)
 		public static Hook ErrorPages(Func<Problem, Result<Reply>> page) =>
 			next => async req =>
 			{

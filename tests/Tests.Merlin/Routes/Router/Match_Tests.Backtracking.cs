@@ -14,7 +14,8 @@ public partial class Match_Tests
 	/// The worst case for backtracking (issue #56): every segment parses as every sibling param type, so the walk
 	/// goes down every branch before it finds the route or gives up. Each node in a trie is reached by one path only,
 	/// so one walk tries each param node at most once: the cost grows with the routes mapped, not exponentially with
-	/// the path.
+	/// the path. Only routes made to overlap at every level get slow: a table of 20 ordinary routes misses in 0.4 µs
+	/// (PR #70).
 	/// </summary>
 	public class Backtracking
 	{

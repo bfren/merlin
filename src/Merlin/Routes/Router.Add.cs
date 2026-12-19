@@ -27,7 +27,8 @@ public sealed partial class Router
 		// routes cannot be added once the application has started
 		EnsureUnlocked();
 
-		// an optional param is two routes: one without its segment and one with it as a required param
+		// an optional param is two routes: one without its segment and one with it as a required param. The trie and
+		// matching don't know about it, where optional param nodes would spread the rule across both (#51)
 		if (template.Segments is [.. var before, OptionalParam optional])
 		{
 			Add(method, template with { Segments = [.. before] }, hooks, factory);

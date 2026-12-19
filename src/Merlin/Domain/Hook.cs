@@ -24,4 +24,7 @@ namespace Merlin.Domain;
 /// returns the 404 or 405 reply.</param>
 /// <returns>The handler to run in place of <paramref name="next"/>: it can call <paramref name="next"/> or not, and can
 /// change its reply.</returns>
+// one function covers work before, after and instead of a handler, and can be tested alone. Separate before and after
+// hooks would need state carried between them (e.g. for timing), and ASP.NET middleware can't be attached to a group
+// and never sees a Req or a Result (#41)
 public delegate HandlerAsync Hook(HandlerAsync next);

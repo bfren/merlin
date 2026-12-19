@@ -47,7 +47,8 @@ public sealed partial class Router
 			basePath = Sep.ToString();
 		}
 
-		// build the full path, which is then split on Router.Sep by Template.Parse
+		// build the full path, which is then split on Router.Sep by Template.Parse: groups and the base path are joined
+		// as text, so they need no kind of node of their own and get every check a template gets (#38)
 		var path = $"{basePath}{Sep}{group.UnwrapOr(string.Empty)}{Sep}{Trim(template)}";
 		var parsed = Template.Parse(path, Types);
 
