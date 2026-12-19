@@ -1,0 +1,268 @@
+# Hooks and middleware
+
+A **hook** is code that runs around your handlers, such as a check that must pass first, or a header to add to each reply. The examples on this page add to this `Program.cs` (see [Using the examples](README.md#using-the-examples)):
+
+```csharp
+using System.Security.Claims;
+using Merlin;
+using Merlin.Domain;
+using Merlin.Extensions;
+using Merlin.Plume.Extensions;
+using Merlin.Replies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Wrap;
+using Wrap.Extensions;
+using Wrap.Linq;
+
+var app = new App(args);
+
+await app.StartAsync();
+```
+
+## Using hooks
+
+Add a hook with `Use`, to the whole app, a group or one route:
+
+```csharp
+app.Router.Use(Hook.Timer());           // every request
+
+app.Router.Group("/reports")
+    .Use(Hook.NoStore())                // every route in the group
+    .Map("/sales")
+        .Use(Hook.Header("X-Robots-Tag", "noindex")) // this route
+        .Get(_ => Reply.Text("Sales"));
+```
+
+They run from the outside in: the app's hooks, then the group's, then the route's, then the handler. Hooks in the same place run in the order you add them.
+
+The app's hooks also run for a 404 or 405, when no route matches. The others don't.
+
+## Standard hooks
+
+| Hook | Does |
+| --- | --- |
+| `Hook.Timer()` | Adds a `Server-Timing` header, which browsers show in their developer tools |
+| `Hook.Header(name, value)` | Sets a header |
+| `Hook.NoStore()` | Tells browsers not to keep a copy, with `Cache-Control: no-store` |
+| `Hook.CacheControl(value)` | Sets `Cache-Control` to a value of your own. Error replies are left alone, so that they aren't cached |
+| `Hook.ErrorPages(page)` | Shows browsers a page when something goes wrong: see below |
+
+### Error pages
+
+By default, an error is sent as JSON. `Hook.ErrorPages` sends a page instead, if the client is a browser:
+
+```csharp
+app.Router
+    .Use(Hook.Header("X-Frame-Options", "SAMEORIGIN"))
+    .Use(Hook.ErrorPages(problem => Reply.Html($"<h1>{problem.Status}: {problem.Title}</h1>")));
+```
+
+```bash
+curl -H "Accept: text/html" localhost:5000/nowhere
+# <h1>404: Not Found</h1>
+
+curl localhost:5000/nowhere
+# {"title":"Not Found","status":404}
+```
+
+- **Add it to the app**, as here, so it covers 404s and 405s as well.
+- **Add `Timer` and `Header` before it**, if you want their headers on error pages too.
+- **Only clients that ask for `text/html` get the page.** Browsers do when someone opens a page. `curl` and JavaScript's `fetch` don't, unless you tell them to.
+- **Only problems are replaced.** Any other reply is sent as the handler made it.
+
+## Writing a hook
+
+A hook is a function. It takes the next thing to run, and returns a handler to run in its place. This one checks for a key before it lets a request through:
+
+```csharp
+app.Router.Group("/keys")
+    .Use(RequireKey("let-me-in"))
+    .Map("/secret")
+        .Get(_ => Reply.Text("The secret"));
+
+static Hook RequireKey(string key) =>
+    next => req => req.HeaderOrNone<string>("X-Api-Key") switch
+    {
+        Ok<Maybe<string>>(Some<string>(var sent)) when sent == key =>
+            next(req),
+
+        _ =>
+            Reply.Error(R.Fail("A valid X-Api-Key header is required.").WithKind(HttpKind.Unauthorised)).AsTask()
+    };
+```
+
+```bash
+curl localhost:5000/keys/secret
+# {"title":"Unauthorized","status":401,"detail":"A valid X-Api-Key header is required."}
+
+curl -H "X-Api-Key: let-me-in" localhost:5000/keys/secret
+# The secret
+```
+
+- `next(req)` runs the rest of the request. If you don't call it, the handler never runs.
+- `Reply.Error` turns a failure into an error reply without logging it. Return the failure itself if you want it in the log.
+- `AsTask()` is needed because a hook always returns a `Task`.
+- Keep a real key out of your code: read it from [configuration](services.md#configuration).
+
+To change the reply, change the result of `next`:
+
+```csharp
+app.Router.Group("/about")
+    .Use(PoweredBy("Merlin"))
+    .Map("/us")
+        .Get(_ => Reply.Text("About us"));
+
+static Hook PoweredBy(string name) =>
+    next => req =>
+        next(req).MapAsync(reply => reply with
+        {
+            Headers = reply.Headers.SetItem("X-Powered-By", name)
+        });
+```
+
+A hook is set up once for each route, when the app starts. Only the part after `req =>` runs for each request.
+
+A hook can also use a service, such as a database: see [Hooks that need a service](services.md#hooks-that-need-a-service).
+
+## ASP.NET Core middleware
+
+Merlin runs on ASP.NET Core, so its middleware works too. Add it with `app.Use`:
+
+```csharp
+app.Use(
+    services => services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("https://example.com"))),
+    b => b.UseCors()
+);
+```
+
+The first function adds the services the middleware needs, and the second adds the middleware. If it needs no services, leave the first one out.
+
+Middleware runs on every request, before Merlin and its hooks. If middleware sends the reply itself, as it does for a static file, no hooks run.
+
+### Static files
+
+Put the files in a folder called `wwwroot`, beside `Program.cs`:
+
+```csharp
+app.Use(b => b.UseStaticFiles());
+```
+
+`wwwroot/styles.css` is then at `/styles.css`. Any request that doesn't match a file goes on to your routes. To include the folder when you publish, see [Settings and static files](running.md#settings-and-static-files).
+
+## Authentication
+
+Merlin doesn't sign people in itself. Middleware or a hook works out who the user is, and handlers read it from `req.User`, or with `req.Claim<T>`.
+
+### With a hook
+
+This hook gives a request a user if it has the right key, and the handler reads the user's name:
+
+```csharp
+app.Router.Group("/account")
+    .Use(SignInWithKey("bens-key", "Ben"))
+    .Map("/name")
+        .Get(req => from name in req.Claim<string>("name")
+                    from reply in Reply.Text($"You are {name}")
+                    select reply);
+
+static Hook SignInWithKey(string key, string name) =>
+    next => req => req.HeaderOrNone<string>("X-Api-Key") switch
+    {
+        Ok<Maybe<string>>(Some<string>(var sent)) when sent == key =>
+            next(req with { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("name", name)], "ApiKey")) }),
+
+        _ =>
+            next(req)
+    };
+```
+
+```bash
+curl -H "X-Api-Key: bens-key" localhost:5000/account/name
+# You are Ben
+
+curl localhost:5000/account/name
+# {"title":"Unauthorized","status":401,"detail":"Claim name is missing because the user is not authenticated."}
+```
+
+`req.Claim<T>` is a 401 when nobody is signed in. For handlers that don't read a claim, add a hook that checks:
+
+```csharp
+app.Router.Group("/members")
+    .Use(RequireUser())
+    .Map("/news")
+        .Get(_ => Reply.Text("News for members"));
+
+static Hook RequireUser() =>
+    next => req => req.User.Identity is { IsAuthenticated: true }
+        ? next(req)
+        : Reply.Error(R.Fail("Please sign in.").WithKind(HttpKind.Unauthorised)).AsTask();
+```
+
+### With JWT bearer tokens
+
+This is a separate app, which uses ASP.NET Core's own middleware to read the user from a token:
+
+```bash
+dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+```
+
+```csharp
+using Merlin;
+using Merlin.Extensions;
+using Merlin.Replies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Wrap.Linq;
+
+var app = new App(args);
+
+app.Use(
+    services => services.AddAuthentication().AddJwtBearer(o => o.MapInboundClaims = false),
+    b => b.UseAuthentication()
+);
+
+app.Router
+    .Map("/me")
+        .Get(req => from user in req.Claim<string>("sub")
+                    from reply in Reply.Text($"You are {user}")
+                    select reply);
+
+await app.StartAsync();
+```
+
+`MapInboundClaims = false` keeps the names that are in the token, such as `sub`. Without it, ASP.NET Core renames some of them.
+
+To try it, make a token for your own machine with the .NET SDK, then run the app in the `Development` environment:
+
+```bash
+dotnet user-secrets init
+TOKEN=$(dotnet user-jwts create --name ben --audience http://localhost:5000 --output token)
+ASPNETCORE_ENVIRONMENT=Development dotnet run
+```
+
+In another terminal, with the same `TOKEN`:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" localhost:5000/me
+# You are ben
+```
+
+In production, the tokens come from your sign-in service. Set its address and your app's name there in `appsettings.json`:
+
+```json
+{
+  "Authentication": {
+    "Schemes": {
+      "Bearer": {
+        "Authority": "https://login.example.com",
+        "ValidAudiences": [ "my-app" ]
+      }
+    }
+  }
+}
+```
+
+`UseAuthentication` only works out who the user is. It doesn't refuse anyone: that is up to `req.Claim`, or a hook such as `RequireUser`. ASP.NET Core's `[Authorize]` and `UseAuthorization` work on its own endpoints, so they have no effect on Merlin's routes.
+
+Next: [Services](services.md).
