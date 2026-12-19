@@ -10,7 +10,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ### Added
 
-- A handler that doesn't match its route template is now a build error: reading a route value as the wrong type (`MERLIN001`), reading one the route doesn't have (`MERLIN002`), or using `Route<T>` for an optional one (`MERLIN003`). These used to show only when a request arrived, and an app that has one no longer builds: the [README](README.md#routes-are-checked-when-the-app-builds) says what is checked (#156).
+- A handler that doesn't match its route template is now a build error: reading a route value as the wrong type (`MERLIN001`), reading one the route doesn't have (`MERLIN002`), or using `Route<T>` for an optional one (`MERLIN003`). These used to show only when a request arrived, and an app that has one no longer builds: [Routing](docs/routing.md#routes-are-checked-when-the-app-builds) says what is checked (#156).
 - `{~@ if link is Some url ~}` in a template tests a `Maybe<T>` and names its value, without giving the type. `is not Some url` and `is Some` without a name work too (#141).
 - `App.Version` gives the version of Merlin an app runs on, without the commit (#142).
 - `Reply.NoContent()` replies with a 204, with no body and no `Content-Type` header (#151).
