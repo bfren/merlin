@@ -16,4 +16,5 @@ namespace Merlin.Domain;
 /// </remarks>
 /// <param name="c">The application's services, limited to singletons.</param>
 /// <returns>The synchronous or asynchronous handler used for every request to the route.</returns>
+// internal, because an endpoint class does all an app would use one for, and shows its dependency in the type argument
 internal delegate RequestHandler HandlerFactory(Container c);
