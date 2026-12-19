@@ -6,6 +6,8 @@ Routes are registered fluently: map a template, then add a handler for each meth
 
 **Typed parameters.** Each parameter's type is resolved when the route is registered, to a parser built from the type's static span-parsing method, so a segment is parsed in place, without a substring, and without reflection (generic calls are resolved at compile time, so this is AOT-safe). Values are parsed once, while matching, and stored typed. `string` can be parsed the same way, so untyped parameters need no special case. Merlin has a set of built-in types, each with a priority, and an app can register its own the same way; lower priorities are tried first. The name `*` is reserved: it marks a catch-all. See `Routes/Templates/ParamType.cs` and `Routes/Templates/ParamTypes.cs`.
 
+**Handlers are checked against their templates when the app builds.** An analyzer in the package (`src/Merlin.Analyzers`) compares each `Route<T>` and `RouteOrNone<T>` call with the template its handler is mapped to ([#156](https://github.com/bfren/merlin/issues/156)). It reads the fluent API as it is written, so routes need no attributes or extra overloads. A false error would stop a correct app from building, so where it can't be sure it reports nothing, and the failures at request time stay. It can't load Merlin, so it has its own copies of the template rules and the built-in types, which tests compare with Merlin's. The README lists what it checks.
+
 **Trie and nodes.** A trie is a tree where each step down is one path segment; shared prefixes are stored once. One root per method means the walk only ever sees routes for that method.
 
 &#91;embedded content: GET trie for /posts, /posts/{id}, /posts/{id}/comments, /about\]
