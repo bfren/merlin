@@ -114,6 +114,7 @@ public class Query_Tests
 			result.AssertOk(value);
 		}
 
+		// as ASP.NET's own binding does
 		[Fact]
 		public void Repeated_Key_Uses_First_Value()
 		{

@@ -110,7 +110,8 @@ public static partial class ReqExtensions
 		{
 			var json = ToJson(form, info, string.Empty, options);
 
-			// the serialiser would report a missing required property at "$", so name the fields here
+			// the serialiser would report a missing required property at "$", so name the fields here, all at once
+			// (an invalid value still fails alone, because the serialiser stops at the first)
 			var missing = FindMissingFields(json, info, string.Empty, options).ToList();
 			if (missing.Count > 0)
 			{

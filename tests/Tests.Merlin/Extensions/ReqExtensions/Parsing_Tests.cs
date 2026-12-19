@@ -13,7 +13,9 @@ using static Merlin.Extensions.ReqExtensions_Tests.Helpers;
 namespace Merlin.Extensions.ReqExtensions_Tests;
 
 /// <summary>
-/// The same text means the same value whichever binder reads it (#128): every row runs through every binder.
+/// The same text means the same value whichever binder reads it (#128): every row runs through every binder. With each
+/// type's own <c>TryParse</c>, moving a value between a query string and a form could change it. Only
+/// <c>Json&lt;T&gt;()</c> is different: it keeps System.Text.Json's rules.
 /// </summary>
 public class Parsing_Tests
 {

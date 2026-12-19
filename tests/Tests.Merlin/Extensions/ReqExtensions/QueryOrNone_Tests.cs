@@ -128,6 +128,10 @@ public class QueryOrNone_Tests
 		}
 	}
 
+	/// <summary>
+	/// Every <c>OrNone</c> binder gives a failure for a bad value, not <c>None</c> (#98): a caller can turn the failure
+	/// into <c>None</c>, but couldn't learn that a <c>None</c> was a bad value.
+	/// </summary>
 	public class Invalid
 	{
 		[Theory]

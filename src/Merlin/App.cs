@@ -71,6 +71,9 @@ public sealed partial class App
 		// replies set Server: Merlin; this stops Kestrel's own rejections (e.g. 400 with no Host) sending Server: Kestrel
 		_ = Builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
+		// the only JSON options: when a context is a resolver here its own [JsonSourceGenerationOptions] are ignored,
+		// but they apply if its type information is used directly. So binders and replies look types up here and don't
+		// take a JsonTypeInfo<T>, or the same type could be read one way and written another
 		Json = new()
 		{
 			NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
