@@ -60,7 +60,9 @@ public abstract partial record class Reply
 		[HttpKind.BadGateway] = Status.BadGateway,
 		[HttpKind.ServiceUnavailable] = Status.ServiceUnavailable,
 		[HttpKind.GatewayTimeout] = Status.GatewayTimeout,
-		// Cancelled, Unspecified and an app's own kinds fall through to 500
+		// Cancelled, Unexpected, Unspecified and an app's own kinds fall through to 500. Cancelled isn't 499: a client
+		// that has gone gets no reply, so this one is still there (e.g. after a handler's own deadline) and the server
+		// didn't finish. A handler that knows better returns Timeout or Unavailable (#91)
 	};
 
 	/// <summary>

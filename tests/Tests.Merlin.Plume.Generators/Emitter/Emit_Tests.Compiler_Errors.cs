@@ -48,6 +48,9 @@ public partial class Emit_Tests
 			Assert.StartsWith(expected, Assert.Single(result), StringComparison.Ordinal);
 		}
 
+		// the template has to say what to write for None, rather than leave a blank nobody meant (#64). That includes
+		// 'x is None ? "nothing" : x', whose type is still Maybe<T>: allowing it needs a special case in the emitter,
+		// and UnwrapOr is simpler
 		[Theory]
 		[InlineData("{~ posts.Select(x => x.Title).FirstOrNone() ~}", "UnwrapOr")]
 		[InlineData("{~ posts.Select(x => x.Date).FirstOrNone():yyyy ~}", "UnwrapOr")]

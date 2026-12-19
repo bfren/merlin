@@ -55,6 +55,7 @@ public abstract partial record class Reply
 	/// </summary>
 	/// <remarks>
 	/// A fixed set, so a subclass whose content type changes per reply (e.g. a multipart boundary) can't grow it.
+	/// Add the content type of a new reply type here if it is always the same.
 	/// </remarks>
 	private static readonly FrozenDictionary<string, ImmutableDictionary<string, string>> DefaultHeaders =
 		new[] { "application/json", "application/problem+json", "text/html; charset=utf-8", "text/plain; charset=utf-8" }
@@ -84,6 +85,8 @@ public abstract partial record class Reply
 	/// True once the body has been written, or a failure if writing threw an exception
 	/// (including a JSON body whose type is not registered with <paramref name="json"/>).
 	/// </returns>
+	// the JSON options are passed in here, not held by the reply: each App has its own, and a reply stays a plain value
+	// that can be made anywhere. If replies need something else from the app, pass a record holding both
 	public Task<Result<bool>> WriteAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken)
 	{
 		try
@@ -142,6 +145,8 @@ public abstract partial record class Reply
 	/// <param name="json">The application's JSON options - replies without a JSON body ignore them.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
 	/// <returns>A task that completes when the body has been written.</returns>
+	// given the whole response, not only its body writer, so that a reply can send a file (#4): the headers have
+	// already been set, so don't change them here
 	protected abstract Task WriteBodyAsync(HttpResponse response, JsonSerializerOptions json, CancellationToken cancellationToken);
 
 	/// <summary>

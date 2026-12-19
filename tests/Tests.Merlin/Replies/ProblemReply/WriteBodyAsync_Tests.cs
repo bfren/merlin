@@ -55,7 +55,8 @@ public partial class WriteBodyAsync_Tests
 	public void Problem_Has_Source_Generated_Fast_Path()
 	{
 		// Arrange
-		// the reason extension members are kept apart from Problem: [JsonExtensionData] would take its fast path away
+		// the reason extension members are kept apart from Problem: [JsonExtensionData] would take its fast path away,
+		// which cost every problem reply 312 B, with or without extension members (#100)
 		var info = Helpers.Json.GetTypeInfo<Problem>();
 
 		// Act
