@@ -21,5 +21,6 @@
     <PackageVersion Include="Wrap.Testing" Version="3.0.0-rc.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.aot" Version="4.0.4" />
   </ItemGroup>
 </Project>

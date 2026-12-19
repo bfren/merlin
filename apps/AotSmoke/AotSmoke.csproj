@@ -9,14 +9,15 @@
 
   <ItemGroup>
     <PackageReference Include="Merlin" />
+    <PackageReference Include="xunit.v3.aot" />
   </ItemGroup>
 
-  <!-- Program.cs compares App.Version with this -->
+  <!-- Aot_Tests.cs compares App.Version with this -->
   <ItemGroup>
     <None Include="../../Version" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <!-- so ILC compiles all of its code, not only what Program.cs calls -->
+  <!-- so ILC compiles all of its code, not only what the tests call -->
   <ItemGroup>
     <TrimmerRootAssembly Include="Merlin" />
   </ItemGroup>
