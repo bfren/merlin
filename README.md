@@ -30,6 +30,8 @@ Where it can't be sure, it reports nothing, so test your routes as well. It does
 - a name that a group might have, when the group is in a variable
 - the type of a param type you added yourself, such as `{id:postid}`
 - a handler in a variable, or code in another method that the handler passes `req` to
+- a handler that a derived class can override
+- a name in `RouteOrNone<T>`, when the handler may have a route the analyzer can't see: it is also called from a lambda, say, or is public in a library
 - route values read in a hook
 
 ## HTML templates
