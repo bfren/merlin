@@ -14,13 +14,13 @@ Merlin's own bytes per request, measured with `Benchmark.Allocations` through th
 | --- | --- | --- | --- | --- | --- |
 | | **Before** (29 November) | | **1,656** | **1,792** | **2,064** |
 | 1 | Share default headers for Merlin's three content types | `Replies/Reply.cs` | | −504 | −544 |
-| 2 | Adapter: pattern match the `Result`s instead of `BindAsync` / `IfFailedAsync`, and use named `Method`s (`Method.StandardOrWrap`) | `App.cs`, `Domain/Method.cs` | | −504 | −799 |
-| 3 | 404: a loop instead of LINQ for `Allow`, and a shared `NotFound` match and reply | `Routing/Router.Match.cs`, `App.cs` | | −32 | −233 |
+| 2 | Adapter: pattern match the `Result`s instead of `BindAsync` / `IfFailedAsync`, and use named `Method`s (`Method.StandardOrWrap`) | `App.Adapter.cs`, `Domain/Method.StandardOrWrap.cs` | | −504 | −799 |
+| 3 | 404: a loop instead of LINQ for `Allow`, and a shared `NotFound` match and reply | `Routes/Router.Match.cs`, `App.Adapter.cs` | | −32 | −233 |
 | 4 | `WriteAsync` returns a shared finished task when the body was written synchronously | `Replies/Reply.cs` | | −184 | −182 |
-| 5 | `Router.Match`: no closure for the HEAD fallback, and `Find`'s `Matched` returned rather than copied | `Routing/Router.Match.cs` | | −40 | −10 |
+| 5 | `Router.Match`: no closure for the HEAD fallback, and `Find`'s `Matched` returned rather than copied | `Routes/Router.Match.cs` | | −40 | −10 |
 | | *After 1–5* | | *360* | *528* | *296* |
-| 6 | Sync handlers stay sync: `Matched.Handler` is the `RequestHandler` union, and the adapter calls a `Handler` without a `Task` | `Routing/RouteMatch.Matched.cs`, `App.cs` | −88 | −88 | 0 |
-| 7 | Walk the path as spans: no `Split`, literals looked up with `GetAlternateLookup<ReadOnlySpan<char>>`, and typed params parsed from the span (`ISpanParsable<T>`) | `Routing/Router.Match.cs`, `Routing/ParamType.cs` | −112 | −104 | −104 |
+| 6 | Sync handlers stay sync: `Matched.Handler` is the `RequestHandler` union, and the adapter calls a `Handler` without a `Task` | `Routes/Matching/RouteMatch.Matched.cs`, `App.Adapter.cs` | −88 | −88 | 0 |
+| 7 | Walk the path as spans: no `Split`, literals looked up with `GetAlternateLookup<ReadOnlySpan<char>>`, and typed params parsed from the span (`ISpanParsable<T>`) | `Routes/Router.Match.cs`, `Routes/Templates/ParamType.cs` | −112 | −104 | −104 |
 | 8 | Write bodies through `response.BodyWriter`: text and HTML encoded straight into the pipe, JSON serialised to it | `Replies/*.cs` | −40 | −56 | −56 |
 | | *After 1–8* (30 November) | | *120* | *280* | *136* |
 | 9 | `Req` carries the `Router`, for `req.Url` (#87) | `Req.cs` | +8 | +8 | 0 |
