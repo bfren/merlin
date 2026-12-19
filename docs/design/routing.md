@@ -32,4 +32,3 @@ Open: #54. Planned: #133.
 ## Decisions
 
 - **Registration errors throw where they happen, one at a time, and aren't collected into a list for `StartAsync`** ([#53](https://github.com/bfren/merlin/issues/53)). The stack trace then points at the `Map` call that is wrong. One error causes others (a rejected template leaves its route out), so only the first in a list could be trusted. `Map` after `StartAsync` has to throw anyway, so a list would be a second mechanism.
-

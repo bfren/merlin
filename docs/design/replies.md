@@ -9,4 +9,3 @@ Planned: a `Reply` helper for 204, using `EmptyReply`.
 ## Decisions
 
 - **An app can't map failures to replies** ([#46](https://github.com/bfren/merlin/issues/46)). A failure gives its own status, through `HttpKind`. A mapping would need a branch for each failure, away from where the failure is defined, and `Reply.Error` is static and called from hooks, where a mapping held on `App` wouldn't apply. For another status, or its own headers or body, a handler returns a `Reply`.
-

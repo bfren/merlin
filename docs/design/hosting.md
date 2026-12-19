@@ -24,4 +24,3 @@ Static files come from Kestrel's middleware or from Caddy, not from Merlin. A ha
 - **In-app:** `app.Use(b => b.UseStaticFiles())`; unmatched requests fall through to Merlin (`Use_Tests.Static_Files`).
 - **Deployed:** let Caddy serve the files, so Merlin only sees dynamic requests.
 - **Kestrel stays.** It handles HTTP parsing, TLS, HTTP/2 and 3, and the limits that stop slow-client and smuggling attacks. A hand-written HTTP engine could be a second adapter beside it someday, never a replacement on the internet.
-
