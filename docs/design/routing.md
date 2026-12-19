@@ -29,8 +29,9 @@ Matching `/posts/42/comments` takes the literal `posts`, finds no literal `42` s
 
 **Hooks.** A hook (`Hook`, a function from the next handler to the handler that runs in its place) wraps a route's handler, for auth, timing and other work around handlers. The router's hooks also wrap its 404 and 405 replies. `Use` attaches one to the router, a group or a route, and `Use<T>` makes one from a singleton. Each route's hooks are composed with its handler once, when the router is locked, so a request only runs the composed handler. Merlin's standard hooks are static members of `Hook`, e.g. `Hook.Timer()`. See `Domain/Hook.cs`, `Routes/Building/Hooks.cs`, `Extensions/HookExtensions/` and the `Use` methods.
 
-Open: #54. Planned: #133.
+Planned: #133.
 
 ## Decisions
 
 - **Registration errors throw where they happen, one at a time, and aren't collected into a list for `StartAsync`** ([#53](https://github.com/bfren/merlin/issues/53)). The stack trace then points at the `Map` call that is wrong. One error causes others (a rejected template leaves its route out), so only the first in a list could be trusted. `Map` after `StartAsync` has to throw anyway, so a list would be a second mechanism.
+- **An analyzer checks handlers against templates, not typed overloads such as `.Get<int>((req, id) => …)`** ([#54](https://github.com/bfren/merlin/issues/54)). The compiler sees a template only as a string, so overloads could compare the types only when the app starts, and would need a sync and an async form for every HTTP method and number of parameters.
