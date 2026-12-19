@@ -15,6 +15,9 @@
 			".vs/**": true,
 			".vscode/**": true,
 		},
-		"files.trimTrailingWhitespace": true
+		"files.trimTrailingWhitespace": true,
+		"[csharp]": {
+			"editor.rulers": [120]
+		}
 	}
 }
