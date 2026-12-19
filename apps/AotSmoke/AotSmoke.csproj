@@ -5,6 +5,8 @@
     <PublishAot>true</PublishAot>
     <!-- report each warning with its method, not one IL2104/IL3053 per assembly -->
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- run.sh sets this to check that the package's analyzer stops BadRoute.cs from building -->
+    <DefineConstants Condition="'$(BadRoute)' == 'true'">$(DefineConstants);BAD_ROUTE</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
