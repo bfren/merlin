@@ -8,13 +8,15 @@
   </Folder>
   <!-- files, not a project: it builds only from the package run.sh packs, so the solution must not restore it -->
   <Folder Name="/apps/AotSmoke/">
+    <File Path="apps/AotSmoke/.editorconfig" />
+    <File Path="apps/AotSmoke/Aot_Tests.cs" />
     <File Path="apps/AotSmoke/AotSmoke.csproj" />
     <File Path="apps/AotSmoke/Directory.Build.props" />
     <File Path="apps/AotSmoke/Directory.Build.targets" />
     <File Path="apps/AotSmoke/Directory.Packages.props" />
     <File Path="apps/AotSmoke/nuget.config" />
-    <File Path="apps/AotSmoke/Program.cs" />
     <File Path="apps/AotSmoke/run.sh" />
+    <File Path="apps/AotSmoke/RunningApp.cs" />
     <File Path="apps/AotSmoke/Types.cs" />
     <File Path="apps/AotSmoke/Views/page.plume" />
     <File Path="apps/AotSmoke/Views/row.plume" />
