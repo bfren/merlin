@@ -11,6 +11,7 @@
     <File Path="apps/AotSmoke/.editorconfig" />
     <File Path="apps/AotSmoke/Aot_Tests.cs" />
     <File Path="apps/AotSmoke/AotSmoke.csproj" />
+    <File Path="apps/AotSmoke/BadRoute.cs" />
     <File Path="apps/AotSmoke/Directory.Build.props" />
     <File Path="apps/AotSmoke/Directory.Build.targets" />
     <File Path="apps/AotSmoke/Directory.Packages.props" />
@@ -58,12 +59,16 @@
   <Folder Name="/src/">
     <File Path="src/.editorconfig" />
     <File Path="src/Directory.Build.props" />
+    <Project Path="src/Merlin.Analyzers/Merlin.Analyzers.csproj" />
     <Project Path="src/Merlin.Plume.Generators/Merlin.Plume.Generators.csproj" />
     <Project Path="src/Merlin/Merlin.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/.editorconfig" />
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Merlin.Analyzers/Tests.Merlin.Analyzers.csproj">
+      <Build Solution="Release|*" Project="false" />
+    </Project>
     <Project Path="tests/Tests.Merlin.Plume.Generators/Tests.Merlin.Plume.Generators.csproj">
       <Build Solution="Release|*" Project="false" />
     </Project>
