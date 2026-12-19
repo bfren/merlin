@@ -28,7 +28,8 @@ public sealed class RouteAnalyzer : DiagnosticAnalyzer
 	/// <inheritdoc/>
 	public override void Initialize(AnalysisContext context)
 	{
-		context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+		// generated code can map a handler too, but a mistake in it is not one the user can fix
+		context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze);
 		context.EnableConcurrentExecution();
 		context.RegisterCompilationStartAction(static start =>
 		{
@@ -45,9 +46,17 @@ public sealed class RouteAnalyzer : DiagnosticAnalyzer
 		var mapped = new ConcurrentBag<(ISymbol Method, Route Route)>();
 		var reads = new ConcurrentBag<(ISymbol Method, RouteRead Read)>();
 
+		// every call and reference to a method in the project, including the references that map it
+		var uses = new ConcurrentBag<ISymbol>();
+
+		context.RegisterOperationAction(ctx =>
+			AddUse(uses, ((IMethodReferenceOperation)ctx.Operation).Method, ctx.Compilation),
+			OperationKind.MethodReference);
+
 		context.RegisterOperationAction(ctx =>
 		{
 			var call = (IInvocationOperation)ctx.Operation;
+			AddUse(uses, call.TargetMethod, ctx.Compilation);
 
 			foreach (var read in RouteRead.Find([call], types))
 			{
@@ -62,11 +71,14 @@ public sealed class RouteAnalyzer : DiagnosticAnalyzer
 				var route = Route.Read(call.Instance, types);
 				if (handler is IMethodReferenceOperation reference)
 				{
-					mapped.Add((Declaration(reference.Method), route));
+					if (!CanBeOverridden(reference))
+					{
+						mapped.Add((Declaration(reference.Method), route));
+					}
 				}
 				else if (handler is IAnonymousFunctionOperation lambda)
 				{
-					// a lambda has one route, so it can be checked now, and the editor shows mistakes while typing
+					// a lambda has one route, so it can be checked now, which lets an editor show mistakes while typing
 					foreach (var mistake in RouteRead.Find(lambda.Descendants(), types)
 						.Where(x => SymbolEqualityComparer.Default.Equals(x.Request.ContainingSymbol, lambda.Symbol))
 						.SelectMany(x => x.Check(route, types, ctx.Compilation)))
@@ -80,17 +92,52 @@ public sealed class RouteAnalyzer : DiagnosticAnalyzer
 		context.RegisterCompilationEndAction(ctx =>
 		{
 			var routes = mapped.ToLookup(x => x.Method, x => x.Route, SymbolEqualityComparer.Default);
+			var useCounts = uses.ToLookup(x => x, SymbolEqualityComparer.Default);
 
-			foreach (var mistake in reads.SelectMany(x => Check(x.Read, routes[x.Method], types, ctx.Compilation)))
+			foreach (var (method, read) in reads)
 			{
-				ctx.ReportDiagnostic(mistake);
+				var isUsedElsewhere = IsVisibleToOtherProjects(method, ctx.Compilation) ||
+					useCounts[method].Count() > routes[method].Count();
+
+				foreach (var mistake in Check(read, routes[method], isUsedElsewhere, types, ctx.Compilation))
+				{
+					ctx.ReportDiagnostic(mistake);
+				}
 			}
 		});
 	}
 
+	private static void AddUse(ConcurrentBag<ISymbol> uses, IMethodSymbol method, Compilation compilation)
+	{
+		if (SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, compilation.Assembly))
+		{
+			uses.Add(Declaration(method));
+		}
+	}
+
+	// another project can map a library's public methods
+	private static bool IsVisibleToOtherProjects(ISymbol method, Compilation compilation)
+	{
+		for (var symbol = method; symbol is not null and not INamespaceSymbol; symbol = symbol.ContainingSymbol)
+		{
+			if (symbol.DeclaredAccessibility is not (
+				Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal))
+			{
+				return false;
+			}
+		}
+
+		return compilation.Options.OutputKind == OutputKind.DynamicallyLinkedLibrary;
+	}
+
+	// the service may be a derived class, and then this method's body is not the one that runs
+	private static bool CanBeOverridden(IMethodReferenceOperation reference) =>
+		reference.IsVirtual && !reference.Method.IsSealed && reference.Instance?.Type is not { IsSealed: true };
+
 	private static IEnumerable<Diagnostic> Check(
 		RouteRead read,
 		IEnumerable<Route> mapped,
+		bool isUsedElsewhere,
 		MerlinTypes types,
 		Compilation compilation
 	)
@@ -102,12 +149,14 @@ public sealed class RouteAnalyzer : DiagnosticAnalyzer
 			.ToImmutableArray();
 
 		// RouteOrNone gives None for a name the route doesn't have, so one handler can serve /posts and
-		// /posts/{id:int}: the name is only a mistake if none of the handler's routes has it
-		var isElsewhere = read.IsOrNone && routes.Any(x => !x.IsComplete || x.Named(read.Name).Any());
+		// /posts/{id:int}: the name is only a mistake if none of the handler's routes has it, and all of them are
+		// known. A use that doesn't map it, such as a call from a lambda, may be for another route.
+		var mayHaveName = read.IsOrNone &&
+			(isUsedElsewhere || routes.Any(x => !x.IsComplete || x.Named(read.Name).Any()));
 
 		return routes
 			.SelectMany(x => read.Check(x, types, compilation))
-			.Where(x => !isElsewhere || x.Descriptor != RouteDiagnostics.MissingName);
+			.Where(x => !mayHaveName || x.Descriptor != RouteDiagnostics.MissingName);
 	}
 
 	/// <summary>

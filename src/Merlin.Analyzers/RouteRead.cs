@@ -85,13 +85,13 @@ internal sealed record class RouteRead(
 	}
 
 	/// <summary>
-	/// Whether a value that is an <paramref name="actual"/> matches the pattern <c>T v</c>, which is how Merlin tests it:
-	/// true for the type itself, its nullable form, its base types and its interfaces.
+	/// Whether a value that is an <paramref name="actual"/> matches the pattern <c>T v</c>, which is how Merlin tests
+	/// it: true for the type itself, its nullable form, its base types and its interfaces.
 	/// </summary>
 	private bool CanRead(ITypeSymbol actual, Compilation compilation)
 	{
-		// a generic handler's own T, dynamic, or a type that doesn't exist, which the compiler reports
-		if (Type.TypeKind is TypeKind.TypeParameter or TypeKind.Dynamic or TypeKind.Error)
+		// it depends on a generic handler's own T, or is dynamic, or doesn't exist, which the compiler reports
+		if (HasTypeParameter(Type) || Type.TypeKind is TypeKind.Dynamic or TypeKind.Error)
 		{
 			return true;
 		}
@@ -103,6 +103,22 @@ internal sealed record class RouteRead(
 			|| (Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
 				&& SymbolEqualityComparer.Default.Equals(nullable.TypeArguments[0], actual));
 	}
+
+	private static bool HasTypeParameter(ITypeSymbol type) =>
+		type switch
+		{
+			ITypeParameterSymbol =>
+				true,
+
+			IArrayTypeSymbol x =>
+				HasTypeParameter(x.ElementType),
+
+			INamedTypeSymbol x =>
+				x.TypeArguments.Any(HasTypeParameter) || (x.ContainingType is { } outer && HasTypeParameter(outer)),
+
+			_ =>
+				false
+		};
 
 	private Diagnostic Report(DiagnosticDescriptor descriptor, params object[] args) =>
 		Diagnostic.Create(descriptor, Call.Syntax.GetLocation(), args);
