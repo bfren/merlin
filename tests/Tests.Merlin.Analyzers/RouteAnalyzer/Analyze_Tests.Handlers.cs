@@ -106,6 +106,28 @@ public partial class Analyze_Tests
 			Assert.Equal([Mistake], result);
 		}
 
+		[Theory]
+		[InlineData("public sealed class Posts", "public override")]
+		[InlineData("public class Posts", "public sealed override")]
+		public async Task Override_That_Cannot_Be_Overridden_Again(string type, string method)
+		{
+			// Act
+			var result = await Analyze("""router.Map("/posts/{id:guid}").Get<Posts>(p => p.Show);""", $$"""
+				public abstract class Page
+				{
+					public abstract Result<Reply> Show(Req req);
+				}
+
+				{{type}} : Page
+				{
+					{{method}} Result<Reply> Show(Req req) => req.Route<int>("id").Bind(x => Reply.Text(""));
+				}
+				""");
+
+			// Assert
+			Assert.Equal([Mistake], result);
+		}
+
 		[Fact]
 		public async Task Mapped_To_Several_Routes_Is_Checked_Against_Each()
 		{
@@ -142,7 +164,7 @@ public partial class Analyze_Tests
 					.Map("/posts").Get(Show)
 					.Map("/posts/{id:int}").Get(Show);
 				""", """
-				public static Result<Reply> Show(Req req) => req.RouteOrNone<int>("id").Bind(x => Reply.Text(""));
+				private static Result<Reply> Show(Req req) => req.RouteOrNone<int>("id").Bind(x => Reply.Text(""));
 				""");
 
 			// Assert
@@ -158,7 +180,7 @@ public partial class Analyze_Tests
 					.Map("/posts").Get(Show)
 					.Map(Console.ReadLine() ?? "").Get(Show);
 				""", """
-				public static Result<Reply> Show(Req req) => req.RouteOrNone<int>("id").Bind(x => Reply.Text(""));
+				private static Result<Reply> Show(Req req) => req.RouteOrNone<int>("id").Bind(x => Reply.Text(""));
 				""");
 
 			// Assert
@@ -170,7 +192,7 @@ public partial class Analyze_Tests
 		{
 			// Act
 			var result = await Analyze("""router.Map("/posts/{id:int}").Get(Show);""", """
-				public static Result<Reply> Show(Req req) => req.RouteOrNone<int>("key").Bind(x => Reply.Text(""));
+				private static Result<Reply> Show(Req req) => req.RouteOrNone<int>("key").Bind(x => Reply.Text(""));
 				""");
 
 			// Assert

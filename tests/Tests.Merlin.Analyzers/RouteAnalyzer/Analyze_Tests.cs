@@ -53,6 +53,18 @@ public partial class Analyze_Tests
 
 	private static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(params string[] files)
 	{
+		// an exception in an analyzer is reported as a diagnostic (AD0001), so it fails the test too
+		var diagnostics = await Compile(files).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+		return
+		[.. diagnostics
+			.OrderBy(x => x.Location.SourceTree?.FilePath)
+			.ThenBy(x => x.Location.SourceSpan.Start)
+			.ThenBy(x => x.Id)
+			.ThenBy(x => x.GetMessage())];
+	}
+
+	private static CompilationWithAnalyzers Compile(params string[] files)
+	{
 		const string usings = """
 			global using System;
 			global using System.Threading.Tasks;
@@ -78,16 +90,6 @@ public partial class Analyze_Tests
 			compilation.GetDiagnostics(TestContext.Current.CancellationToken),
 			x => x.Severity == DiagnosticSeverity.Error);
 
-		// an exception in an analyzer is reported as a diagnostic (AD0001), so it fails the test too
-		var diagnostics = await compilation
-			.WithAnalyzers([new RouteAnalyzer()])
-			.GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-
-		return
-		[.. diagnostics
-			.OrderBy(x => x.Location.SourceTree?.FilePath)
-			.ThenBy(x => x.Location.SourceSpan.Start)
-			.ThenBy(x => x.Id)
-			.ThenBy(x => x.GetMessage())];
+		return compilation.WithAnalyzers([new RouteAnalyzer()]);
 	}
 }

@@ -136,6 +136,31 @@ public partial class Analyze_Tests
 		}
 
 		[Fact]
+		public async Task In_A_Lambda_Is_Found_Without_Reading_The_Whole_Project()
+		{
+			// an editor asks for the mistakes in one file while the user is typing, which leaves out any that an
+			// analyzer reports at the end of the project
+
+			// Arrange
+			var analysis = Compile("""
+				namespace App;
+				public static class Routes
+				{
+					public static void Map(Router router) =>
+						router.Map("/{id:int}").Get(req => req.Route<long>("id").Bind(x => Reply.Text("")));
+				}
+				""");
+			var model = analysis.Compilation.GetSemanticModel(analysis.Compilation.SyntaxTrees.First());
+
+			// Act
+			var result = await analysis.GetAnalyzerSemanticDiagnosticsAsync(
+				model, filterSpan: null, TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.Equal(["MERLIN001"], result.Select(x => x.Id));
+		}
+
+		[Fact]
 		public async Task Named_Arguments_In_Another_Order()
 		{
 			// Act
