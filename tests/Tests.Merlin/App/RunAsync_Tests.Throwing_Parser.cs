@@ -8,7 +8,7 @@ using Merlin.Replies;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// A param type parser that throws is a Failure: logged with its exception and replaced with an error reply,

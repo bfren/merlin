@@ -10,7 +10,7 @@ using Wrap;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// Hooks wrap a matched route's handler: they can run before and after it, stop the request, or change the reply
@@ -461,7 +461,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Hook_Factory_With_Scoped_Service_Fails_StartAsync()
+		public async Task Hook_Factory_With_Scoped_Service_Fails_RunAsync()
 		{
 			// Arrange
 			Task<TestHost> start() => TestHost.StartAsync(

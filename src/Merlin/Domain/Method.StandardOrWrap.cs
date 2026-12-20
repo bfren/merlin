@@ -10,7 +10,7 @@ public sealed partial record class Method
 	/// </summary>
 	/// <param name="method">Request method, as Kestrel gives it.</param>
 	/// <returns>The matching named method, or a new one for any other method.</returns>
-	public static Method StandardOrWrap(string method) =>
+	internal static Method StandardOrWrap(string method) =>
 		method switch
 		{
 			"CONNECT" =>

@@ -15,11 +15,13 @@ public sealed partial class App
 	/// The same as <c>Builder.Services.AddSingleton&lt;T&gt;()</c>. Endpoint classes are resolved once, at startup, so they must be singletons.
 	/// </remarks>
 	/// <typeparam name="T">Service type, created by the container from its public constructor.</typeparam>
-	/// <returns>The application's service collection, to add more services.</returns>
-	public IServiceCollection Register<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
-		where T : class =>
-		Builder.Services
-			.AddSingleton<T>();
+	/// <returns>This app, to chain calls.</returns>
+	public App Register<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
+		where T : class
+	{
+		_ = Builder.Services.AddSingleton<T>();
+		return this;
+	}
 
 	/// <summary>
 	/// Register an implementation of a service as a singleton, so an endpoint class route can resolve it as either type.
@@ -31,8 +33,11 @@ public sealed partial class App
 	/// </remarks>
 	/// <typeparam name="TService">Service type, e.g. an interface.</typeparam>
 	/// <typeparam name="TImplementation">Implementation type, created by the container from its public constructor.</typeparam>
-	/// <returns>The application's service collection, to add more services.</returns>
-	public IServiceCollection Register<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>()
+	/// <returns>This app, to chain calls.</returns>
+	public App Register<
+		TService,
+		[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation
+	>()
 		where TService : class
 		where TImplementation : class, TService
 	{

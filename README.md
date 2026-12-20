@@ -35,7 +35,6 @@ using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;
@@ -60,7 +59,7 @@ app.Router
                      from reply in Reply.Json(post)
                      select reply with { Status = Status.Created });
 
-await app.StartAsync();
+await app.RunAsync();
 
 static Result<Post> FindPost(int id) =>
     id == 1

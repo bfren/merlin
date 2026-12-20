@@ -3,7 +3,6 @@
 
 using System.Globalization;
 using System.Reflection;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

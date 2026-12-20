@@ -9,7 +9,7 @@ using Wrap;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// Nothing thrown while handling a failed request escapes the adapter: logging it and building its error reply

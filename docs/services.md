@@ -19,7 +19,7 @@ var app = new App(args, AppJson.Default);
 
 app.Register<IPostStore, PostStore>();
 
-await app.StartAsync();
+await app.RunAsync();
 
 internal sealed record class Post(int Id, string Title);
 
@@ -145,7 +145,7 @@ curl localhost:5000/greet
 # Good morning
 ```
 
-Don't call `app.Builder.Build()`: `StartAsync` does that.
+Don't call `app.Builder.Build()`: `RunAsync` does that.
 
 ## Logging
 

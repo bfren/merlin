@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// A reply that fails after part of its body has been flushed can't be replaced, so the client must see a broken

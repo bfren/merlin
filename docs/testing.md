@@ -77,7 +77,7 @@ internal static class Site
 ```csharp
 using MyApp;
 
-await Site.Create(args).StartAsync();
+await Site.Create(args).RunAsync();
 ```
 
 These types are `internal`, so let the test project see them. Add this to `MyApp/MyApp.csproj`:
@@ -210,7 +210,7 @@ internal sealed class TestApp(HttpClient client, Action stop, Task run) : IAsync
             lifetime.ApplicationStarted.Register(() => started.SetResult((addresses.Addresses.First(), lifetime.StopApplication)));
         });
 
-        var run = app.StartAsync();
+        var run = app.RunAsync();
 
         // if the app can't start, show why instead of waiting
         if (await Task.WhenAny(started.Task, run) == run)

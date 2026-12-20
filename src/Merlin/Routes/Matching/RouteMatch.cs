@@ -7,4 +7,4 @@ namespace Merlin.Routes.Matching;
 /// The result of matching a request against the routes: <see cref="Matched"/>,
 /// <see cref="MethodNotAllowed"/> or <see cref="NotFound"/>.
 /// </summary>
-public closed record class RouteMatch;
+internal closed record class RouteMatch;

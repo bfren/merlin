@@ -8,14 +8,13 @@ using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;
 
 var app = new App(args, AppJson.Default);
 
-await app.StartAsync();
+await app.RunAsync();
 
 internal sealed record class Post(int Id, string Title);
 
@@ -41,8 +40,6 @@ Make a reply with one of these. Each returns a `Result<Reply>`, so it can be the
 | `Reply.NoContent()` | Nothing, with the status 204 |
 | `Reply.NotFound()` | A 404 problem |
 | `Reply.Problem(problem)` | An error that you describe: see [Your own problems](#your-own-problems) |
-
-`Reply.Html` needs `using Merlin.Plume.Extensions;`.
 
 ### Files
 

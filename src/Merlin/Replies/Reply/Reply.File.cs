@@ -26,13 +26,18 @@ public abstract partial record class Reply
 	/// </remarks>
 	/// <param name="root">Folder the file must be in.</param>
 	/// <param name="path">Path of the file, relative to <paramref name="root"/>.</param>
-	/// <param name="contentType">Value of the Content-Type header, or <see langword="null"/> to choose it from the file's
+	/// <param name="contentType">Value of the Content-Type header - leave it out to choose it from the file's
 	/// extension (<c>application/octet-stream</c> if the extension is unknown).</param>
-	/// <param name="downloadName">File name the browser should save the file as, or <see langword="null"/> to send no
+	/// <param name="downloadName">File name the browser should save the file as - leave it out to send no
 	/// Content-Disposition header.</param>
 	/// <returns>A file reply, or a <see cref="HttpKind.NotFound"/> failure if the path is not a file under
 	/// <paramref name="root"/>: it is outside the root, a folder, missing or not a valid path.</returns>
-	public static Result<Reply> File(string root, string path, string? contentType = null, string? downloadName = null)
+	public static Result<Reply> File(
+		string root,
+		string path,
+		Maybe<string> contentType = default,
+		Maybe<string> downloadName = default
+	)
 	{
 		string full;
 		long length;
@@ -60,7 +65,7 @@ public abstract partial record class Reply
 			return FileNotFound();
 		}
 
-		var reply = new FileReply(full, contentType ?? ContentTypeFor(full));
+		var reply = new FileReply(full, contentType.UnwrapOrElse(() => ContentTypeFor(full)));
 		var headers = reply.Headers.SetItem("Content-Length", length.ToString(CultureInfo.InvariantCulture));
 		return reply with { Headers = WithDownloadName(headers, downloadName) };
 	}
@@ -75,10 +80,10 @@ public abstract partial record class Reply
 	/// </remarks>
 	/// <param name="content">Stream to write, from its current position.</param>
 	/// <param name="contentType">Value of the Content-Type header.</param>
-	/// <param name="downloadName">File name the browser should save the content as, or <see langword="null"/> to send no
+	/// <param name="downloadName">File name the browser should save the content as - leave it out to send no
 	/// Content-Disposition header.</param>
 	/// <returns>A stream reply.</returns>
-	public static Result<Reply> File(Stream content, string contentType, string? downloadName = null)
+	public static Result<Reply> File(Stream content, string contentType, Maybe<string> downloadName = default)
 	{
 		var reply = new StreamReply(content, contentType);
 		return reply with { Headers = WithDownloadName(reply.Headers, downloadName) };
@@ -105,17 +110,20 @@ public abstract partial record class Reply
 	/// Add an attachment Content-Disposition header with a file name, encoded per RFC 6266.
 	/// </summary>
 	/// <param name="headers">Reply headers.</param>
-	/// <param name="downloadName">File name, or <see langword="null"/> or empty to add nothing.</param>
+	/// <param name="downloadName">File name - nothing is added if it is missing or empty.</param>
 	/// <returns>The headers, with Content-Disposition set if there is a name.</returns>
-	private static ImmutableDictionary<string, string> WithDownloadName(ImmutableDictionary<string, string> headers, string? downloadName)
+	private static ImmutableDictionary<string, string> WithDownloadName(
+		ImmutableDictionary<string, string> headers,
+		Maybe<string> downloadName
+	)
 	{
-		if (string.IsNullOrEmpty(downloadName))
+		if (downloadName is not Some<string>({ Length: > 0 } name))
 		{
 			return headers;
 		}
 
 		var disposition = new ContentDispositionHeaderValue("attachment");
-		disposition.SetHttpFileName(downloadName);
+		disposition.SetHttpFileName(name);
 		return headers.SetItem("Content-Disposition", disposition.ToString());
 	}
 }

@@ -7,4 +7,4 @@ namespace Merlin.Routes.Templates;
 /// Matches the rest of the path, e.g. <c>{path:*}</c> - must be the last segment.
 /// </summary>
 /// <param name="Name">Parameter name.</param>
-public sealed record class CatchAll(string Name) : Segment;
+internal sealed record class CatchAll(string Name) : Segment;

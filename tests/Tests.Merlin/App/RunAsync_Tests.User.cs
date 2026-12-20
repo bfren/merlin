@@ -9,7 +9,7 @@ using Wrap;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// The user comes from ASP.NET middleware, or a hook passes it on with <c>req with { User = … }</c> (issue #104).

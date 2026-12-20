@@ -8,4 +8,4 @@ namespace Merlin.Routes.Templates;
 /// </summary>
 /// <param name="Name">Parameter name.</param>
 /// <param name="Type">Parameter type.</param>
-public sealed record class OptionalParam(string Name, ParamType Type) : Segment;
+internal sealed record class OptionalParam(string Name, ParamType Type) : Segment;

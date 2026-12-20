@@ -15,7 +15,7 @@
 
 Most pages start with a whole `Program.cs`. The shorter examples below it add to that file:
 
-- routes, methods and other statements go above `await app.StartAsync();`
+- routes, methods and other statements go above `await app.RunAsync();`
 - types, such as records and classes, go at the end of the file
 
 All the examples on a page work together, so you can add as many as you like.

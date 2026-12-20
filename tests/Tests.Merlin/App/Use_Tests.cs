@@ -248,7 +248,7 @@ public partial class Use_Tests
 		}
 
 		[Fact]
-		public async Task Use_After_StartAsync_Throws()
+		public async Task Use_After_RunAsync_Throws()
 		{
 			// Arrange
 			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => Reply.Text(Rnd.Str)));
@@ -262,7 +262,7 @@ public partial class Use_Tests
 		}
 
 		[Fact]
-		public async Task Use_During_StartAsync_Throws()
+		public async Task Use_During_RunAsync_Throws()
 		{
 			// Arrange
 			App? app = null;

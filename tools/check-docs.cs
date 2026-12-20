@@ -8,7 +8,7 @@
 //
 // How it reads a page that has C# on it:
 //
-// - A csharp block with "await app.StartAsync();" is a whole Program.cs, and starts a new app. Later blocks add to
+// - A csharp block with "await app.RunAsync();" is a whole Program.cs, and starts a new app. Later blocks add to
 //   it: types go at the end of the file, and anything else goes above that line.
 // - If the line above a block starts with a file name, such as `Views/Views.cs`, the block is that file.
 // - If the line below an added block has `using X;` in it, the app gets that using as well.
@@ -24,7 +24,7 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 
 const string start =
-	"await app.StartAsync();";
+	"await app.RunAsync();";
 
 const string program =
 	"MyApp/Program.cs";

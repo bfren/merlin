@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	public class Unmatched
 	{

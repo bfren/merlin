@@ -80,7 +80,7 @@ foreach (var path in paths)
 	Row($"Router.Match(GET, {path})", () => app.Router.Match(Method.Get, path));
 }
 
-// the delegate StartAsync gives Kestrel, made once, so calling it allocates nothing of its own
+// the delegate RunAsync gives Kestrel, made once, so calling it allocates nothing of its own
 var adapter = (RequestDelegate)typeof(App)
 	.GetMethod("CreateAdapter", BindingFlags.NonPublic | BindingFlags.Instance)!
 	.Invoke(app, [logger])!;

@@ -33,5 +33,5 @@ Planned: #133.
 
 ## Decisions
 
-- **Registration errors throw where they happen, one at a time, and aren't collected into a list for `StartAsync`** ([#53](https://github.com/bfren/merlin/issues/53)). The stack trace then points at the `Map` call that is wrong. One error causes others (a rejected template leaves its route out), so only the first in a list could be trusted. `Map` after `StartAsync` has to throw anyway, so a list would be a second mechanism.
+- **Registration errors throw where they happen, one at a time, and aren't collected into a list for `RunAsync`** ([#53](https://github.com/bfren/merlin/issues/53)). The stack trace then points at the `Map` call that is wrong. One error causes others (a rejected template leaves its route out), so only the first in a list could be trusted. `Map` after `RunAsync` has to throw anyway, so a list would be a second mechanism.
 - **An analyzer checks handlers against templates, not typed overloads such as `.Get<int>((req, id) => …)`** ([#54](https://github.com/bfren/merlin/issues/54)). The compiler sees a template only as a string, so overloads could compare the types only when the app starts, and would need a sync and an async form for every HTTP method and number of parameters.

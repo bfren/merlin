@@ -8,4 +8,4 @@ namespace Merlin.Domain;
 /// </summary>
 // both are kept as they are, so that the adapter calls a synchronous handler without a Task or an await, which saves
 // 88 B for every request (docs/performance-report.md, change 6)
-public readonly union RequestHandler(Handler, HandlerAsync);
+internal readonly union RequestHandler(Handler, HandlerAsync);

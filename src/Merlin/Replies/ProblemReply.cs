@@ -17,20 +17,40 @@ namespace Merlin.Replies;
 
 /// <summary>
 /// A reply that writes an RFC 9457 problem as <c>application/problem+json</c> - create one with
-/// <see cref="Reply.Problem(Problem, IReadOnlyDictionary{string, JsonElement}?)"/>, which checks the extension members and sets
-/// the status.
+/// <see cref="Reply.Problem(Problem, IReadOnlyDictionary{string, JsonElement})"/>, which checks the extension members.
 /// </summary>
-/// <param name="Content">Problem to write.</param>
-/// <param name="Additional">Extension members (RFC 9457 section 3.2), written after the standard members: each key as it is,
-/// whatever naming or dictionary key policy is used, and each value as the JSON it holds.</param>
-public sealed record class ProblemReply(Problem Content, IReadOnlyDictionary<string, JsonElement> Additional) :
-	Reply("application/problem+json")
+public sealed record class ProblemReply : Reply
 {
+	/// <summary>
+	/// Gets the problem to write.
+	/// </summary>
+	public Problem Content { get; }
+
+	/// <summary>
+	/// Gets the extension members (RFC 9457 section 3.2), written after the standard members: each key as it is,
+	/// whatever naming or dictionary key policy is used, and each value as the JSON it holds.
+	/// </summary>
+	public IReadOnlyDictionary<string, JsonElement> Additional { get; }
+
+	/// <summary>
+	/// Create a reply that writes <paramref name="content"/> and <paramref name="additional"/>, with the problem's
+	/// status - internal, so every problem reply goes through the checks in <c>Reply.Problem</c>.
+	/// </summary>
+	/// <param name="content">Problem to write.</param>
+	/// <param name="additional">Extension members, already checked.</param>
+	internal ProblemReply(Problem content, IReadOnlyDictionary<string, JsonElement> additional) :
+		base("application/problem+json")
+	{
+		Content = content;
+		Additional = additional;
+		Status = Domain.Status.Wrap(content.Status);
+	}
+
 	/// <summary>
 	/// Create a reply that writes <paramref name="content"/> with no extension members.
 	/// </summary>
 	/// <param name="content">Problem to write.</param>
-	public ProblemReply(Problem content) :
+	internal ProblemReply(Problem content) :
 		this(content, ImmutableDictionary<string, JsonElement>.Empty)
 	{ }
 

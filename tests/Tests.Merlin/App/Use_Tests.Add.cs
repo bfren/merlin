@@ -110,7 +110,7 @@ public partial class Use_Tests
 		}
 
 		[Fact]
-		public async Task After_StartAsync_Throws_Without_Calling_Add()
+		public async Task After_RunAsync_Throws_Without_Calling_Add()
 		{
 			// Arrange
 			var called = false;

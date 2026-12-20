@@ -32,7 +32,7 @@ public sealed partial class App
 	/// </remarks>
 	/// <param name="use">Adds the middleware to the app's pipeline, called once when the app starts.</param>
 	/// <returns>This app, so calls can be chained.</returns>
-	/// <exception cref="InvalidOperationException"><see cref="StartAsync"/> has been called.</exception>
+	/// <exception cref="InvalidOperationException"><see cref="RunAsync"/> has been called.</exception>
 	public App Use(Action<IApplicationBuilder> use)
 	{
 		EnsureNotStarted();
@@ -58,7 +58,7 @@ public sealed partial class App
 	/// <param name="add">Adds the services the middleware needs, called straight away.</param>
 	/// <param name="use">Adds the middleware to the app's pipeline, called once when the app starts.</param>
 	/// <returns>This app, so calls can be chained.</returns>
-	/// <exception cref="InvalidOperationException"><see cref="StartAsync"/> has been called.</exception>
+	/// <exception cref="InvalidOperationException"><see cref="RunAsync"/> has been called.</exception>
 	public App Use(Action<IServiceCollection> add, Action<IApplicationBuilder> use)
 	{
 		EnsureNotStarted();
