@@ -222,6 +222,8 @@ Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app runnin
 
 ### Testing a check on every route
 
-If every route needs a check, such as `Hook.Csrf()`, [add it to the app's router](hooks.md#using-hooks), so that a new route can't be left out. To test that it stays there, send a request to a path that doesn't exist, such as `/nowhere`. Only the router's hooks run when no route matches, so the check should still refuse the request. If someone moves the hook to a group, the reply becomes a 404 and the test fails.
+If every route needs a check, such as `Hook.Csrf()`, [add it to the app's router](hooks.md#using-hooks), so that a new route can't be left out. To test that it stays there, send a request that the check refuses to a path that doesn't exist, such as `/nowhere`. Only the router's hooks run when no route matches, so the request should still be refused. If someone moves the hook to a group, the reply becomes a 404 and the test fails.
+
+For `Hook.Csrf()`, that request is a POST with the header `Sec-Fetch-Site: cross-site`, and the reply is a 403. A GET is never refused, so it gets a 404 wherever the hook is.
 
 Next: [Running and deploying](running.md).
