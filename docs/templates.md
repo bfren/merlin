@@ -161,6 +161,22 @@ Writing a `Result<T>` directly is also a build error. Deal with a failure in the
 
 Dates and numbers are written in the app's display culture, which is Wrap's `F.DisplayCulture`. To choose how one looks, give a format, as in `{~ post.Date:yyyy-MM-dd ~}`.
 
+### Attributes that are only there sometimes
+
+In HTML, `selected="False"` still means selected, so an attribute like that has to be left out when it doesn't apply. `H.Attr` writes an attribute only when it is needed:
+
+```html
+<option value="{~ choice ~}"{~ H.Attr("selected", choice == current) ~}>{~ choice ~}</option>
+<input name="type"{~ H.Attr("hx-get", reload) ~}>
+```
+
+- With a `bool`, it writes the name on its own, or nothing for `false`.
+- With a `Maybe<string>`, it writes the name and the encoded value in quotes, or nothing for `None`. A plain `string` is always written, even when it is empty.
+
+`H.Attr` writes the space before the attribute, so don't leave one before the tag.
+
+Some attributes, such as `aria-expanded`, need the text `true` or `false`. Don't give `H.Attr` a `bool` for those: write `aria-expanded="{~ isOpen ? "true" : "false" ~}"`.
+
 ## HTML in C#
 
 For a small piece of HTML, you don't need a template. `H.Of` makes `Html` from a string, and encodes its values:
@@ -177,10 +193,11 @@ This needs `using Merlin.Plume;`. A template can write it with `{~ Parts.Badge("
 
 ## Safety
 
-Merlin encodes every value, so text from a user can't add HTML to the page. There are three things it can't do for you:
+Merlin encodes every value, so text from a user can't add HTML to the page. There are four things it can't do for you:
 
 - **Links.** Encoding doesn't make an address safe. In `href="{~ url ~}"`, a value from a user could start with `javascript:`, so check it first.
 - **Attributes, scripts and styles.** Put quotes around a value in an attribute, and don't write values inside `<script>` or `<style>`.
+- **Attribute names.** `H.Attr` encodes the value but not the name, so a name must never come from a user.
 - **`H.Raw(html)`** writes a string without encoding it. Only use it for HTML you trust.
 
 ## Where templates live
