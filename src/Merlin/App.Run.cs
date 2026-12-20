@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
@@ -21,7 +22,45 @@ public sealed partial class App
 	/// <returns>A task that completes when the application shuts down.</returns>
 	/// <exception cref="InvalidOperationException">The app has already been started, an endpoint class could not be resolved
 	/// (e.g. it is not registered as a singleton), or <see cref="Use(Action{IApplicationBuilder})"/> was called while the app was starting.</exception>
-	public Task RunAsync()
+	/// <exception cref="System.IO.IOException">An address the app should listen on is already in use.</exception>
+	public Task RunAsync() =>
+		CreateWebApp().RunAsync();
+
+	/// <summary>
+	/// Start the app as <see cref="RunAsync"/> does, but return once it is listening and not when it shuts down,
+	/// e.g. for a test.
+	/// </summary>
+	/// <remarks>
+	/// The app runs only while the process does, so a program that ends with this stops straight away:
+	/// use <see cref="RunAsync"/> there.
+	/// </remarks>
+	/// <returns>The running app, once it is listening for requests: dispose it to stop it.</returns>
+	/// <exception cref="InvalidOperationException">The app has already been started, an endpoint class could not be resolved
+	/// (e.g. it is not registered as a singleton), or <see cref="Use(Action{IApplicationBuilder})"/> was called while the app was starting.</exception>
+	/// <exception cref="System.IO.IOException">An address the app should listen on is already in use.</exception>
+	public async Task<Running> StartAsync()
+	{
+		var web = CreateWebApp();
+		try
+		{
+			await web.StartAsync();
+			return new(web);
+		}
+		catch
+		{
+			await web.DisposeAsync();
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Build the host and set it up to handle requests, without starting it: everything <see cref="RunAsync"/> and
+	/// <see cref="StartAsync"/> share.
+	/// </summary>
+	/// <returns>The host, ready to start.</returns>
+	/// <exception cref="InvalidOperationException">The app has already been started, an endpoint class could not be resolved
+	/// (e.g. it is not registered as a singleton), or <see cref="Use(Action{IApplicationBuilder})"/> was called while the app was starting.</exception>
+	private WebApplication CreateWebApp()
 	{
 		// may as well check though it would be an odd thing to do!
 		if (started)
@@ -53,7 +92,45 @@ public sealed partial class App
 		// add Merlin's request handler
 		web.Run(CreateAdapter(web.Logger));
 
-		// run app
-		return web.RunAsync();
+		return web;
+	}
+
+	/// <summary>
+	/// An app that is listening for requests, until it is disposed.
+	/// </summary>
+	public sealed class Running : IAsyncDisposable
+	{
+		private readonly WebApplication web;
+
+		private bool disposed;
+
+		/// <summary>
+		/// Gets the first address the app is listening on, with the port it was given if it asked for port <c>0</c>.
+		/// </summary>
+		public Uri Address { get; }
+
+		/// <summary>
+		/// Wrap a host that has been started.
+		/// </summary>
+		/// <param name="web">Host, which is stopped and disposed with this.</param>
+		internal Running(WebApplication web) =>
+			(this.web, Address) = (web, new(web.Urls.First()));
+
+		/// <summary>
+		/// Stop the app, wait for its background services to stop, then dispose it and its services.
+		/// </summary>
+		/// <returns>A task that completes when the app has stopped and been disposed, or straight away if this has already
+		/// been called.</returns>
+		public async ValueTask DisposeAsync()
+		{
+			if (disposed)
+			{
+				return;
+			}
+
+			disposed = true;
+			await web.StopAsync();
+			await web.DisposeAsync();
+		}
 	}
 }
