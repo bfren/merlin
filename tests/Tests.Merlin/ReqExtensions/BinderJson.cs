@@ -2,6 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Merlin.ReqExtensions_Tests;
@@ -175,5 +176,11 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(ValueDto<string>), TypeInfoPropertyName = "StringValueDto")]
 [JsonSerializable(typeof(DatesDto))]
 [JsonSerializable(typeof(AttributesDto))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(Dictionary<string, string[]>))]
+[JsonSerializable(typeof(JsonObject))]
+[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(ValueDto<uint>), TypeInfoPropertyName = "UintValueDto")]
 public partial class BinderJson : JsonSerializerContext;

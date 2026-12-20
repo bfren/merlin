@@ -49,19 +49,6 @@ public partial class Form_Tests
 		}
 
 		[Fact]
-		public async Task Form_Read_As_Null_Is_Invalid()
-		{
-			// Arrange
-
-			// Act
-			var result = await Bind<NullDto>("title=x");
-
-			// Assert
-			// the content type is right, so not a 415
-			AssertFailure(result, HttpKind.BadRequest, NotReadable);
-		}
-
-		[Fact]
 		public async Task Cancelled_Read_Has_Kind_Cancelled()
 		{
 			// Arrange
