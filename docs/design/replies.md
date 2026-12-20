@@ -7,3 +7,4 @@ Merlin has text, HTML, JSON, file and stream replies, and `EmptyReply` for a rep
 ## Decisions
 
 - **An app can't map failures to replies** ([#46](https://github.com/bfren/merlin/issues/46)). A failure gives its own status, through `HttpKind`. A mapping would need a branch for each failure, away from where the failure is defined, and `Reply.Error` is static and called from hooks, where a mapping held on `App` wouldn't apply. For another status, or its own headers or body, a handler returns a `Reply`.
+- **Templates have no syntax for an attribute that is only there sometimes** ([#186](https://github.com/bfren/merlin/issues/186)). The generator would have to start parsing HTML, so a helper, `H.Attr`, writes it instead.
