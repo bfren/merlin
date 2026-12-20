@@ -50,5 +50,27 @@ public partial class RunAsync_Tests
 			var ex = Assert.IsType<InvalidOperationException>(result);
 			Assert.Equal("You can only start the application once.", ex.Message);
 		}
+
+		[Fact]
+		public void Setup_That_Throws_Disposes_Services()
+		{
+			// Arrange
+			var log = new List<string>();
+			var app = TestApp.Create();
+			app.Builder.Services.AddSingleton(log).AddSingleton<StartAsync_Tests.Disposed>();
+			app.Use(b =>
+			{
+				_ = b.ApplicationServices.GetRequiredService<StartAsync_Tests.Disposed>();
+				throw new InvalidOperationException(Rnd.Str);
+			});
+
+			// Act
+			var result = Record.Exception(() => { _ = app.RunAsync(); });
+
+			// Assert
+			Assert.IsType<InvalidOperationException>(result);
+			// RunAsync only disposes the app once it has run, so a service made while setting it up has to be disposed too
+			Assert.Equal(["disposed"], log);
+		}
 	}
 }

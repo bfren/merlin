@@ -89,4 +89,26 @@ public class StartAsync_Tests
 		// the caller gets no Running to dispose, so StartAsync has to do it, as RunAsync does
 		Assert.Equal(["disposed"], log);
 	}
+
+	[Fact]
+	public async Task Setup_That_Throws_Disposes_Services()
+	{
+		// Arrange
+		var log = new List<string>();
+		var app = TestApp.Create();
+		app.Builder.Services.AddSingleton(log).AddSingleton<Disposed>();
+		app.Use(b =>
+		{
+			_ = b.ApplicationServices.GetRequiredService<Disposed>();
+			throw new InvalidOperationException(Rnd.Str);
+		});
+
+		// Act
+		var result = await Record.ExceptionAsync(app.StartAsync);
+
+		// Assert
+		Assert.IsType<InvalidOperationException>(result);
+		// the app is built before it is set up, so a service made by then has to be disposed too
+		Assert.Equal(["disposed"], log);
+	}
 }

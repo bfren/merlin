@@ -83,25 +83,34 @@ public sealed partial class App
 		// build application and lock routes (no mapping once the application has started) -
 		// locking routes also resolves endpoint classes, so each route has a Handler or a HandlerAsync
 		var web = Builder.Build();
-		Router.Lock(web.Services, Builder.Services);
-
-		// a category of its own, so the routes can be turned on without the rest of the debug log
-		var log = web.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Merlin.Routes");
-		foreach (var (method, template) in Router.Mapped)
+		try
 		{
-			LogRoute(log, method.Value, template);
-		}
+			Router.Lock(web.Services, Builder.Services);
 
-		// add ASP.NET Core middleware from Use(), in the order it was added
-		foreach (var b in middlewareBuilders)
+			// a category of its own, so the routes can be turned on without the rest of the debug log
+			var log = web.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Merlin.Routes");
+			foreach (var (method, template) in Router.Mapped)
+			{
+				LogRoute(log, method.Value, template);
+			}
+
+			// add ASP.NET Core middleware from Use(), in the order it was added
+			foreach (var b in middlewareBuilders)
+			{
+				b(web);
+			}
+
+			// add Merlin's request handler
+			web.Run(CreateAdapter(web.Logger));
+
+			return web;
+		}
+		catch
 		{
-			b(web);
+			// nothing else has the app yet, so dispose it here, or services made while setting it up are never disposed
+			((IDisposable)web).Dispose();
+			throw;
 		}
-
-		// add Merlin's request handler
-		web.Run(CreateAdapter(web.Logger));
-
-		return web;
 	}
 
 	/// <summary>
