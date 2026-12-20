@@ -181,6 +181,8 @@ public class Csrf_Tests
 		Assert.Equal(status, (int)response.StatusCode);
 	}
 
+	// the check is opt-in, so that an app's code shows what it does. Always on, it would refuse a front end on another
+	// origin unless the CORS policy allows it with credentials (#185)
 	[Fact]
 	public async Task Group_Hook_Checks_Only_The_Group()
 	{
