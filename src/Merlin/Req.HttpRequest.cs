@@ -4,7 +4,9 @@
 using System.IO.Pipelines;
 using System.Threading.Tasks;
 using Merlin.Domain;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Merlin;
 
@@ -48,6 +50,14 @@ public sealed partial record class Req
 	/// <inheritdoc cref="HttpRequestJsonExtensions.HasJsonContentType(HttpRequest)"/>
 	internal bool HasJsonContentType() =>
 		http.Request.HasJsonContentType();
+
+	/// <summary>
+	/// Ask ASP.NET Core's <see cref="ICsrfProtection"/> whether to allow the request.
+	/// </summary>
+	/// <returns><see langword="false"/> if another site made a browser send the request and it could change something.</returns>
+	// here, not in the hook, because the check needs the whole HttpContext (#104)
+	internal async ValueTask<bool> IsCsrfSafeAsync() =>
+		(await http.RequestServices.GetRequiredService<ICsrfProtection>().ValidateAsync(http)).IsAllowed;
 
 	/// <inheritdoc cref="HttpRequest.ReadFormAsync(System.Threading.CancellationToken)"/>
 	internal Task<IFormCollection> ReadFormAsync() =>
