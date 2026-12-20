@@ -172,6 +172,23 @@ public class Aot_Tests(RunningApp app) : IClassFixture<RunningApp>
 		Assert.Contains("\"detail\":\"No such item.\"", body, StringComparison.Ordinal);
 	}
 
+	// the hook gets ASP.NET Core's check from the app's services
+	[Theory]
+	[InlineData("same-origin", HttpStatusCode.OK)]
+	[InlineData("cross-site", HttpStatusCode.Forbidden)]
+	public async Task Csrf_Hook_Refuses_Another_Site(string site, HttpStatusCode expected)
+	{
+		// Arrange
+		using var request = new HttpRequestMessage(HttpMethod.Post, "/csrf");
+		request.Headers.Add("Sec-Fetch-Site", site);
+
+		// Act
+		using var response = await app.Client.SendAsync(request, Cancellation);
+
+		// Assert
+		Assert.Equal(expected, response.StatusCode);
+	}
+
 	private async Task<string> PostAsync(string path, HttpContent content)
 	{
 		using var response = await app.Client.PostAsync(path, content, Cancellation);

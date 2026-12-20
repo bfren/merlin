@@ -79,6 +79,9 @@ public sealed class RunningApp : IAsyncLifetime
 							let page = Views.Page(title, [new("<Pen>", 12), new("Cup", 1)], 13, M.None)
 							from reply in Reply.Html(page)
 							select reply)
+			.Map("/csrf")
+				.Use(Hook.Csrf())
+				.Post(_ => Reply.Text("changed"))
 			.Map("/missing")
 				.Get(_ => R.Fail("No such item.").WithKind(HttpKind.NotFound));
 

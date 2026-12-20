@@ -117,7 +117,7 @@ app.Router
                      });
 ```
 
-Read it back with `req.Cookie<string>("theme")`. A reply holds one value for each header, so it can set one cookie.
+Read it back with `req.Cookie<string>("theme")`. A reply holds one value for each header, so it can set one cookie. Any cookies that [middleware](hooks.md#aspnet-core-middleware) has set are sent as well.
 
 To set the same header on many replies, use a [hook](hooks.md#standard-hooks).
 

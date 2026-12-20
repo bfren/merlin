@@ -240,6 +240,27 @@ public partial class RunAsync_Tests
 			Assert.Null(done.Exception);
 		}
 
+		// a reply adds its cookies to middleware's (#185), so the error reply must drop the one and keep the other
+		[Fact]
+		public async Task Error_Reply_Keeps_Only_Cookie_Set_Before_Merlin_When_Reply_Fails()
+		{
+			// Arrange
+			var value = $"a={Rnd.Str}";
+			var failing = new FailingBodyReply(Rnd.Str);
+			await using var host = await TestHost.StartAsync(
+				r => r.Map("/").Get(_ => failing with { Headers = failing.Headers.Add("Set-Cookie", $"b={Rnd.Str}") }),
+				services: TestHost.BeforeMerlin(ctx => ctx.Response.Headers.SetCookie = value)
+			);
+
+			// Act
+			var (response, _, done) = await host.SendAsync(Method.Get, "/");
+
+			// Assert
+			Assert.Equal(500, (int)response.StatusCode);
+			Assert.Equal(value, Assert.Single(response.Headers.GetValues("Set-Cookie")));
+			Assert.Null(done.Exception);
+		}
+
 		/// <summary>
 		/// A reply whose body writes some bytes without flushing them, then fails, as a JSON converter that throws part
 		/// way through would.
