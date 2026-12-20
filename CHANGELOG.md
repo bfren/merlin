@@ -9,6 +9,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 ### Added
 
 - A skill for coding agents, such as Claude Code, so that they write Merlin apps the way the docs do: [Agent skill](README.md#agent-skill) says how to install it. The full skill is in the NuGet package, so it matches the version of Merlin that an app uses (#84, #196).
+- `app.StartAsync()` starts an app and returns once it is listening, with its address, so a test can send it requests: [Testing](docs/testing.md#testing-the-whole-app) shows how. Before 1.0.0-rc.1 this was the name of `RunAsync`, so if you are moving from a beta, change `await app.StartAsync()` in `Program.cs` to `await app.RunAsync()`, or the app will stop as soon as it starts (#195).
+- The app's routes are logged at debug level when it starts, in the `Merlin.Routes` category: [Routing](docs/routing.md#listing-your-routes) says how to see them (#195).
 
 ## [1.0.0-rc.2] - 2026-12-20
 

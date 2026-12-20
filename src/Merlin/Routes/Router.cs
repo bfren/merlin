@@ -29,6 +29,12 @@ public sealed partial class Router
 		[with(StringComparer.Ordinal)];
 
 	/// <summary>
+	/// Gets the method and template of each route, for the log.
+	/// </summary>
+	internal HashSet<(Method Method, string Template)> Mapped { get; } =
+		[];
+
+	/// <summary>
 	/// Gets the param types available to route templates - add custom types before mapping routes that use them.
 	/// </summary>
 	public ParamTypes Types { get; } =

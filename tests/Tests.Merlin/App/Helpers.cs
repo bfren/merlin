@@ -9,32 +9,27 @@ using Merlin.Domain;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Merlin.App_Tests;
 
 /// <summary>
 /// Runs a real <see cref="App"/> on Kestrel, on a free loopback port, so the adapter in
-/// <see cref="App.RunAsync"/> is tested without changing it. Records what is logged and,
+/// <see cref="App"/> is tested without changing it. Records what is logged and,
 /// for each request, how many body bytes the adapter wrote and whether it threw.
 /// </summary>
 internal sealed class TestHost : IAsyncDisposable
 {
-	public sealed record class LogEntry(string Category, LogLevel Level, string Message, Exception? Exception);
+	public sealed record class LogEntry(string Category, LogLevel Level, string Message, Exception? Exception, object? State);
 
 	/// <summary>
 	/// What the server saw of a request once the adapter had finished with it.
 	/// </summary>
 	public sealed record class Done(string Method, string Path, long BodyBytes, bool Aborted, Exception? Exception);
 
-	private readonly Task run;
-
-	private readonly IHostApplicationLifetime lifetime;
+	private readonly App.Running running;
 
 	public App App { get; }
 
@@ -47,8 +42,8 @@ internal sealed class TestHost : IAsyncDisposable
 	/// </summary>
 	public ChannelReader<Done> Completed { get; }
 
-	private TestHost(App app, Task run, IHostApplicationLifetime lifetime, Uri address, ConcurrentQueue<LogEntry> logs, ChannelReader<Done> completed) =>
-		(App, this.run, this.lifetime, Client, Logs, Completed) = (app, run, lifetime, new() { BaseAddress = address }, logs, completed);
+	private TestHost(App app, App.Running running, ConcurrentQueue<LogEntry> logs, ChannelReader<Done> completed) =>
+		(App, this.running, Client, Logs, Completed) = (app, running, new() { BaseAddress = running.Address }, logs, completed);
 
 	/// <summary>
 	/// Create an app with <see cref="Replies.TestJson"/>, add any services, set it up, map its routes and start it.
@@ -64,24 +59,11 @@ internal sealed class TestHost : IAsyncDisposable
 		var completed = Channel.CreateUnbounded<Done>();
 		app.Builder.Services.AddSingleton<IStartupFilter>(new Recorder(completed.Writer));
 
-		var started = new TaskCompletionSource<(Uri, IHostApplicationLifetime)>(TaskCreationOptions.RunContinuationsAsynchronously);
-		app.Builder.Services.AddHostedService(sp => new Started(sp, started));
-
 		services?.Invoke(app.Builder.Services);
 		setup?.Invoke(app);
 		map(app.Router);
-		var run = app.RunAsync();
 
-		// surface a startup exception rather than waiting forever
-		await Task.WhenAny(started.Task, run);
-		if (run.IsCompleted)
-		{
-			await run;
-			throw new InvalidOperationException("App stopped before it started.");
-		}
-
-		var (address, lifetime) = await started.Task;
-		return new(app, run, lifetime, address, logs, completed.Reader);
+		return new(app, await app.StartAsync(), logs, completed.Reader);
 	}
 
 	/// <summary>
@@ -119,8 +101,7 @@ internal sealed class TestHost : IAsyncDisposable
 	public async ValueTask DisposeAsync()
 	{
 		Client.Dispose();
-		lifetime.StopApplication();
-		await run;
+		await running.DisposeAsync();
 	}
 
 	/// <summary>
@@ -152,26 +133,6 @@ internal sealed class TestHost : IAsyncDisposable
 				});
 				next(app);
 			};
-	}
-
-	/// <summary>
-	/// Completes <paramref name="started"/> with the bound address once the server is listening.
-	/// </summary>
-	private sealed class Started(IServiceProvider sp, TaskCompletionSource<(Uri, IHostApplicationLifetime)> started) : IHostedService
-	{
-		public Task StartAsync(CancellationToken cancellationToken)
-		{
-			var lifetime = sp.GetRequiredService<IHostApplicationLifetime>();
-			_ = lifetime.ApplicationStarted.Register(() =>
-			{
-				var address = sp.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-				_ = started.TrySetResult((new(address), lifetime));
-			});
-			return Task.CompletedTask;
-		}
-
-		public Task StopAsync(CancellationToken cancellationToken) =>
-			Task.CompletedTask;
 	}
 
 	private sealed class CountingStream(Stream inner) : Stream
@@ -270,7 +231,29 @@ internal sealed class TestHost : IAsyncDisposable
 				true;
 
 			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-				logs.Enqueue(new(category, logLevel, formatter(state, exception), exception));
+				logs.Enqueue(new(category, logLevel, formatter(state, exception), exception, state));
 		}
+	}
+}
+
+/// <summary>
+/// Makes an <see cref="App"/> for tests that start it themselves.
+/// </summary>
+internal static class TestApp
+{
+	/// <summary>
+	/// Create an app that will listen on a free loopback port, and logs nothing.
+	/// </summary>
+	public static App Create() =>
+		Create("http://127.0.0.1:0");
+
+	/// <summary>
+	/// Create an app that will listen on <paramref name="urls"/>, and logs nothing.
+	/// </summary>
+	public static App Create(string urls)
+	{
+		var app = new App(["--urls", urls]);
+		app.Builder.Logging.ClearProviders();
+		return app;
 	}
 }

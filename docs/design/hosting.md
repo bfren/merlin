@@ -15,6 +15,7 @@ Expected outcomes are replies; a `Failure` means something went wrong. Every Fai
 - **Not found / method not allowed** are produced by the router as replies (404 / 405 with `Allow`), never Failures.
 - **Status from kind:** an error reply takes its status from the failure's kind, and a 4xx problem's detail is the failure's message (see [Replies](replies.md)). Context and exceptions go to the log, never to the client.
 - **A client that has gone is not an error**, and **anything thrown while handling a request becomes a Failure**: see `App.Adapter.cs`.
+- **A 5xx's message stays out of the reply**, and there is no option to show it. An app whose only users are the people who run it can show it with a hook of its own, which [Hooks](../hooks.md#showing-what-went-wrong-on-the-server) shows ([#195](https://github.com/bfren/merlin/issues/195)).
 - **Logging a Failure** uses Wrap's `logger.Log` and `logger.TryLog`, which moved there from Merlin ([#42](https://github.com/bfren/merlin/issues/42)).
 
 ## Static files
@@ -22,5 +23,6 @@ Expected outcomes are replies; a `Failure` means something went wrong. Every Fai
 Static files come from Kestrel's middleware or from Caddy, not from Merlin. A hand-written file server has to get path traversal, MIME types, `ETag` / `304`, `Range` / `206` and `HEAD` right, and none of that is the learning goal.
 
 - **In-app:** `app.Use(b => b.UseStaticFiles())`; unmatched requests fall through to Merlin (`Use_Tests.Static_Files`).
+- **`App.Json` stays internal.** Middleware that refuses a request for a static file sends HTML or text, which need no JSON options. Making them public would only help there, and can be done later without breaking anyone ([#195](https://github.com/bfren/merlin/issues/195)).
 - **Deployed:** let Caddy serve the files, so Merlin only sees dynamic requests.
 - **Kestrel stays.** It handles HTTP parsing, TLS, HTTP/2 and 3, and the limits that stop slow-client and smuggling attacks. A hand-written HTTP engine could be a second adapter beside it someday, never a replacement on the internet.

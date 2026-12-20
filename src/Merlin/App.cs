@@ -19,20 +19,20 @@ public sealed partial class App
 {
 	/// <summary>
 	/// Gets the underlying ASP.NET Core builder - use it to configure hosting (ports, logging, services)
-	/// before calling <see cref="RunAsync"/>.
+	/// before calling <see cref="RunAsync"/> or <see cref="StartAsync"/>.
 	/// </summary>
 	/// <remarks>
 	/// Merlin sets some of the builder up itself, so don't change these, or Merlin may not work as documented:
 	/// <list type="bullet">
 	/// <item><description>Kestrel's <c>AddServerHeader</c> is turned off (in the constructor), so replies carry only <c>Server: Merlin</c>.</description></item>
-	/// <item><description><see cref="RunAsync"/> turns on <c>ValidateScopes</c> and <c>ValidateOnBuild</c>, which keep endpoint classes singletons.</description></item>
-	/// <item><description><see cref="RunAsync"/> calls <c>Build()</c>, so don't call it yourself; add middleware with <see cref="Use(Action{IApplicationBuilder})"/>.</description></item>
+	/// <item><description>Starting the app turns on <c>ValidateScopes</c> and <c>ValidateOnBuild</c>, which keep endpoint classes singletons.</description></item>
+	/// <item><description>Starting the app calls <c>Build()</c>, so don't call it yourself; add middleware with <see cref="Use(Action{IApplicationBuilder})"/>.</description></item>
 	/// </list>
 	/// </remarks>
 	public WebApplicationBuilder Builder { get; }
 
 	/// <summary>
-	/// Gets the route table - map every route before calling <see cref="RunAsync"/>.
+	/// Gets the route table - map every route before calling <see cref="RunAsync"/> or <see cref="StartAsync"/>.
 	/// </summary>
 	public Router Router { get; }
 

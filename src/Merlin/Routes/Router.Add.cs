@@ -72,6 +72,9 @@ public sealed partial class Router
 
 			node.Route = new NodeRoute(template.Source, hooks, factory);
 		}
+
+		// a set, because both routes of an optional param have the same template
+		_ = Mapped.Add((method, template.Source));
 	}
 
 	/// <summary>

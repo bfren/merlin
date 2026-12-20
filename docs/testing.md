@@ -180,55 +180,7 @@ The parts of a `Req` are:
 
 ## Testing the whole app
 
-To test the routes, hooks and JSON as well, start the app and send it requests. This class starts it on a free port, and stops it when the test ends.
-
-`MyApp.Tests/TestApp.cs`:
-
-```csharp
-using Merlin;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-namespace MyApp.Tests;
-
-internal sealed class TestApp(HttpClient client, Action stop, Task run) : IAsyncDisposable
-{
-    internal HttpClient Client { get; } = client;
-
-    internal static async Task<TestApp> StartAsync()
-    {
-        var app = Site.Create(["--urls", "http://127.0.0.1:0"]);
-        var started = new TaskCompletionSource<(string Address, Action Stop)>();
-
-        app.Use(b =>
-        {
-            var lifetime = b.ApplicationServices.GetRequiredService<IHostApplicationLifetime>();
-            var addresses = b.ServerFeatures.GetRequiredFeature<IServerAddressesFeature>();
-            lifetime.ApplicationStarted.Register(() => started.SetResult((addresses.Addresses.First(), lifetime.StopApplication)));
-        });
-
-        var run = app.RunAsync();
-
-        // if the app can't start, show why instead of waiting
-        if (await Task.WhenAny(started.Task, run) == run)
-        {
-            await run;
-        }
-
-        var (address, stop) = await started.Task;
-        return new(new HttpClient { BaseAddress = new(address) }, stop, run);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        Client.Dispose();
-        stop();
-        await run;
-    }
-}
-```
+To test the routes, hooks and JSON as well, start the app and send it requests. `StartAsync` returns once the app is listening, and `await using` stops it when the test ends. Port `0` gives each test a free port, which is in `Address`.
 
 `MyApp.Tests/SiteTests.cs`:
 
@@ -240,12 +192,15 @@ namespace MyApp.Tests;
 
 public class SiteTests
 {
+    private static readonly string[] Args = ["--urls", "http://127.0.0.1:0"];
+
     [Fact]
     public async Task Post_Is_Sent_As_Json()
     {
-        await using var app = await TestApp.StartAsync();
+        await using var app = await Site.Create(Args).StartAsync();
+        using var client = new HttpClient { BaseAddress = app.Address };
 
-        var body = await app.Client.GetStringAsync("/posts/1", TestContext.Current.CancellationToken);
+        var body = await client.GetStringAsync("/posts/1", TestContext.Current.CancellationToken);
 
         Assert.Equal("""{"id":1,"title":"First post"}""", body);
     }
@@ -253,13 +208,22 @@ public class SiteTests
     [Fact]
     public async Task Missing_Post_Is_A_404()
     {
-        await using var app = await TestApp.StartAsync();
+        await using var app = await Site.Create(Args).StartAsync();
+        using var client = new HttpClient { BaseAddress = app.Address };
 
-        var response = await app.Client.GetAsync("/posts/2", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/posts/2", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }
 ```
+
+Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app running until you stop it.
+
+### Testing a check on every route
+
+If every route needs a check, such as `Hook.Csrf()`, [add it to the app's router](hooks.md#using-hooks), so that a new route can't be left out. To test that it stays there, send a request that the check refuses to a path that doesn't exist, such as `/nowhere`. Only the router's hooks run when no route matches, so the request should still be refused. If someone moves the hook to a group, the reply becomes a 404 and the test fails.
+
+For `Hook.Csrf()`, that request is a POST with the header `Sec-Fetch-Site: cross-site`, and the reply is a 403. A GET is never refused, so it gets a 404 wherever the hook is.
 
 Next: [Running and deploying](running.md).
