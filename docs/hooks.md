@@ -45,6 +45,7 @@ The app's hooks also run for a 404 or 405, when no route matches. The others don
 | `Hook.NoStore()` | Tells browsers not to keep a copy, with `Cache-Control: no-store` |
 | `Hook.CacheControl(value)` | Sets `Cache-Control` to a value of your own. Error replies are left alone, so that they aren't cached |
 | `Hook.ErrorPages(page)` | Shows browsers a page when something goes wrong: see below |
+| `Hook.Csrf()` | Refuses changes that another site makes as one of your users: see below |
 
 ### Error pages
 
@@ -68,6 +69,39 @@ curl localhost:5000/nowhere
 - **Add `Timer` and `Header` before it**, if you want their headers on error pages too.
 - **Only clients that ask for `text/html` get the page.** Browsers do when someone opens a page. `curl` and JavaScript's `fetch` don't, unless you tell them to.
 - **Only problems are replaced.** Any other reply is sent as the handler made it.
+
+### Requests from other sites
+
+If a browser signs your users in by itself, with a cookie or through a proxy, a form on another site can make changes as them. This is called cross-site request forgery, or CSRF. `Hook.Csrf` refuses those requests with a 403:
+
+```csharp
+app.Router.Group("/settings")
+    .Use(Hook.Csrf())
+    .Map("/name")
+        .Post(_ => Reply.Text("Saved"));
+```
+
+```bash
+curl -X POST -H "Sec-Fetch-Site: same-origin" localhost:5000/settings/name
+# Saved
+
+curl -X POST -H "Sec-Fetch-Site: cross-site" localhost:5000/settings/name
+# {"title":"Forbidden","status":403,"detail":"Requests from other sites are not allowed."}
+```
+
+Browsers say where a request came from in the `Sec-Fetch-Site` header, or `Origin` in older ones. The hook uses [ASP.NET Core's check](https://learn.microsoft.com/aspnet/core/security/anti-request-forgery) of those headers, so your pages and forms don't need a token.
+
+- **A GET is never refused**, so a GET handler must not change anything.
+- **A subdomain is another site.** To let another origin in, allow it with credentials in your default [CORS policy](#aspnet-core-middleware), using `WithOrigins` and `AllowCredentials`.
+- **A request with neither header is allowed**, such as one from `curl`.
+
+If [a proxy handles HTTPS](running.md#behind-caddy), the app sees plain HTTP, so older browsers get a 403. To fix that, let the proxy say that the request came over HTTPS:
+
+```csharp
+app.Use(b => b.UseForwardedHeaders(new() { ForwardedHeaders = ForwardedHeaders.XForwardedProto }));
+```
+
+This needs `using Microsoft.AspNetCore.HttpOverrides;`. It only trusts a proxy on the same machine: for any other, [add its address](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer).
 
 ## Writing a hook
 
