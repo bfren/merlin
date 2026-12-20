@@ -5,8 +5,6 @@ using Merlin;
 using Merlin.Domain;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wrap;
 using Wrap.Extensions;
@@ -21,8 +19,8 @@ namespace AotSmoke;
 /// </summary>
 public sealed class RunningApp : IAsyncLifetime
 {
-	private Func<Task> stop =
-		() => Task.CompletedTask;
+	private Func<ValueTask> stop =
+		() => ValueTask.CompletedTask;
 
 	public HttpClient Client { get; } =
 		new();
@@ -33,10 +31,6 @@ public sealed class RunningApp : IAsyncLifetime
 		app.Builder.WebHost.UseUrls("http://127.0.0.1:0");
 		_ = app.Builder.Logging.SetMinimumLevel(LogLevel.Error); // the problem reply test logs a warning on purpose
 
-		var started = new TaskCompletionSource<(Uri, IHostApplicationLifetime)>(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		_ = app.Builder.Services.AddHostedService(sp => new Started(sp, started));
 		_ = app.Register<Greeter>();
 
 		app.Router.Use(next => async req =>
@@ -85,23 +79,9 @@ public sealed class RunningApp : IAsyncLifetime
 			.Map("/missing")
 				.Get(_ => R.Fail("No such item.").WithKind(HttpKind.NotFound));
 
-		var run = app.RunAsync();
-
-		// surface a startup exception rather than waiting forever
-		_ = await Task.WhenAny(started.Task, run);
-		if (run.IsCompleted)
-		{
-			await run;
-			throw new InvalidOperationException("The app stopped before it started.");
-		}
-
-		var (address, lifetime) = await started.Task;
-		Client.BaseAddress = address;
-		stop = () =>
-		{
-			lifetime.StopApplication();
-			return run;
-		};
+		var running = await app.StartAsync();
+		Client.BaseAddress = running.Address;
+		stop = running.DisposeAsync;
 	}
 
 	public async ValueTask DisposeAsync()
