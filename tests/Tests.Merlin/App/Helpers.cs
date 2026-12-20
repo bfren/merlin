@@ -20,7 +20,7 @@ namespace Merlin.App_Tests;
 
 /// <summary>
 /// Runs a real <see cref="App"/> on Kestrel, on a free loopback port, so the adapter in
-/// <see cref="App.StartAsync"/> is tested without changing it. Records what is logged and,
+/// <see cref="App.RunAsync"/> is tested without changing it. Records what is logged and,
 /// for each request, how many body bytes the adapter wrote and whether it threw.
 /// </summary>
 internal sealed class TestHost : IAsyncDisposable
@@ -70,7 +70,7 @@ internal sealed class TestHost : IAsyncDisposable
 		services?.Invoke(app.Builder.Services);
 		setup?.Invoke(app);
 		map(app.Router);
-		var run = app.StartAsync();
+		var run = app.RunAsync();
 
 		// surface a startup exception rather than waiting forever
 		await Task.WhenAny(started.Task, run);

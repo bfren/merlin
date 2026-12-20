@@ -1,10 +1,10 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using Merlin.Replies;
+using Merlin.Plume;
 using Wrap.Testing;
 
-namespace Merlin.Plume.Extensions.ReplyExtensions_Tests;
+namespace Merlin.Replies.Reply_Tests;
 
 public partial class Html_Tests
 {

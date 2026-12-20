@@ -49,7 +49,7 @@ public class Register_Tests
 		}
 
 		[Fact]
-		public void Returns_App_Services()
+		public void Returns_App_To_Chain_Calls()
 		{
 			// Arrange
 			var app = new App([]);
@@ -58,7 +58,7 @@ public class Register_Tests
 			var result = app.Register<Greeter>();
 
 			// Assert
-			Assert.Same(app.Builder.Services, result);
+			Assert.Same(app, result);
 		}
 
 		[Fact]
@@ -86,7 +86,7 @@ public class Register_Tests
 			// Act
 			await using var host = await TestHost.StartAsync(
 				r => r.Map("/").Get<Welcomer>(w => { resolved = w; return Handler(); }),
-				setup: app => app.Register<Greeter>().AddSingleton<Welcomer>()
+				setup: app => app.Register<Greeter>().Register<Welcomer>()
 			);
 
 			// Assert
@@ -208,7 +208,7 @@ public class Register_Tests
 		}
 
 		[Fact]
-		public void Returns_App_Services()
+		public void Returns_App_To_Chain_Calls()
 		{
 			// Arrange
 			var app = new App([]);
@@ -217,7 +217,7 @@ public class Register_Tests
 			var result = app.Register<IGreeter, Greeter>();
 
 			// Assert
-			Assert.Same(app.Builder.Services, result);
+			Assert.Same(app, result);
 		}
 
 		[Fact]

@@ -10,7 +10,7 @@ using Wrap;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// Only a cancelled <see cref="HttpContext.RequestAborted"/> means the client has gone. A <c>Cancelled</c> failure

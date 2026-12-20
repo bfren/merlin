@@ -15,7 +15,7 @@ using static Merlin.Replies.Reply_Tests.Error_Tests.Status;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	public class Failures
 	{

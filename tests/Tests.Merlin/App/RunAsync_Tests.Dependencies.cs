@@ -9,7 +9,7 @@ using Wrap;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	public class Dependencies
 	{
@@ -97,7 +97,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Unregistered_Endpoint_Class_Fails_StartAsync()
+		public async Task Unregistered_Endpoint_Class_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(
@@ -113,7 +113,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Scoped_Endpoint_Class_Fails_StartAsync()
+		public async Task Scoped_Endpoint_Class_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(
@@ -174,7 +174,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Missing_Service_Fails_StartAsync()
+		public async Task Missing_Service_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(r => r.Map("/greet").Get<Greeting>(Greet));
@@ -190,7 +190,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Scoped_Service_Fails_StartAsync()
+		public async Task Scoped_Service_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(
@@ -208,7 +208,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Scope_Factory_Fails_StartAsync()
+		public async Task Scope_Factory_Fails_RunAsync()
 		{
 			// Arrange: a scope from the app's scope factory would hand out scoped services
 			Scoped? leaked = null;
@@ -232,7 +232,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Service_Provider_Fails_StartAsync()
+		public async Task Service_Provider_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(r => r.Map("/").Get<IServiceProvider>(_ => Greet(new(Rnd.Str))));
@@ -265,7 +265,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Transient_Service_Fails_StartAsync()
+		public async Task Transient_Service_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(
@@ -304,7 +304,7 @@ public partial class StartAsync_Tests
 		}
 
 		[Fact]
-		public async Task Registration_With_Missing_Dependency_Fails_StartAsync()
+		public async Task Registration_With_Missing_Dependency_Fails_RunAsync()
 		{
 			// Arrange
 			static Task<TestHost> start() => TestHost.StartAsync(
@@ -324,6 +324,6 @@ public partial class StartAsync_Tests
 // stands in for a library's AddX() extension method
 internal static class GreetingServiceCollectionExtensions
 {
-	public static IServiceCollection AddGreeting(this IServiceCollection services, StartAsync_Tests.Dependencies.Greeting greeting) =>
+	public static IServiceCollection AddGreeting(this IServiceCollection services, RunAsync_Tests.Dependencies.Greeting greeting) =>
 		services.AddSingleton(greeting);
 }

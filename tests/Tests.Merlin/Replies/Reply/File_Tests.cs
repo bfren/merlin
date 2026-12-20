@@ -335,6 +335,19 @@ public class File_Tests
 			Assert.Equal(0, fromStream.Headers.ContentDisposition.Count);
 		}
 
+		[Fact]
+		public async Task Empty_Download_Name_Sets_No_Content_Disposition()
+		{
+			// Arrange
+			var stream = new MemoryStream(Encoding.UTF8.GetBytes(Rnd.Str));
+
+			// Act
+			var (_, response, _) = await WriteAsync(Reply.File(stream, "application/pdf", downloadName: "").AssertOk());
+
+			// Assert
+			Assert.Equal(0, response.Headers.ContentDisposition.Count);
+		}
+
 		/// <summary>
 		/// Parsed rather than compared as text, so any RFC 6266 form that gives the same name passes.
 		/// </summary>

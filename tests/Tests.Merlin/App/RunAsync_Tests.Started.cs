@@ -5,7 +5,7 @@ using Merlin.Replies;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	public class Started
 	{
@@ -16,8 +16,8 @@ public partial class StartAsync_Tests
 			await using var host = await TestHost.StartAsync(r => r.Map("/").Get(_ => Reply.Text(Rnd.Str)));
 
 			// Act
-			// StartAsync isn't async, so the guard throws before a Task is returned
-			var result = Record.Exception(() => { _ = host.App.StartAsync(); });
+			// RunAsync isn't async, so the guard throws before a Task is returned
+			var result = Record.Exception(() => { _ = host.App.RunAsync(); });
 
 			// Assert
 			var ex = Assert.IsType<InvalidOperationException>(result);

@@ -6,7 +6,7 @@ using Merlin.Domain;
 
 namespace Merlin.App_Tests;
 
-public partial class StartAsync_Tests
+public partial class RunAsync_Tests
 {
 	/// <summary>
 	/// A handler that throws is a Failure: the adapter logs it with its exception and replaces it with an error reply,
