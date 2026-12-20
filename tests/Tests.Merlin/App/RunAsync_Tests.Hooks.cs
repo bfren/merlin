@@ -3,7 +3,6 @@
 
 using System.Collections.Concurrent;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.Extensions.DependencyInjection;
 using Wrap;

@@ -70,7 +70,6 @@ public partial class Analyze_Tests
 			global using System.Threading.Tasks;
 			global using Merlin;
 			global using Merlin.Domain;
-			global using Merlin.Extensions;
 			global using Merlin.Replies;
 			global using Merlin.Routes;
 			global using Merlin.Routes.Building;
