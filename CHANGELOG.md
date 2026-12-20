@@ -6,6 +6,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-20
+
 ### Added
 
 - A skill for coding agents, such as Claude Code, so that they write Merlin apps the way the docs do: [Agent skill](README.md#agent-skill) says how to install it. The full skill is in the NuGet package, so it matches the version of Merlin that an app uses (#84, #196).
@@ -71,7 +73,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.3...HEAD
+[1.0.0-rc.3]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121901...v1.0.0-rc.1
 [1.0.0-beta.26121901]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121701...v1.0.0-beta.26121901
