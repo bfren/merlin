@@ -124,6 +124,26 @@ public class Aot_Tests(RunningApp app) : IClassFixture<RunningApp>
 		Assert.Equal("Pen True 1,2", result);
 	}
 
+	// Form(), which needs no type registered for JSON
+	[Fact]
+	public async Task Every_Form_Field_Is_Read_With_Its_Files()
+	{
+		// Arrange
+		using var content = new MultipartFormDataContent
+		{
+			{ new StringContent(""), "empty" },
+			{ new StringContent("a"), "tag" },
+			{ new StringContent("b"), "tag" },
+			{ new StringContent("hello"), "notes", "notes.txt" }
+		};
+
+		// Act
+		var result = await PostAsync("/every-field", content);
+
+		// Assert
+		Assert.Equal("empty= tag=a|b notes.txt:5", result);
+	}
+
 	// the package's generator wrote the template's code
 	[Fact]
 	public async Task Plume_Template_Encodes_Its_Values_And_Tests_A_Maybe()

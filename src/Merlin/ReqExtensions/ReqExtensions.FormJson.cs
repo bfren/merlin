@@ -26,18 +26,22 @@ public static partial class ReqExtensions
 	/// </summary>
 	/// <remarks>
 	/// Values parse as they do for <see cref="Form{T}(Req, string)"/>, not as they do in a JSON body. A collection takes
-	/// every value of a repeated field, and an empty value is left out.
+	/// every value of a repeated field, and an empty value is left out. A type with no JSON properties to map fields
+	/// onto is refused, such as a dictionary, a list or a type with its own converter. Dotted names do not fill a
+	/// property that is a dictionary. Use <see cref="Form(Req)"/> to read fields whose names are not known in advance.
 	/// </remarks>
-	/// <typeparam name="T">Value type.</typeparam>
+	/// <typeparam name="T">Value type, which must be a JSON object with properties of its own.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <returns>
-	/// The bound value, or a failure if the type is not registered, the body is not a form or cannot be read
-	/// (e.g. it breaks one of the server's form or body size limits), a required field is missing or empty,
-	/// or a field cannot be converted.
+	/// The bound value, or a failure if the type is not registered or has no JSON properties, the body is not a form or
+	/// cannot be read (e.g. it breaks one of the server's form or body size limits), a required field is missing or
+	/// empty, or a field cannot be converted.
 	/// </returns>
 	public static Task<Result<T>> Form<T>(this Req @this) =>
 		FormOptions.GetValue(@this.JsonOptions, CreateFormOptions).TryGetTypeInfo<T>(out var info)
-			? Form(@this, info)
+			? info.Kind is not JsonTypeInfoKind.Object
+				? FormTypeHasNoProperties(typeof(T)).AsTask<T>()
+				: Form(@this, info)
 			: UnableToGetFormTypeInfo(typeof(T)).AsTask<T>();
 
 	/// <summary>
@@ -92,7 +96,7 @@ public static partial class ReqExtensions
 	/// server's form or body size limits), a required field is missing or empty, or a field cannot be converted.
 	/// </returns>
 	private static Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info) =>
-		ReadForm(@this).BindAsync(form => FromForm(form, info, info.Options));
+		Form(@this).BindAsync(form => FromForm(form, info, info.Options));
 
 	/// <summary>
 	/// Turn the form's fields into a JSON object shaped by <paramref name="info"/>, then deserialise that.
@@ -240,4 +244,7 @@ public static partial class ReqExtensions
 
 	[Failure("Form fields {Names} are missing.", Kind = HttpKind.BadRequestName)]
 	private static partial Failure MissingFields(string names);
+
+	[Failure("Type {Type} has no JSON properties, so it cannot be read from a form.", Kind = HttpKind.InternalServerErrorName)]
+	private static partial Failure FormTypeHasNoProperties(Type type);
 }

@@ -159,6 +159,53 @@ For a property that is an object, put a dot in the field's name, such as `addres
 
 To read one field, use `req.Form<T>(name)`, which doesn't need the type to be listed.
 
+### Showing a form again
+
+`req.Form<T>()` stops at the first value that isn't valid, and what was typed is lost. To show the form again with every mistake beside its field, use `req.Form()`. It gives you each field as text, exactly as it was sent, and you check the values yourself:
+
+```csharp
+app.Router
+    .Map("/servers")
+        .Post(req => from form in req.Form()
+                     from reply in SaveServer(form["name"].ToString(), form["port"].ToString())
+                     select reply);
+
+static Result<Reply> SaveServer(string name, string port)
+{
+    var nameProblem = name.Length > 0 ? "" : "Enter a name.";
+    var portProblem = M.Parse<int>(port) is None ? "Enter a number." : "";
+
+    return nameProblem + portProblem == ""
+        ? Reply.Text($"Saved {name}")
+        : Reply.Html(H.Of($"""
+            <form method="post">
+            <label>Name <input name="name" value="{name}"></label> {nameProblem}
+            <label>Port <input name="port" value="{port}"></label> {portProblem}
+            </form>
+            """))
+            .Map(reply => reply with { Status = Status.UnprocessableEntity });
+}
+```
+
+This needs `using Merlin.Domain;` and `using Merlin.Plume;`. The status is 422, which means that the form arrived but its values can't be used.
+
+```bash
+curl localhost:5000/servers -d "name=web&port=8080"
+# Saved web
+
+curl localhost:5000/servers -d "name=&port=abc"
+# <form method="post">
+# <label>Name <input name="name" value=""></label> Enter a name.
+# <label>Port <input name="port" value="abc"></label> Enter a number.
+# </form>
+```
+
+- **A field that wasn't sent** reads as empty text. To tell it from one that was sent empty, use `form.ContainsKey(name)`.
+- **A repeated field** has every value: `form["tag"].ToArray()`.
+- **When you don't know the names**, go through the form with `foreach`, or read `form.Keys`. `req.Form<T>()` needs a type with properties, so a dictionary, a list or a `JsonObject` is a 500.
+
+`H.Of` encodes the values, so it is safe to write back what was typed. For a bigger form, use a [template](templates.md).
+
 ### Required properties
 
 Mark a property as `required`, as `Signup` does, if the body has to include it. This works for JSON and for forms: a body without the property is a 400.
@@ -167,7 +214,31 @@ Mark a property as `required`, as `Signup` does, if the body has to include it. 
 
 ### Uploaded files
 
-Merlin has no method for reading uploaded files. Handle those with [middleware](hooks.md#aspnet-core-middleware).
+`req.Form()` has the uploaded files too, in `Files`:
+
+```csharp
+app.Router
+    .Map("/upload")
+        .Post(req => from form in req.Form()
+                     from file in form.Files.GetFiles("notes").FirstOrNone().ToResult(() => NoFile())
+                     from reply in Reply.Text($"{file.FileName} is {file.Length} bytes")
+                     select reply);
+
+static Failure NoFile() =>
+    R.Fail("Choose a file.").WithKind(HttpKind.BadRequest);
+```
+
+```bash
+curl localhost:5000/upload -F "notes=hello;filename=notes.txt"
+# notes.txt is 5 bytes
+
+curl localhost:5000/upload -F "name=Ben"
+# {"title":"Bad Request","status":400,"detail":"Choose a file."}
+```
+
+This needs `using Merlin.Domain;`. Read what is in the file with `file.OpenReadStream()`. The form in the browser needs `enctype="multipart/form-data"`.
+
+**Don't use `FileName` to save the file.** It comes from the sender, so it could point to another folder. Make up a name of your own.
 
 ## Everything else on `Req`
 
