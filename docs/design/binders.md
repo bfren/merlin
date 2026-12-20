@@ -14,6 +14,8 @@ A request (`Req`) is plain immutable data: what a handler is allowed to see. Tha
 - A collection becomes an array of strings (one per repeated key); anything else is a JSON string, so numbers are read as strings through the app's options and a value can never add JSON of its own.
 - A JSON path names the failed field, so a failure says which form field was not valid.
 - One field can be read by name (`Form<T>(name)`, `FormOrNone<T>`, `FormAll<T>`). These parse the text like query values, so the type isn't registered for JSON. See `ReqExtensions.Form.cs`; the whole-form binder is in `ReqExtensions.FormJson.cs`.
+- `Form()` returns every field as it was sent, as ASP.NET's `IFormCollection`, so that an app can show a refused form again ([#184](https://github.com/bfren/merlin/issues/184)). The other form binders read the body through it.
+- `Form<T>()` refuses a type with no JSON properties to match fields to, such as a dictionary or a list, with a 500 ([#188](https://github.com/bfren/merlin/issues/188)).
 
 **Headers and cookies** parse like query values (`Header<T>`, `Cookie<T>`).
 
