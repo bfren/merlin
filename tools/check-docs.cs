@@ -23,9 +23,14 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 
-const string start = "await app.StartAsync();";
-const string program = "MyApp/Program.cs";
-const string project = "MyApp/MyApp.csproj";
+const string start =
+	"await app.StartAsync();";
+
+const string program =
+	"MyApp/Program.cs";
+
+const string project =
+	"MyApp/MyApp.csproj";
 
 var root = Directory.GetCurrentDirectory();
 var work = Directory.CreateTempSubdirectory("merlin-docs-").FullName;
@@ -93,7 +98,8 @@ static List<Block> Read(string page)
 		var end = Array.FindIndex(lines, open + 1, l => l == "```");
 		if (lines[open][0] != '`' || end < 0)
 		{
-			throw new InvalidOperationException($"{page}:{open + 1}: a code block must not be indented, and must be closed.");
+			throw new InvalidOperationException(
+				$"{page}:{open + 1}: a code block must not be indented, and must be closed.");
 		}
 
 		i = end;
@@ -143,7 +149,11 @@ List<Example> GetExamples(string page)
 				break;
 
 			case "csharp" when error.Length > 0 || block.Code.Contains("app.Router.Base(", StringComparison.Ordinal):
-				var own = new Example(block.Where) { Error = error, Files = { [program] = blocks.First(IsWhole).Code } };
+				var own = new Example(block.Where)
+				{
+					Error = error,
+					Files = { [program] = blocks.First(IsWhole).Code }
+				};
 				Add(own, block);
 				Keep(own);
 				break;
@@ -175,7 +185,8 @@ List<Example> GetExamples(string page)
 				break;
 
 			case "bash":
-				throw new InvalidOperationException($"{block.Where}: check-docs.cs doesn't know what to do with this block.");
+				throw new InvalidOperationException(
+					$"{block.Where}: check-docs.cs doesn't know what to do with this block.");
 
 			default:
 				Console.WriteLine($"skip {block.Where} ({block.Lang})");
@@ -261,7 +272,11 @@ List<string> Check(Example example, string folder)
 	}
 
 	var xml = File.ReadAllText($"{folder}/{project}");
-	File.WriteAllText($"{folder}/{project}", xml.Replace("</Project>", $"{string.Join('\n', example.ProjectXml)}\n</Project>", StringComparison.Ordinal));
+	var added = string.Join('\n', example.ProjectXml);
+	File.WriteAllText(
+		$"{folder}/{project}",
+		xml.Replace("</Project>", $"{added}\n</Project>", StringComparison.Ordinal)
+	);
 
 	if (example.Error.Length > 0)
 	{
@@ -275,7 +290,8 @@ List<string> Check(Example example, string folder)
 	var app = Bash($"{folder}/MyApp", GetScript(example, GetFreePort()));
 	if (app.Exit != 0)
 	{
-		return [app.Output, File.Exists($"{folder}/app.log") ? File.ReadAllText($"{folder}/app.log") : "The app didn't start."];
+		var log = $"{folder}/app.log";
+		return [app.Output, File.Exists(log) ? File.ReadAllText(log) : "The app didn't start."];
 	}
 
 	var problems = new List<string>();
@@ -374,24 +390,33 @@ internal sealed record class Result(int Exit, string Output);
 
 internal sealed class Example(string where)
 {
-	internal string Where { get; } = where;
+	internal string Where { get; } =
+		where;
 
 	// paths start from the folder that holds MyApp
-	internal Dictionary<string, string> Files { get; } = [];
+	internal Dictionary<string, string> Files { get; } =
+		[];
 
-	internal List<string> Setup { get; } = [];
+	internal List<string> Setup { get; } =
+		[];
 
-	internal List<string> ProjectXml { get; } = [];
+	internal List<string> ProjectXml { get; } =
+		[];
 
-	internal List<Curl> Curls { get; } = [];
+	internal List<Curl> Curls { get; } =
+		[];
 
-	internal string Start { get; set; } = "dotnet run";
+	internal string Start { get; set; } =
+		"dotnet run";
 
 	// the only error the build should give, or empty if it should work
-	internal string Error { get; init; } = "";
+	internal string Error { get; init; } =
+		"";
 
 	internal string TestProject =>
-		Setup.Select(s => Regex.Match(s, @"^dotnet new \w+ -o (\S+)").Groups[1].Value).FirstOrDefault(p => p.Length > 0, "");
+		Setup
+			.Select(s => Regex.Match(s, @"^dotnet new \w+ -o (\S+)").Groups[1].Value)
+			.FirstOrDefault(p => p.Length > 0, "");
 
 	internal string Summary =>
 		Error.Length > 0 ? $"fails to build with {Error}"
