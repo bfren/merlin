@@ -147,7 +147,7 @@ public static partial class ReqExtensions
 		{
 			return FormBodyIsTooLarge();
 		}
-		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+		catch (Exception ex) when (ex is InvalidDataException or IOException)
 		{
 			// a body that breaks one of ASP.NET's limits, or is malformed, is the client's fault
 			return FormBodyIsNotReadable();
