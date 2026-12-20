@@ -1,0 +1,8 @@
+{
+  "name": "merlin",
+  "description": "Helps coding agents write web apps with Merlin: routes, handlers, replies, hooks, services, templates and tests.",
+  "author": {
+    "name": "bfren",
+    "url": "https://github.com/bfren"
+  }
+}

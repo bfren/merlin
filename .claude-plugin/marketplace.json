@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "bfren-merlin",
+  "description": "Agent skills for Merlin, a small web framework for .NET.",
+  "owner": {
+    "name": "bfren",
+    "url": "https://github.com/bfren"
+  },
+  "plugins": [
+    {
+      "name": "merlin",
+      "description": "Helps coding agents write web apps with Merlin: routes, handlers, replies, hooks, services, templates and tests.",
+      "source": "./plugins/merlin"
+    }
+  ]
+}
