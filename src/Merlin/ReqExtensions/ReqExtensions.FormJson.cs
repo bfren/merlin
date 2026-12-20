@@ -92,7 +92,7 @@ public static partial class ReqExtensions
 	/// server's form or body size limits), a required field is missing or empty, or a field cannot be converted.
 	/// </returns>
 	private static Task<Result<T>> Form<T>(this Req @this, JsonTypeInfo<T> info) =>
-		ReadForm(@this).BindAsync(form => FromForm(form, info, info.Options));
+		Form(@this).BindAsync(form => FromForm(form, info, info.Options));
 
 	/// <summary>
 	/// Turn the form's fields into a JSON object shaped by <paramref name="info"/>, then deserialise that.

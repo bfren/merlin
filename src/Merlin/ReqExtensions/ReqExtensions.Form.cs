@@ -79,7 +79,7 @@ public static partial class ReqExtensions
 	/// </returns>
 	public static Task<Result<Maybe<T>>> FormOrNone<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		ReadForm(@this).BindAsync(form => form[name] switch
+		Form(@this).BindAsync(form => form[name] switch
 		{
 			[{ Length: > 0 } value, ..] =>
 				ParseField<T>(name, value).Map(x => M.Wrap(x)),
@@ -106,7 +106,7 @@ public static partial class ReqExtensions
 	/// </returns>
 	public static Task<Result<ImmutableArray<T>>> FormAll<T>(this Req @this, string name)
 		where T : IParsable<T> =>
-		ReadForm(@this).BindAsync(form => form[name]
+		Form(@this).BindAsync(form => form[name]
 			.OfType<string>()
 			.Where(value => value.Length > 0)
 			.Select(value => ParseField<T>(name, value))
@@ -115,14 +115,23 @@ public static partial class ReqExtensions
 		);
 
 	/// <summary>
-	/// Read the request body as a form. ASP.NET keeps the form it has read, so several binders can share one body.
+	/// Read every field of a form as it was sent, e.g. to show a form again with what was typed in it.
 	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Nothing is parsed, and every value is kept, including the empty ones that the other form binders leave out. Case
+	/// is ignored in field names. Uploaded files are in <see cref="IFormCollection.Files"/>.
+	/// </para>
+	/// <para>
+	/// The body is read once and kept, so this and the other form binders can be used on the same request.
+	/// </para>
+	/// </remarks>
 	/// <param name="this">Request.</param>
 	/// <returns>
-	/// The form, or a failure if the body is not a form or cannot be read (e.g. it breaks one of the server's form or
-	/// body size limits).
+	/// The form, or a failure if the body is not a form or cannot be read (e.g. it is cut short, or breaks one of the
+	/// server's form or body size limits).
 	/// </returns>
-	private static async Task<Result<IFormCollection>> ReadForm(Req @this)
+	public static async Task<Result<IFormCollection>> Form(this Req @this)
 	{
 		// check content type to support various valid options for Form content
 		if (!@this.HasFormContentType)
