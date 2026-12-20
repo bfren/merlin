@@ -7,7 +7,9 @@ using System.Threading.Tasks;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Merlin;
 
@@ -83,6 +85,13 @@ public sealed partial class App
 		var web = Builder.Build();
 		Router.Lock(web.Services, Builder.Services);
 
+		// a category of its own, so the routes can be turned on without the rest of the debug log
+		var log = web.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Merlin.Routes");
+		foreach (var (method, template) in Router.Mapped)
+		{
+			LogRoute(log, method.Value, template);
+		}
+
 		// add ASP.NET Core middleware from Use(), in the order it was added
 		foreach (var b in middlewareBuilders)
 		{
@@ -94,6 +103,15 @@ public sealed partial class App
 
 		return web;
 	}
+
+	/// <summary>
+	/// Log a route at debug level.
+	/// </summary>
+	/// <param name="logger">Logger for the routes.</param>
+	/// <param name="method">HTTP method.</param>
+	/// <param name="template">Route template, with its base path and group.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "{Method} {Template}")]
+	private static partial void LogRoute(ILogger logger, string method, string template);
 
 	/// <summary>
 	/// An app that is listening for requests, until it is disposed.

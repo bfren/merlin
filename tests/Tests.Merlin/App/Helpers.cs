@@ -22,7 +22,7 @@ namespace Merlin.App_Tests;
 /// </summary>
 internal sealed class TestHost : IAsyncDisposable
 {
-	public sealed record class LogEntry(string Category, LogLevel Level, string Message, Exception? Exception);
+	public sealed record class LogEntry(string Category, LogLevel Level, string Message, Exception? Exception, object? State);
 
 	/// <summary>
 	/// What the server saw of a request once the adapter had finished with it.
@@ -231,7 +231,7 @@ internal sealed class TestHost : IAsyncDisposable
 				true;
 
 			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-				logs.Enqueue(new(category, logLevel, formatter(state, exception), exception));
+				logs.Enqueue(new(category, logLevel, formatter(state, exception), exception, state));
 		}
 	}
 }
