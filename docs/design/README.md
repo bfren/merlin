@@ -27,9 +27,28 @@ Merlin is a small, Hono-like web framework for .NET where a handler is a functio
 
 A request passes through one adapter, which matches a route, builds a `Req`, runs the handler and writes the `Reply`. `HttpContext` never reaches handler code: the request's HTTP context is private to `Req`, and handlers use `Req` and the binders.
 
-&#91;embedded content: request flow · Kestrel to reply\]
+```mermaid
+flowchart TD
+  kestrel["Kestrel"] --> middleware["Middleware from App.Use"]
+  middleware --> match["Adapter: Router.Match"]
+  match -->|"matched"| handler["Build a Req, run the handler<br>(inside its route's hooks)"]
+  match -->|"no match"| unmatched["404 or 405<br>(inside the router's hooks)"]
+  handler -->|"Reply"| write["Reply.WriteAsync"]
+  unmatched -->|"Reply"| write
+  write -->|"written"| response["Response"]
+  match -->|"exception"| log["Log the Failure"]
+  handler -->|"Failure or exception"| log
+  unmatched -->|"Failure or exception"| log
+  write -->|"Failure"| log
+  log --> replace{"Can the response still be replaced?"}
+  replace -->|"yes"| error["Write Reply.Error"]
+  error --> response
+  replace -->|"no"| stop["Abort, or keep what the handler sent"]
+```
 
-Not-found and method-not-allowed are ordinary replies from the router; only a `Failure` anywhere in the handler or write chain goes to logging and the error reply. Hooks (see [Routing](routing.md)) are composed into a matched route's handler at startup, so the adapter runs them as part of the handler; the router's hooks are also composed around its not-found and method-not-allowed replies.
+If the client has gone, before or during the write, the request ends there: nothing is logged and no error reply is sent.
+
+Not-found and method-not-allowed are ordinary replies from the router; only a `Failure` from matching, the handler, a hook or the write goes to logging and the error reply. Hooks (see [Routing](routing.md)) are composed into a matched route's handler at startup, so the adapter runs them as part of the handler; the router's hooks are also composed around its not-found and method-not-allowed replies.
 
 ## Culture
 

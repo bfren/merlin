@@ -10,7 +10,15 @@ Routes are registered fluently: map a template, then add a handler for each meth
 
 **Trie and nodes.** A trie is a tree where each step down is one path segment; shared prefixes are stored once. One root per method means the walk only ever sees routes for that method.
 
-&#91;embedded content: GET trie for /posts, /posts/{id}, /posts/{id}/comments, /about\]
+```mermaid
+flowchart TD
+  root(("GET root")) -->|"literal posts"| posts["/posts"]
+  root -->|"literal about"| about["/about"]
+  posts -->|"param {id}"| post["/posts/{id}"]
+  post -->|"literal comments"| comments["/posts/{id}/comments"]
+```
+
+Each arrow is one segment, and each box is a node where a route ends. No route ends at the root, because `/` isn't mapped here.
 
 Matching `/posts/42/comments` takes the literal `posts`, finds no literal `42` so takes the param child (capturing `id`), then the literal `comments`.
 
