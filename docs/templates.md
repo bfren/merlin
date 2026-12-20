@@ -174,7 +174,7 @@ internal static class Parts
 }
 ```
 
-A template can write it with `{~ Parts.Badge("New") ~}`.
+This needs `using Merlin.Plume;`. A template can write it with `{~ Parts.Badge("New") ~}`.
 
 ## Safety
 

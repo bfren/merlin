@@ -1,0 +1,43 @@
+name: Docs examples
+
+on:
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'docs/*.md'
+      - 'src/**'
+      - 'tools/check-docs.cs'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'Version'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+concurrency: # a newer push cancels the superseded run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true                     # Disable the .NET logo in the console output
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true # Disable the .NET first time experience to skip caching NuGet packages and speed up the build
+  DOTNET_CLI_TELEMETRY_OPTOUT: true       # Disable sending .NET CLI telemetry to Microsoft
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v7
+    -
+      name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    -
+      name: Build and run the examples in the docs
+      run: dotnet run --file tools/check-docs.cs
