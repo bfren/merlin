@@ -70,6 +70,41 @@ curl localhost:5000/nowhere
 - **Only clients that ask for `text/html` get the page.** Browsers do when someone opens a page. `curl` and JavaScript's `fetch` don't, unless you tell them to.
 - **Only problems are replaced.** Any other reply is sent as the handler made it.
 
+#### Showing what went wrong on the server
+
+The message of a 5xx is in the log, but not in the reply, because it can give away how your app works. If the only people who use the app are the ones who run it, they may need to see it. This hook puts it in the problem's `detail`:
+
+```csharp
+app.Router.Group("/dns")
+    .Use(ShowDetail())
+    .Map("/status")
+        .Get(_ => R.Fail("{Server} is not answering.", "BIND").WithKind(HttpKind.ServiceUnavailable));
+
+static Hook ShowDetail() =>
+    next => async req =>
+    {
+        var result = await next(req);
+        if (result is not Failure f)
+        {
+            return result;
+        }
+
+        req.Logger.TryLog(f);
+        return Reply.Error(f).Bind(reply => reply is ProblemReply p
+            ? Reply.Problem(p.Content with { Detail = f.ToString() })
+            : R.Wrap(reply));
+    };
+```
+
+```bash
+curl localhost:5000/dns/status
+# {"title":"Service Unavailable","status":503,"detail":"BIND is not answering."}
+```
+
+- **To cover every route, add it to the app after `Hook.ErrorPages`.** The page can then show `problem.Detail`.
+- **Keep the `TryLog`.** Merlin logs a failure that reaches it, but this hook replaces the failure with a reply, so nothing else will log it.
+- **An exception isn't a failure yet when it gets here**, so its message stays in the log.
+
 ### Requests from other sites
 
 If a browser signs your users in by itself, with a cookie or through a proxy, a form on another site can make changes as them. This is called cross-site request forgery, or CSRF. `Hook.Csrf` refuses those requests with a 403:
@@ -171,6 +206,45 @@ app.Use(
 The first function adds the services the middleware needs, and the second adds the middleware. If it needs no services, leave the first one out.
 
 Middleware runs on every request, before Merlin and its hooks. If middleware sends the reply itself, as it does for a static file, no hooks run.
+
+### Refusing a request in middleware
+
+Refuse requests in a hook if you can. Hooks don't run for static files though, so to protect those as well, use middleware, and add it before `UseStaticFiles`:
+
+```csharp
+app.Use(b =>
+{
+    var logger = b.ApplicationServices.GetRequiredService<ILogger<App>>();
+
+    b.Use(async (ctx, next) =>
+    {
+        if (!ctx.Request.Path.StartsWithSegments("/private") || ctx.Request.Headers["X-Api-Key"] == "let-me-in")
+        {
+            await next(ctx);
+            return;
+        }
+
+        var written = await Reply.Html($"<h1>Please sign in</h1>")
+            .Map(reply => reply with { Status = Status.Unauthorised })
+            .BindAsync(reply => reply.WriteAsync(ctx.Response, new(), ctx.RequestAborted));
+
+        if (written is Failure f)
+        {
+            logger.TryLog(f);
+        }
+    });
+});
+```
+
+This needs `using Microsoft.Extensions.Logging;`.
+
+```bash
+curl localhost:5000/private/report.pdf
+# <h1>Please sign in</h1>
+```
+
+- **Send HTML or text.** `new()` is an empty set of JSON options, as middleware can't get the app's. `Reply.Json`, `Reply.Error` and `Reply.Problem` need those, so from here they send their status with an empty body.
+- **Check what `WriteAsync` returns.** If the reply can't be written, it returns a failure and doesn't throw, and Merlin doesn't log it.
 
 ### Static files
 
