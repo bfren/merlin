@@ -6,7 +6,6 @@ A route is a path, an HTTP method and the handler that runs for them. The exampl
 using System.Net;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Extensions;

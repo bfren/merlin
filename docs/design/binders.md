@@ -1,6 +1,6 @@
 # Req and binders
 
-A request (`Req`) is plain immutable data: what a handler is allowed to see. That is its method, path and query, the route values (already parsed and typed by the router), a logger, the app's JSON options and the request's cancellation. Its HTTP context is private, so handlers reach the rest of the request only through binders. Binders are extension methods that each return a Result (a `Result<Maybe<T>>` from an `OrNone` binder, when absence is normal), so a handler composes as one chain with Wrap's async LINQ. See `Req.cs`, `Extensions/ReqExtensions/` and `apps/AppBasic`.
+A request (`Req`) is plain immutable data: what a handler is allowed to see. That is its method, path and query, the route values (already parsed and typed by the router), a logger, the app's JSON options and the request's cancellation. Its HTTP context is private, so handlers reach the rest of the request only through binders. Binders are extension methods that each return a Result (a `Result<Maybe<T>>` from an `OrNone` binder, when absence is normal), so a handler composes as one chain with Wrap's async LINQ. See `Req.cs`, `ReqExtensions/` and `apps/AppBasic`.
 
 **Route values** are already typed, so the binder only checks the type. A failure here means the handler and its template disagree (asking for `long` when the template says `int`): a programming error, not bad input. **Query values** are still strings, so they parse through the type's static parse method (static abstract, no reflection), and bad input is a client error.
 

@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.Extensions.Logging;
 using Wrap.Linq;

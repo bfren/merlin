@@ -34,7 +34,6 @@ Replace everything in `Program.cs` with:
 using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;
@@ -143,7 +142,7 @@ Add `using Wrap.Linq;`, which makes `from … select` work with Merlin's types.
 
 ### The compiler says "'Req' does not contain a definition for 'Route'"
 
-Add `using Merlin.Extensions;`. The methods that read the request are all in it.
+Add `using Merlin;`. The methods that read the request are all in it.
 
 ### A JSON reply is a 500, and the log says "JsonTypeInfo metadata for type … was not provided"
 

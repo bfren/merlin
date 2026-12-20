@@ -2,7 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap.Linq;
 

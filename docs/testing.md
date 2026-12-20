@@ -12,7 +12,6 @@ Tests need handlers they can call by name, so put them in a class, not in `Progr
 using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;

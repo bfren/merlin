@@ -2,7 +2,7 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 #if BAD_ROUTE
-using Merlin.Extensions;
+using Merlin;
 using Merlin.Replies;
 using Merlin.Routes;
 using Wrap.Linq;

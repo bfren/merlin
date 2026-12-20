@@ -56,7 +56,6 @@ Put a parameter in the route with `{name}`, and read it with `req.Route`:
 
 ```csharp
 using Merlin;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap.Linq;
 
@@ -90,7 +89,6 @@ Add a type for a post, and a list of the types the app uses as JSON:
 using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;
@@ -147,7 +145,6 @@ using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Linq;
@@ -215,10 +212,9 @@ A reply is a record, so `reply with { … }` makes a copy with something changed
 
 | Namespace | Has |
 | --- | --- |
-| `Merlin` | `App` and `Req` |
+| `Merlin` | `App` and `Req`, with the methods that read the request, such as `req.Route` |
 | `Merlin.Replies` | `Reply` and `Problem` |
-| `Merlin.Extensions` | Methods that read the request, such as `req.Route`, and the standard hooks |
-| `Merlin.Domain` | `Status`, `HttpKind`, `Hook`, `Handler` and `HandlerAsync` |
+| `Merlin.Domain` | `Status`, `HttpKind`, `Hook` and the standard hooks, `Handler` and `HandlerAsync` |
 | `Merlin.Plume` | HTML templates: `Html`, `H` and `[Template]` |
 | `Wrap` | `Result`, `Maybe`, `R` and `M` |
 | `Wrap.Linq` | `from … select` |

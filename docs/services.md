@@ -6,7 +6,6 @@ A **service** is something your handlers need, such as a database. You register 
 using System.Text.Json.Serialization;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

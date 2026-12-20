@@ -121,7 +121,7 @@ app.Router
                     select reply);
 ```
 
-This one also needs `using Merlin.Extensions;` and `using Wrap.Linq;`.
+This one also needs `using Wrap.Linq;`.
 
 ## Syntax
 
