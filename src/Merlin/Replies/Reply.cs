@@ -27,7 +27,8 @@ public abstract partial record class Reply
 		Status.Ok;
 
 	/// <summary>
-	/// Gets the response headers - each is set (not appended) on the response, so every name appears once.
+	/// Gets the response headers - each replaces any header with that name already on the response, except
+	/// <c>Set-Cookie</c>, which is added to the cookies that middleware has set.
 	/// </summary>
 	public ImmutableDictionary<string, string> Headers { get; init; }
 
@@ -134,7 +135,15 @@ public abstract partial record class Reply
 		response.StatusCode = Status.Value;
 		foreach (var item in Headers)
 		{
-			response.Headers[item.Key] = item.Value;
+			// each Set-Cookie header sets a different cookie, so replacing it would lose middleware's (#185)
+			if (string.Equals(item.Key, "Set-Cookie", StringComparison.OrdinalIgnoreCase))
+			{
+				response.Headers.Append(item.Key, item.Value);
+			}
+			else
+			{
+				response.Headers[item.Key] = item.Value;
+			}
 		}
 	}
 
