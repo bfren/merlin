@@ -42,6 +42,7 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `apps/AppBasic`: a sample app showing the fluent API.
 - `apps/AotSmoke`: publishes the packed package with native AOT and runs xUnit tests in the executable (`apps/AotSmoke/run.sh`, not `dotnet test`). A new feature that touches reflection-sensitive code (JSON, binders, services, templates) gets a test in its `Aot_Tests.cs`.
 - `tools/vscode-plume`: the VS Code extension for `.plume` files (a grammar, closing pairs, snippets and completion, in plain JavaScript with no packages). `completion.js` reads the C# as text and has the tests (`node --test`); `extension.js` connects it to VS Code. When the template syntax changes in `Tokenizer` or `Emitter`, change `plume.json`, `snippets.json` and `completion.js` to match, and when the way a template's path is found changes in `TemplatePath` or `GetPath`, change `completion.js`.
+- `tools/check-docs.cs`: builds and runs the examples in `README.md` and `docs/*.md` against the packed package, and compares each `curl` with the output below it (`dotnet run --file tools/check-docs.cs`, and in CI). The comment at the top says how it reads a page: follow that layout when you add an example. `running.md` has no C#, so nothing checks it.
 - `tests/Tests.Merlin`, `tests/Tests.Merlin.Analyzers`, `tests/Tests.Merlin.Plume.Generators`: unit tests, one project per `src` project.
 
 ## Settled decisions

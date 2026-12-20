@@ -43,6 +43,7 @@
     <File Path=".editorconfig" />
     <File Path=".github/FUNDING.yml" />
     <File Path=".github/workflows/aot-smoke.yml" />
+    <File Path=".github/workflows/docs.yml" />
     <File Path=".github/workflows/publish.yml" />
     <File Path=".github/workflows/test.yml" />
     <File Path=".github/workflows/workflow-cleanup.yml" />
@@ -54,6 +55,7 @@
     <File Path="merlin.code-workspace" />
     <File Path="Pack.csproj" />
     <File Path="README.md" />
+    <File Path="tools/check-docs.cs" />
     <File Path="Version" />
   </Folder>
   <Folder Name="/src/">
