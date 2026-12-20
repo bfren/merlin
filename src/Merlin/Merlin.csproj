@@ -3,6 +3,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Wrap" />
     <None Include="buildTransitive/Merlin.targets" Pack="true" PackagePath="buildTransitive" />
+    <!-- plugins/merlin sends agents to this path in the package, so that the skill matches the version (#196) -->
+    <None Include="skills/merlin/SKILL.md" Pack="true" PackagePath="skills/merlin" />
   </ItemGroup>
   <ItemGroup>
     <!-- build order only: not a reference, and not a package dependency -->
