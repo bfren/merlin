@@ -227,6 +227,22 @@ Route names are case sensitive, so `req.Url("Article")` doesn't find `article`. 
 
 Outside a handler, use `app.Router.Url` in the same way.
 
+## Listing your routes
+
+Merlin logs every route at debug level when the app starts, with its base path and groups. The log doesn't show them unless you ask for them, in `appsettings.json`:
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Merlin.Routes": "Debug"
+    }
+  }
+}
+```
+
+To see them once, use the command line instead: `dotnet run -- --Logging:LogLevel:Merlin.Routes=Debug`.
+
 ## Routes are checked when the app builds
 
 A handler reads a route value by its name and type, so it could ask for one that its template doesn't have. Merlin makes that a build error:
