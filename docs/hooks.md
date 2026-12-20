@@ -7,7 +7,6 @@ using System.Security.Claims;
 using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +16,7 @@ using Wrap.Linq;
 
 var app = new App(args);
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 ## Using hooks
@@ -231,7 +230,7 @@ app.Router
                     from reply in Reply.Text($"You are {user}")
                     select reply);
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 `MapInboundClaims = false` keeps the names that are in the token, such as `sub`. Without it, ASP.NET Core renames some of them.

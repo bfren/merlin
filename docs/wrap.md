@@ -20,7 +20,7 @@ using Wrap.Linq;
 
 var app = new App(args);
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 ## Returning a result

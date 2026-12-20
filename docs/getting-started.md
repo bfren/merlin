@@ -28,7 +28,7 @@ app.Router
     .Map("/")
         .Get(_ => Reply.Text("Hello, world!"));
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 Run it:
@@ -46,7 +46,7 @@ curl localhost:5000
 
 - `new App(args)` creates the app.
 - `Map("/")` adds a route, and `Get` gives it a **handler**: the function that runs when a `GET` request arrives.
-- `StartAsync` starts the app and waits until you stop it with `Ctrl+C`. Add every route above it.
+- `RunAsync` starts the app and waits until you stop it with `Ctrl+C`. Add every route above it.
 
 Stop and run the app again after each step below.
 
@@ -70,7 +70,7 @@ app.Router
                     from reply in Reply.Text($"Hello, {name}!")
                     select reply);
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 ```bash
@@ -104,7 +104,7 @@ app.Router
                     from reply in Reply.Json(post)
                     select reply);
 
-await app.StartAsync();
+await app.RunAsync();
 
 static Result<Post> FindPost(int id) =>
     id == 1
@@ -177,7 +177,7 @@ app.Router
                      from reply in Reply.Json(added)
                      select reply with { Status = Status.Created });
 
-await app.StartAsync();
+await app.RunAsync();
 
 Result<Post> FindPost(int id) =>
     posts.TryGetValue(id, out var post)
@@ -220,7 +220,6 @@ A reply is a record, so `reply with { … }` makes a copy with something changed
 | `Merlin.Extensions` | Methods that read the request, such as `req.Route`, and the standard hooks |
 | `Merlin.Domain` | `Status`, `HttpKind`, `Hook`, `Handler` and `HandlerAsync` |
 | `Merlin.Plume` | HTML templates: `Html`, `H` and `[Template]` |
-| `Merlin.Plume.Extensions` | `Reply.Html` |
 | `Wrap` | `Result`, `Maybe`, `R` and `M` |
 | `Wrap.Linq` | `from … select` |
 | `Wrap.Extensions` | Methods on results, such as `Map`, `Bind` and `UnwrapOr` |

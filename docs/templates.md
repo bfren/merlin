@@ -73,7 +73,6 @@ internal static partial class Views
 
 ```csharp
 using Merlin;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using MyApp;
 
@@ -89,7 +88,7 @@ app.Router
     .Map("/")
         .Get(_ => Reply.Html(Views.PostsPage("My posts", posts)));
 
-await app.StartAsync();
+await app.RunAsync();
 ```
 
 ```bash

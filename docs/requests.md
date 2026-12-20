@@ -13,7 +13,7 @@ using Wrap.Linq;
 
 var app = new App(args, AppJson.Default);
 
-await app.StartAsync();
+await app.RunAsync();
 
 internal sealed record class Post(int Id, string Title);
 

@@ -2,7 +2,7 @@
 
 Handlers get their dependencies by closure, resolved once at startup. A request has no service provider, so a handler's dependencies are visible in its signature and tests can pass fakes directly.
 
-A route takes a sync handler, an async handler, or a selector on an endpoint class for either. An endpoint class holds related handlers, and its constructor takes their dependencies. It is a singleton: the selector is stored as an internal factory and called once when the router is locked, after the service provider is built and before Kestrel starts, so a missing service fails `StartAsync`, not the first request. After that only resolved handlers are matched.
+A route takes a sync handler, an async handler, or a selector on an endpoint class for either. An endpoint class holds related handlers, and its constructor takes their dependencies. It is a singleton: the selector is stored as an internal factory and called once when the router is locked, after the service provider is built and before Kestrel starts, so a missing service fails `RunAsync`, not the first request. After that only resolved handlers are matched.
 
 Factories can resolve registered singletons only. Per-request things such as a DB connection are injected as a singleton that creates them (`DbDataSource`, `IDbContextFactory<T>`, `Func<T>`) and opened inside the handler. See `Routes/Router.cs`, `Container.cs`, `Routes/Building/RouteBuilder.Get.cs` and the files in `Domain/`, and `apps/AppBasic` for an endpoint class mapped to a route.
 
