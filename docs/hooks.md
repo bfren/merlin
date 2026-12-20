@@ -218,7 +218,7 @@ app.Use(b =>
 
     b.Use(async (ctx, next) =>
     {
-        if (!ctx.Request.Path.StartsWithSegments("/private") || ctx.Request.Headers["X-Api-Key"] == "let-me-in")
+        if (!ctx.Request.Path.StartsWithSegments("/private") || ctx.User.Identity is { IsAuthenticated: true })
         {
             await next(ctx);
             return;
