@@ -205,7 +205,10 @@ This is a separate app, which uses ASP.NET Core's own middleware to read the use
 
 ```bash
 dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+dotnet add package Microsoft.Bcl.Cryptography
 ```
+
+The second package is there for security. Version 11.0.1 of the first one brings in an old `Microsoft.Bcl.Cryptography` with a [known vulnerability](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), which the build reports as `NU1903`. Adding it yourself gets a fixed version.
 
 ```csharp
 using Merlin;
