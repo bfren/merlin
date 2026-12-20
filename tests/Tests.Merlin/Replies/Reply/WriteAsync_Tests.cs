@@ -87,6 +87,28 @@ public partial class WriteAsync_Tests
 			var server = response.Headers.Server;
 			Assert.Equal("Merlin", Assert.Single(server));
 		}
+
+		// each Set-Cookie header sets a different cookie, so replacing it would lose one that middleware set (#185)
+		[Theory]
+		[InlineData("Set-Cookie")]
+		[InlineData("set-cookie")]
+		public async Task Adds_To_Existing_Set_Cookie(string name)
+		{
+			// Arrange
+			var response = new DefaultHttpContext().Response;
+			response.Body = new MemoryStream();
+			var existing = $"a={Rnd.Str}";
+			var added = $"b={Rnd.Str}";
+			response.Headers.SetCookie = existing;
+			var original = new TextReply(Rnd.Str);
+			var reply = original with { Headers = original.Headers.Add(name, added) };
+
+			// Act
+			await reply.WriteAsync(response, Helpers.Json, TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.Equal([existing, added], response.Headers.SetCookie.ToArray());
+		}
 	}
 
 	public class Body
