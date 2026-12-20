@@ -12,7 +12,6 @@ The examples on this page add to this `Program.cs` (see [Using the examples](REA
 ```csharp
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Extensions;

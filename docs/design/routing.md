@@ -35,7 +35,7 @@ Matching `/posts/42/comments` takes the literal `posts`, finds no literal `42` s
 
 **Groups and base path.** Routes can share a prefix through a group (`router.Group("/api")`, which nests), and every route shares the router's base path (`router.Base("/v1")`, default `/`). Both are joined to the template as text before it is parsed, so a grouped route is stored and matched exactly like the same template written out in full.
 
-**Hooks.** A hook (`Hook`, a function from the next handler to the handler that runs in its place) wraps a route's handler, for auth, timing and other work around handlers. The router's hooks also wrap its 404 and 405 replies. `Use` attaches one to the router, a group or a route, and `Use<T>` makes one from a singleton. Each route's hooks are composed with its handler once, when the router is locked, so a request only runs the composed handler. Merlin's standard hooks are static members of `Hook`, e.g. `Hook.Timer()`. See `Domain/Hook.cs`, `Routes/Building/Hooks.cs`, `Extensions/HookExtensions/` and the `Use` methods.
+**Hooks.** A hook (`Hook`, a function from the next handler to the handler that runs in its place) wraps a route's handler, for auth, timing and other work around handlers. The router's hooks also wrap its 404 and 405 replies. `Use` attaches one to the router, a group or a route, and `Use<T>` makes one from a singleton. Each route's hooks are composed with its handler once, when the router is locked, so a request only runs the composed handler. Merlin's standard hooks are static members of `Hook`, e.g. `Hook.Timer()`. See `Domain/Hook.cs`, `Routes/Building/Hooks.cs`, `Domain/HookExtensions/` and the `Use` methods.
 
 Planned: #133.
 

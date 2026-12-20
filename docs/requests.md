@@ -5,7 +5,6 @@ A handler gets a `Req`, which is the request. This page shows how to read values
 ```csharp
 using System.Text.Json.Serialization;
 using Merlin;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Extensions;

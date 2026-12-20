@@ -6,7 +6,6 @@ A **hook** is code that runs around your handlers, such as a check that must pas
 using System.Security.Claims;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -211,7 +210,6 @@ The second package is there for security. Version 11.0.1 of the first one brings
 
 ```csharp
 using Merlin;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
