@@ -130,6 +130,23 @@ Next, read [Getting started](https://github.com/bfren/merlin/blob/main/docs/gett
 
 The [design docs](https://github.com/bfren/merlin/blob/main/docs/design/README.md) explain how Merlin works inside, and why.
 
+## Agent skill
+
+Merlin has a skill for coding agents, such as Claude Code, so that they write apps the way these docs do. To add it to Claude Code:
+
+```text
+/plugin marketplace add bfren/merlin
+/plugin install merlin@bfren-merlin
+```
+
+For other agents, use [skills.sh](https://skills.sh):
+
+```text
+npx skills add bfren/merlin
+```
+
+The agent loads the skill when it works on a Merlin app. You can read it in [`SKILL.md`](https://github.com/bfren/merlin/blob/main/plugins/merlin/skills/merlin/SKILL.md).
+
 ## Versions
 
 This is a release candidate for Merlin 1.0, so a new version can still change how the API works. Before you update, read the [changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md), where each breaking change is marked **Breaking**.

@@ -1,7 +1,8 @@
 // Merlin: Tools
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-// Builds and runs the examples in README.md and docs/*.md, and compares each curl with the output shown below it.
+// Builds and runs the examples in README.md, docs/*.md and the agent skill, and compares each curl with the output shown
+// below it.
 // Run it from the root of the repository, with bash and curl on the path:
 //
 //   dotnet run --file tools/check-docs.cs
@@ -61,7 +62,12 @@ File.WriteAllText($"{work}/nuget.config", """
 var quickstart = Read("README.md").First(b => b.Lang == "bash").Code;
 Require(Bash(work, quickstart));
 
-string[] pages = ["README.md", .. Directory.GetFiles("docs", "*.md").Order(StringComparer.Ordinal)];
+string[] pages =
+[
+	"README.md",
+	.. Directory.GetFiles("docs", "*.md").Order(StringComparer.Ordinal),
+	"plugins/merlin/skills/merlin/SKILL.md"
+];
 var examples = pages.SelectMany(GetExamples).ToList();
 var failed = 0;
 

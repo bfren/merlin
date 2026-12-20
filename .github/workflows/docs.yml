@@ -5,6 +5,7 @@ on:
     paths:
       - 'README.md'
       - 'docs/*.md'
+      - 'plugins/**/*.md'
       - 'src/**'
       - 'tools/check-docs.cs'
       - 'Directory.Packages.props'
