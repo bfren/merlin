@@ -251,7 +251,7 @@ curl localhost:5000/private/news
 # {"title":"Unauthorized","status":401,"detail":"Please sign in."}
 ```
 
-To change the reply, use `next(req).MapAsync(reply => reply with { … })`. For a hook that needs a service, use `.Use<TService>(service => …)`.
+To change the reply, use `next(req).MapAsync(reply => reply with { … })`. For a hook that needs a service, use `.Use<TService>(service => …)`. A hook that turns a `Failure` into a reply must log it with `req.Logger.TryLog(failure)`, or nothing will.
 
 ASP.NET Core middleware goes in `app.Use`, with the services it needs first, if any. It runs before Merlin's routes and hooks:
 
@@ -265,6 +265,8 @@ app.Use(b => b.UseStaticFiles());
 ```
 
 This needs `using Microsoft.AspNetCore.Builder;` and `using Microsoft.Extensions.DependencyInjection;`.
+
+Refuse requests in a hook, not in middleware, unless static files have to be covered too. Middleware can send `Reply.Html` or `Reply.Text` with `reply.WriteAsync(ctx.Response, new(), ctx.RequestAborted)`, but JSON and error replies arrive with no body.
 
 Authentication middleware only sets `req.User`. Refuse people with `req.Claim<T>` or a hook: `[Authorize]` and `UseAuthorization` have no effect on Merlin's routes.
 
@@ -406,7 +408,9 @@ public class PostsTests
 }
 ```
 
-Run it with `dotnet run` in `MyApp.Tests`. For a handler that reads a query, header or body, set it on the `DefaultHttpContext`'s `Request`. For `req.Json<T>()` and `req.Form<T>()`, the options are `new(JsonSerializerDefaults.Web) { TypeInfoResolver = AppJson.Default }`. The testing page below shows how to test the whole app over HTTP.
+Run it with `dotnet run` in `MyApp.Tests`. For a handler that reads a query, header or body, set it on the `DefaultHttpContext`'s `Request`. For `req.Json<T>()` and `req.Form<T>()`, the options are `new(JsonSerializerDefaults.Web) { TypeInfoResolver = AppJson.Default }`.
+
+To test the whole app over HTTP, create it with the args `--urls http://127.0.0.1:0`, start it with `await using var running = await app.StartAsync();`, and send requests to `running.Address`. `StartAsync` is only for tests: in `Program.cs` the app would stop straight away, so use `RunAsync` there.
 
 ## When the build or the app fails
 
@@ -416,6 +420,7 @@ Run it with `dotnet run` in `MyApp.Tests`. For a handler that reads a query, hea
 | `'Req' does not contain a definition for 'Route'` | Add `using Merlin;` |
 | `JsonTypeInfo metadata for type … was not provided` | Add `[JsonSerializable(typeof(…))]` to the context, and pass the context to `new App` |
 | `… is not registered` | Register the service or endpoint class above `RunAsync` |
+| A 404 for a route you added | List the app's routes with `dotnet run -- --Logging:LogLevel:Merlin.Routes=Debug` |
 
 ## Finding more
 
@@ -430,7 +435,7 @@ Don't guess at a method that isn't here. Find the version of Merlin the project 
 | `routing` | Which route wins, your own parameter types, base paths, URLs |
 | `requests` | Forms, showing a form again, uploads |
 | `replies` | Files, cookies, your own problems, every common `HttpKind` |
-| `hooks` | Error pages, CSRF, CORS, API keys, JWT |
+| `hooks` | Error pages, CSRF, CORS, API keys, JWT, refusing requests for static files |
 | `services` | Services, configuration and logging |
 | `templates` | Layouts, `Maybe` values, attributes, where templates live |
 | `testing` | Testing the whole app |
