@@ -274,3 +274,25 @@ internal sealed class TestHost : IAsyncDisposable
 		}
 	}
 }
+
+/// <summary>
+/// Makes an <see cref="App"/> for tests that start it themselves.
+/// </summary>
+internal static class TestApp
+{
+	/// <summary>
+	/// Create an app that will listen on a free loopback port, and logs nothing.
+	/// </summary>
+	public static App Create() =>
+		Create("http://127.0.0.1:0");
+
+	/// <summary>
+	/// Create an app that will listen on <paramref name="urls"/>, and logs nothing.
+	/// </summary>
+	public static App Create(string urls)
+	{
+		var app = new App(["--urls", urls]);
+		app.Builder.Logging.ClearProviders();
+		return app;
+	}
+}
