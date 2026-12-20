@@ -9,7 +9,7 @@ using Merlin.Domain;
 using Wrap;
 using Wrap.Extensions;
 
-namespace Merlin.Extensions;
+namespace Merlin;
 
 public static partial class ReqExtensions
 {

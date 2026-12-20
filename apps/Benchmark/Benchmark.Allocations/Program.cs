@@ -11,7 +11,6 @@ using System.Text;
 using System.Text.Json;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Replies;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Http;

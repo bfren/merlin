@@ -1,11 +1,10 @@
 // Merlin: Web Framework for .NET
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
-using Merlin.Domain;
 using Merlin.Replies;
 using Wrap.Extensions;
 
-namespace Merlin.Extensions;
+namespace Merlin.Domain;
 
 public static partial class HookExtensions
 {

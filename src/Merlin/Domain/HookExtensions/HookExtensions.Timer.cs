@@ -3,10 +3,9 @@
 
 using System;
 using System.Globalization;
-using Merlin.Domain;
 using Wrap.Extensions;
 
-namespace Merlin.Extensions;
+namespace Merlin.Domain;
 
 public static partial class HookExtensions
 {

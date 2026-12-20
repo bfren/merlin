@@ -9,7 +9,7 @@ using Wrap;
 using Wrap.Extensions;
 using Wrap.Linq;
 
-namespace Merlin.Extensions;
+namespace Merlin;
 
 public static partial class ReqExtensions
 {

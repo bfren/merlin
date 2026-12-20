@@ -3,12 +3,11 @@
 
 using System;
 using System.Threading.Tasks;
-using Merlin.Domain;
 using Merlin.Replies;
 using Wrap;
 using Wrap.Extensions;
 
-namespace Merlin.Extensions;
+namespace Merlin.Domain;
 
 public static partial class HookExtensions
 {

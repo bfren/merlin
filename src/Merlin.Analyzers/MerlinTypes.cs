@@ -14,7 +14,7 @@ namespace Merlin.Analyzers;
 /// <param name="Router"><c>Merlin.Routes.Router</c>.</param>
 /// <param name="RouteBuilder"><c>Merlin.Routes.Building.RouteBuilder</c>.</param>
 /// <param name="GroupBuilder"><c>Merlin.Routes.Building.GroupBuilder</c>.</param>
-/// <param name="ReqExtensions"><c>Merlin.Extensions.ReqExtensions</c>.</param>
+/// <param name="ReqExtensions"><c>Merlin.ReqExtensions</c>.</param>
 /// <param name="Handlers">The delegates a handler can be: <c>Handler</c> and <c>HandlerAsync</c>.</param>
 /// <param name="ParamTypes">The type each built-in param type parses values into, by its name in a template.</param>
 internal sealed record class MerlinTypes(
@@ -59,7 +59,7 @@ internal sealed record class MerlinTypes(
 		if (compilation.GetTypeByMetadataName("Merlin.Routes.Router") is not { } router ||
 			compilation.GetTypeByMetadataName("Merlin.Routes.Building.RouteBuilder") is not { } routeBuilder ||
 			compilation.GetTypeByMetadataName("Merlin.Routes.Building.GroupBuilder") is not { } groupBuilder ||
-			compilation.GetTypeByMetadataName("Merlin.Extensions.ReqExtensions") is not { } reqExtensions ||
+			compilation.GetTypeByMetadataName("Merlin.ReqExtensions") is not { } reqExtensions ||
 			compilation.GetTypeByMetadataName("Merlin.Domain.Handler") is not { } handler ||
 			compilation.GetTypeByMetadataName("Merlin.Domain.HandlerAsync") is not { } handlerAsync)
 		{

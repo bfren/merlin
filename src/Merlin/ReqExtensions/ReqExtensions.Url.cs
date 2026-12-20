@@ -5,7 +5,7 @@ using System;
 using Merlin.Domain;
 using Wrap;
 
-namespace Merlin.Extensions;
+namespace Merlin;
 
 public static partial class ReqExtensions
 {

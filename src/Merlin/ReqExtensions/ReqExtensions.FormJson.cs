@@ -15,7 +15,7 @@ using Microsoft.Extensions.Primitives;
 using Wrap;
 using Wrap.Extensions;
 
-namespace Merlin.Extensions;
+namespace Merlin;
 
 public static partial class ReqExtensions
 {

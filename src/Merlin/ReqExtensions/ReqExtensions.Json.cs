@@ -10,7 +10,7 @@ using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
 using Wrap;
 
-namespace Merlin.Extensions;
+namespace Merlin;
 
 public static partial class ReqExtensions
 {

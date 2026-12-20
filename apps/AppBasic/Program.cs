@@ -4,7 +4,6 @@
 using AppBasic;
 using Merlin;
 using Merlin.Domain;
-using Merlin.Extensions;
 using Merlin.Plume;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
