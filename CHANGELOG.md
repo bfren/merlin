@@ -8,7 +8,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ### Added
 
-- A skill for coding agents, such as Claude Code, so that they write Merlin apps the way the docs do: [Agent skill](README.md#agent-skill) says how to install it (#84).
+- A skill for coding agents, such as Claude Code, so that they write Merlin apps the way the docs do: [Agent skill](README.md#agent-skill) says how to install it. The full skill is in the NuGet package, so it matches the version of Merlin that an app uses (#84, #196).
 
 ## [1.0.0-rc.2] - 2026-12-20
 
