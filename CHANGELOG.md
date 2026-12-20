@@ -6,6 +6,27 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-20
+
+### Added
+
+- Documentation for people who use Merlin: a quickstart in the [README](README.md#quickstart), and [a page for each area](docs/README.md), from a first app to deploying one (#163, #176).
+
+### Changed
+
+- **Breaking:** `App.StartAsync()` is now `App.RunAsync()`, because it waits until the app stops, which is what ASP.NET Core's `RunAsync` does (#168).
+- **Breaking:** the `Merlin.Extensions` namespace is gone: remove its `using`. The methods that read a request, such as `req.Route<T>`, are now in `Merlin`, and the standard hooks, such as `Hook.Timer()`, are in `Merlin.Domain` (#175).
+- **Breaking:** the `Merlin.Plume.Extensions` namespace is gone: remove its `using`. `Reply.Html` is now a member of `Reply` (#168).
+- **Breaking:** `App.Register` returns the `App`, so that calls chain, not the `IServiceCollection`. To add other services, use `app.Builder.Services` (#168).
+- **Breaking:** `contentType` and `downloadName` in `Reply.File` are now `Maybe<string>`, not `string?`. Calls that pass a string, or leave them out, don't change (#168).
+- **Breaking:** only `Reply.Problem` can create a `ProblemReply`, so its checks always run and the reply always has the problem's status. `ProblemReply` can't be deconstructed, and `with` can't change its `Content` or `Additional` (#168).
+- **Breaking:** the handler parameter of `Get`, `Post` and the other route methods is called `handler`, not `h`. Only calls that name the argument change (#168).
+- Merlin now uses Wrap [3.0.0-rc.3](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.3). A list in a failure's message is written as its items, such as `[1, 2]`, and `{0}` stays in the text when its value is `null`, so the `detail` of an error reply can change (#167).
+
+### Removed
+
+- **Breaking:** these are now internal: `Router.Match`, `RouteMatch` and its cases, `RequestHandler`, `Template`, `Segment` and its cases, `ParamType.Create`, `Method.Matches` and `Method.StandardOrWrap`. To add a parameter type, use `app.Router.Types.Add` (#168).
+
 ## [1.0.0-beta.26121901] - 2026-12-19
 
 ### Added
@@ -27,6 +48,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121901...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...HEAD
+[1.0.0-rc.1]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121901...v1.0.0-rc.1
 [1.0.0-beta.26121901]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121701...v1.0.0-beta.26121901
 [1.0.0-beta.26121701]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121601...v1.0.0-beta.26121701

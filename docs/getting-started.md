@@ -12,7 +12,7 @@ cd MyApp
 dotnet add package Merlin --prerelease
 ```
 
-`--prerelease` is needed while Merlin is in beta. The package brings [Wrap](https://github.com/bfren/wrap) and ASP.NET Core with it.
+`--prerelease` is needed until Merlin 1.0 is released. The package brings [Wrap](https://github.com/bfren/wrap) and ASP.NET Core with it.
 
 ## 2. Say hello
 

@@ -132,7 +132,7 @@ The [design docs](https://github.com/bfren/merlin/blob/main/docs/design/README.m
 
 ## Versions
 
-Merlin is in beta, so a new version can change how the API works. Before you update, read the [changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md), where each breaking change is marked **Breaking**.
+This is a release candidate for Merlin 1.0, so a new version can still change how the API works. Before you update, read the [changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md), where each breaking change is marked **Breaking**.
 
 ## Troubleshooting
 
