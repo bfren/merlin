@@ -145,7 +145,9 @@ For other agents, use [skills.sh](https://skills.sh):
 npx skills add bfren/merlin
 ```
 
-The agent loads the skill when it works on a Merlin app. You can read it in [`SKILL.md`](https://github.com/bfren/merlin/blob/main/plugins/merlin/skills/merlin/SKILL.md).
+The agent loads the skill when it works on a Merlin app. This skill is short: it sends the agent to the full one, which is inside the NuGet package, so that it matches the version of Merlin your app uses. The agent may ask to read your NuGet packages folder, which is outside your project. Versions up to 1.0.0-rc.2 don't have the full skill, so for those the agent reads the docs for that version.
+
+You can read the full skill in [`SKILL.md`](https://github.com/bfren/merlin/blob/main/src/Merlin/skills/merlin/SKILL.md).
 
 ## Versions
 

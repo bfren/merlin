@@ -42,8 +42,9 @@ The shared bfren .NET rules come from the `dotnet` plugin in [bfren/dotnet](http
 - `apps/AppBasic`: a sample app showing the fluent API.
 - `apps/AotSmoke`: publishes the packed package with native AOT and runs xUnit tests in the executable (`apps/AotSmoke/run.sh`, not `dotnet test`). A new feature that touches reflection-sensitive code (JSON, binders, services, templates) gets a test in its `Aot_Tests.cs`.
 - `tools/vscode-plume`: the VS Code extension for `.plume` files (a grammar, closing pairs, snippets and completion, in plain JavaScript with no packages). `completion.js` reads the C# as text and has the tests (`node --test`); `extension.js` connects it to VS Code. When the template syntax changes in `Tokenizer` or `Emitter`, change `plume.json`, `snippets.json` and `completion.js` to match, and when the way a template's path is found changes in `TemplatePath` or `GetPath`, change `completion.js`.
-- `plugins/merlin`: a Claude Code plugin with the `merlin` skill, for people who write apps with Merlin. `.claude-plugin/marketplace.json` makes this repository a marketplace, so it can be installed from GitHub. `plugin.json` has no `version` on purpose: each commit on `main` is then an update.
-- `tools/check-docs.cs`: builds and runs the examples in `README.md`, `docs/*.md` and the skill against the packed package, and compares each `curl` with the output below it (`dotnet run --file tools/check-docs.cs`, and in CI). The comment at the top says how it reads a page: follow that layout when you add an example. `running.md` has no C#, so nothing checks it.
+- `src/Merlin/skills/merlin/SKILL.md`: the full `merlin` skill, packed inside `Merlin` at `skills/merlin`, so that each version has the skill that matches it.
+- `plugins/merlin`: a Claude Code plugin for people who write apps with Merlin. Its `merlin` skill is a short pointer to the full one, which is packed inside `Merlin`. `.claude-plugin/marketplace.json` makes this repository a marketplace, so it can be installed from GitHub. `plugin.json` has no `version` on purpose: each commit on `main` is then an update.
+- `tools/check-docs.cs`: builds and runs the examples in `README.md`, `docs/*.md` and the full skill against the packed package, and compares each `curl` with the output below it (`dotnet run --file tools/check-docs.cs`, and in CI). The comment at the top says how it reads a page: follow that layout when you add an example. `running.md` has no C#, so nothing checks it.
 - `tests/Tests.Merlin`, `tests/Tests.Merlin.Analyzers`, `tests/Tests.Merlin.Plume.Generators`: unit tests, one project per `src` project.
 
 ## Settled decisions
@@ -52,7 +53,7 @@ Behaviour explained in a comment on a test or the code, or in `docs/design/`, is
 
 ## Current state
 
-What is built is in the code, its XML docs, the repository's `README.md` and the user docs in `docs/` (one page per area, linked from `docs/README.md`). When the public API changes, the page that covers it changes too, and so does the skill in `plugins/merlin` if it mentions that part. Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
+What is built is in the code, its XML docs, the repository's `README.md` and the user docs in `docs/` (one page per area, linked from `docs/README.md`). When the public API changes, the page that covers it changes too, and so does the skill in `src/Merlin/skills` if it mentions that part. Not started: the open `enhancement` issues. Open questions are the open `decision` issues.
 
 ## Test conventions
 
