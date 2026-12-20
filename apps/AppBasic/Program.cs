@@ -15,7 +15,7 @@ var app = new App(args, Json.Default);
 
 // register ASP.NET middleware and services
 app.Use(
-	s => s.AddCors(),
+	s => s.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin())),
 	b => b.UseCors()
 );
 
