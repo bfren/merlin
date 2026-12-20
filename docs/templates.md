@@ -195,6 +195,8 @@ Merlin looks for a template in the same folder as the C# file that declares it:
 
 To keep templates in another folder, add `[TemplateBase("../Templates")]` to the class. That path also starts from the folder of the C# file. `[TemplateBase]` on its own means the folder `Views`.
 
+The names of files and folders ignore case on every system, so `[Template("Posts")]` finds `posts.plume` on Linux too. Don't give two templates in a folder names that differ only by case, such as `posts.plume` and `Posts.plume`. Linux allows both files, but Merlin uses one of them for both names, without a warning.
+
 ## Editors
 
 For VS Code, the [Merlin Plume](https://marketplace.visualstudio.com/items?itemName=bfren.merlin-plume) extension colours the tags, closes them, suggests the names a template can use, and adds snippets for `if` and `each`. Its source is in [`tools/vscode-plume`](../tools/vscode-plume/README.md).

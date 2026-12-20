@@ -68,6 +68,8 @@ A 400 is the sender's mistake, so the reply says which value was wrong. A 500 is
 
 An empty query, header or form value, such as `?page=`, counts as missing.
 
+Names ignore case for every kind of value, so `req.Query<int>("page")` also reads `?Page=2`.
+
 ### Optional values
 
 Add `OrNone` to any of the methods, such as `req.QueryOrNone<T>`, for a value that doesn't have to be there. It gives a `Maybe<T>`, which is `None` if the value is missing. A value of the wrong type is still a failure: `?page=abc` is a 400.

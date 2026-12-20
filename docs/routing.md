@@ -34,6 +34,7 @@ app.Router
 
 - A path that matches a route, but not its methods, is a 405. Its `Allow` header lists the methods that would work.
 - Any other path is a 404.
+- HTTP methods are case sensitive, so a request sent as `get` doesn't use the `GET` handler, and is a 405.
 - A `HEAD` request uses the `GET` handler, unless the route has its own `Head` handler. The reply has no body.
 
 A mistake in a route stops the app starting, so you find it straight away. Mistakes include a template that can't be read, an unknown type, and the same method twice on one template.
@@ -99,6 +100,14 @@ curl localhost:5000/archive
 curl localhost:5000/files/2026/notes.txt
 # File 2026/notes.txt
 ```
+
+### Upper and lower case
+
+- **Fixed parts of a path** ignore case, including the base path and the paths of groups: `/Archive` matches `/archive`.
+- **Values** keep the case they were sent in: `/files/Notes.TXT` gives `Notes.TXT`.
+- **Parameter names and types** ignore case, so `req.Route<int>("ID")` reads `{id:int}`, and `{id:INT}` means the same.
+
+There is one exception. When routes for the same method have a parameter of the same type in the same place, its name must be the same in each, including its case. `/posts/{id}` and `/posts/{Id}/comments` stop the app starting, with the error `{Id} conflicts with {id}`.
 
 ### Parameter types
 
@@ -213,6 +222,8 @@ app.Router
 ```
 
 `url` is `/articles/42?from=latest`. A value that isn't a parameter in the template goes in the query string. The URL includes the base path and the paths of any groups.
+
+Route names are case sensitive, so `req.Url("Article")` doesn't find `article`. The names of the values ignore case, as [parameter names](#upper-and-lower-case) do.
 
 Outside a handler, use `app.Router.Url` in the same way.
 
