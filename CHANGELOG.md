@@ -6,6 +6,23 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-20
+
+### Added
+
+- `req.Form()` returns every field of a form as it was sent, with any uploaded files, so an app can [show a refused form again](docs/requests.md#showing-a-form-again) or [read an upload](docs/requests.md#uploaded-files) (#184).
+- `Hook.Csrf()` refuses a request from another site that could change something, with a 403. It is opt-in, and your pages and forms need no token: [Hooks](docs/hooks.md#requests-from-other-sites) says how it works (#185).
+- `H.Attr` writes an attribute in a template only when it applies, such as `selected` or `hx-get`: [HTML templates](docs/templates.md#attributes-that-are-only-there-sometimes) shows how (#186).
+
+### Changed
+
+- **Breaking:** `req.Form<T>()` refuses a type with no JSON properties, such as a dictionary, a list or a type with its own converter, with a 500. A dictionary used to be empty whatever was sent: use `req.Form()` to read fields whose names you don't know (#188).
+- A reply that sets a cookie keeps the cookies that middleware has set, where it used to replace them (#185).
+
+### Fixed
+
+- A multipart form that is cut short or badly formed is a 400, not a 500 (#187).
+
 ## [1.0.0-rc.1] - 2026-12-20
 
 ### Added
@@ -48,7 +65,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...HEAD
+[1.0.0-rc.2]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121901...v1.0.0-rc.1
 [1.0.0-beta.26121901]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121701...v1.0.0-beta.26121901
 [1.0.0-beta.26121701]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121601...v1.0.0-beta.26121701
