@@ -28,6 +28,21 @@ public class DisposeAsync_Tests
 			log.Add("disposed");
 	}
 
+	public sealed class Broken(List<string> log) : IHostedService, IDisposable
+	{
+		public static string Message { get; } =
+			Rnd.Str;
+
+		public Task StartAsync(CancellationToken cancellationToken) =>
+			Task.CompletedTask;
+
+		public Task StopAsync(CancellationToken cancellationToken) =>
+			throw new InvalidOperationException(Message);
+
+		public void Dispose() =>
+			log.Add("disposed");
+	}
+
 	[Fact]
 	public async Task App_Stops_Listening()
 	{
@@ -78,5 +93,24 @@ public class DisposeAsync_Tests
 		// Assert
 		Assert.Null(result);
 		Assert.Equal(["stopped", "disposed"], log);
+	}
+
+	// as RunAsync does: the caller can't dispose the services itself (#195)
+	[Fact]
+	public async Task Service_Throws_When_Stopping_Disposes_Services_And_Throws()
+	{
+		// Arrange
+		var log = new List<string>();
+		var app = TestApp.Create();
+		app.Builder.Services.AddSingleton(log).AddHostedService<Broken>();
+		var running = await app.StartAsync();
+
+		// Act
+		var result = await Record.ExceptionAsync(() => running.DisposeAsync().AsTask());
+
+		// Assert
+		var ex = Assert.IsType<InvalidOperationException>(result);
+		Assert.Equal(Broken.Message, ex.Message);
+		Assert.Equal(["disposed"], log);
 	}
 }

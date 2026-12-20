@@ -127,10 +127,12 @@ public sealed partial class App
 			{
 				return;
 			}
-
 			disposed = true;
-			await web.StopAsync();
-			await web.DisposeAsync();
+
+			await using (web)
+			{
+				await web.StopAsync();
+			}
 		}
 	}
 }
