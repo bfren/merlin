@@ -58,7 +58,7 @@ public abstract partial record class Reply
 
 		if (additional.Count == 0)
 		{
-			return new ProblemReply(problem) { Status = Status.Wrap(problem.Status) };
+			return new ProblemReply(problem);
 		}
 
 		// create a read-only copy so callers can't change the extension members after they have been checked
@@ -81,7 +81,7 @@ public abstract partial record class Reply
 			return ProblemHasUndefinedValues(string.Join(", ", undefined));
 		}
 
-		return new ProblemReply(problem, additional) { Status = Status.Wrap(problem.Status) };
+		return new ProblemReply(problem, additional);
 	}
 
 	[Failure("A problem's extension members cannot use the following names: {Keys}.", Kind = HttpKind.InternalServerErrorName)]

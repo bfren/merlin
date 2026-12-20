@@ -61,7 +61,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 	/// <param name="name">Name used in route templates.</param>
 	/// <param name="priority">Order in which sibling parameters are tried during matching - lower first.</param>
 	/// <returns>A param type.</returns>
-	public static ParamType Create<T>(string name, int priority)
+	internal static ParamType Create<T>(string name, int priority)
 		where T : ISpanParsable<T> =>
 		Create<T>(name, priority, DefaultFormatValue);
 
@@ -78,7 +78,7 @@ public sealed record class ParamType(string Name, Type Type, int Priority, TryPa
 	/// <param name="formatValue">Formatter for a value, used to build URLs: it should write text the parser reads.</param>
 	/// <returns>A param type.</returns>
 	// ISpanParsable<T>, not IParsable<T>, so that no substring is made only to try a parser (#4)
-	public static ParamType Create<T>(string name, int priority, FormatValue formatValue)
+	internal static ParamType Create<T>(string name, int priority, FormatValue formatValue)
 		where T : ISpanParsable<T> =>
 		new(name, typeof(T), priority, (s, [NotNullWhen(true)] out v) =>
 		{

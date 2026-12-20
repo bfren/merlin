@@ -4,7 +4,6 @@
 using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,7 +75,7 @@ public sealed class RunningApp : IAsyncLifetime
 			.Map("/missing")
 				.Get(_ => R.Fail("No such item.").WithKind(HttpKind.NotFound));
 
-		var run = app.StartAsync();
+		var run = app.RunAsync();
 
 		// surface a startup exception rather than waiting forever
 		_ = await Task.WhenAny(started.Task, run);

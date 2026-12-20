@@ -25,4 +25,4 @@ app.Router
 									   from reply in Reply.Json(new Post(id, "Post"))
 									   select reply);
 
-await app.StartAsync();
+await app.RunAsync();

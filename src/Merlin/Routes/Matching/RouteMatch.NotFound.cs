@@ -6,4 +6,4 @@ namespace Merlin.Routes.Matching;
 /// <summary>
 /// No route matches the path.
 /// </summary>
-public sealed record class NotFound : RouteMatch;
+internal sealed record class NotFound : RouteMatch;

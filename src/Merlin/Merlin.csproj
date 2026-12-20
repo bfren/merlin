@@ -12,6 +12,12 @@
     <None Include="..\Merlin.Analyzers\bin\$(Configuration)\netstandard2.0\Merlin.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="..\Merlin.Plume.Generators\bin\$(Configuration)\netstandard2.0\Merlin.Plume.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- routing is internal: the analyzer's tests compare its copy of the template rules with Template.Parse, and the
+         benchmark measures Router.Match on its own -->
+    <InternalsVisibleTo Include="Tests.Merlin.Analyzers" />
+    <InternalsVisibleTo Include="Benchmark.Allocations" />
+  </ItemGroup>
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

@@ -10,4 +10,4 @@ namespace Merlin.Routes.Matching;
 /// </summary>
 /// <param name="Handler">The route's handler, resolved when the router was locked: a <see cref="Domain.Handler"/> or a <see cref="HandlerAsync"/>.</param>
 /// <param name="Values">Typed values captured from the path, keyed by parameter name.</param>
-public sealed record class Matched(RequestHandler Handler, RouteValuesDictionary Values) : RouteMatch;
+internal sealed record class Matched(RequestHandler Handler, RouteValuesDictionary Values) : RouteMatch;

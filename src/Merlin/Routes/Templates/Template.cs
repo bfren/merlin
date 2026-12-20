@@ -12,7 +12,7 @@ namespace Merlin.Routes.Templates;
 /// </summary>
 /// <param name="Source">Template with one <c>/</c> before each segment and none after, e.g. <c>/posts/{id:int}</c> (<c>/</c> for the root).</param>
 /// <param name="Segments">Parsed segments, in path order.</param>
-public sealed record class Template(string Source, ImmutableArray<Segment> Segments)
+internal sealed record class Template(string Source, ImmutableArray<Segment> Segments)
 {
 	/// <summary>
 	/// Parse and validate a route template.

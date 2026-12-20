@@ -15,6 +15,6 @@ public sealed partial record class Method
 	/// </remarks>
 	/// <param name="method">The request's method.</param>
 	/// <returns><see langword="true"/> if this method answers <paramref name="method"/>, otherwise <see langword="false"/>.</returns>
-	public bool Matches(Method method) =>
+	internal bool Matches(Method method) =>
 		this == method || (method == Head && this == Get);
 }

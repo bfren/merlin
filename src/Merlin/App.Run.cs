@@ -21,7 +21,7 @@ public sealed partial class App
 	/// <returns>A task that completes when the application shuts down.</returns>
 	/// <exception cref="InvalidOperationException">The app has already been started, an endpoint class could not be resolved
 	/// (e.g. it is not registered as a singleton), or <see cref="Use(Action{IApplicationBuilder})"/> was called while the app was starting.</exception>
-	public Task StartAsync()
+	public Task RunAsync()
 	{
 		// may as well check though it would be an odd thing to do!
 		if (started)

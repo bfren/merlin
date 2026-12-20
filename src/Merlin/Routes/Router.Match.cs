@@ -29,7 +29,7 @@ public sealed partial class Router
 	/// matches a route for other methods only; otherwise <see cref="NotFound"/>. A route whose handler is not resolved
 	/// yet (before the router is locked) counts as no route.
 	/// </returns>
-	public RouteMatch Match(Method requestedMethod, string path)
+	internal RouteMatch Match(Method requestedMethod, string path)
 	{
 		// HEAD falls back to GET, unless HEAD is mapped explicitly
 		var found = Find(requestedMethod, path);

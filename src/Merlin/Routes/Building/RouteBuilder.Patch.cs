@@ -11,18 +11,18 @@ public partial class RouteBuilder
 	/// <summary>
 	/// Handle PATCH requests to this route with a synchronous handler.
 	/// </summary>
-	/// <param name="h">Synchronous request handler.</param>
+	/// <param name="handler">Synchronous request handler.</param>
 	/// <returns>This builder, to add more methods.</returns>
-	public RouteBuilder Patch(Handler h) =>
-		On(Method.Patch, h);
+	public RouteBuilder Patch(Handler handler) =>
+		On(Method.Patch, handler);
 
 	/// <summary>
 	/// Handle PATCH requests to this route with an asynchronous handler.
 	/// </summary>
-	/// <param name="h">Asynchronous request handler.</param>
+	/// <param name="handler">Asynchronous request handler.</param>
 	/// <returns>This builder, to add more methods.</returns>
-	public RouteBuilder Patch(HandlerAsync h) =>
-		On(Method.Patch, h);
+	public RouteBuilder Patch(HandlerAsync handler) =>
+		On(Method.Patch, handler);
 
 	/// <summary>
 	/// Handle PATCH requests to this route with a method of an endpoint class, resolved once when the router is locked.

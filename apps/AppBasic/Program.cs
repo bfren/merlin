@@ -6,7 +6,6 @@ using Merlin;
 using Merlin.Domain;
 using Merlin.Extensions;
 using Merlin.Plume;
-using Merlin.Plume.Extensions;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,4 +61,4 @@ app.Router.Group("/calculate")
 					from reply in Reply.Text(num.ToString())
 					select reply);
 
-await app.StartAsync();
+await app.RunAsync();
