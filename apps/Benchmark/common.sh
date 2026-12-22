@@ -10,6 +10,9 @@
 #   CLIENT_CPUS   CPUs for wrk (taskset, Linux)         default: 2,3
 #   PORT          port the app listens on               default: 5000
 #   GC            server or workstation, for both apps  default: server
+#   HOSTING_LOG   level of ASP.NET Core's request log,  default: None
+#                 for both apps (Warning measures what
+#                 ASP.NET Core does by default)
 # Without taskset (e.g. macOS) nothing is pinned, so the app and wrk share every core.
 
 set -euo pipefail
@@ -20,6 +23,7 @@ SERVER_CPUS=${SERVER_CPUS:-0,1}
 CLIENT_CPUS=${CLIENT_CPUS:-2,3}
 PORT=${PORT:-5000}
 GC=${GC:-server}
+HOSTING_LOG=${HOSTING_LOG:-None}
 case $GC in
 	server) gc_server=true ;;
 	workstation) gc_server=false ;;
@@ -63,6 +67,8 @@ start() {
 
 	# a simple command, not a function, so $! is the app itself (taskset execs it) and stop can kill it
 	local cmd; cmd=$(command_for "$1" "$2")
+	# Merlin turns this log off and ASP.NET Core doesn't, so set it for both, or the scripts would compare settings (#205)
+	cmd="$cmd --Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics=$HOSTING_LOG"
 	if command -v taskset >/dev/null; then
 		# shellcheck disable=SC2086
 		taskset -c "$SERVER_CPUS" $cmd >/dev/null 2>&1 &
