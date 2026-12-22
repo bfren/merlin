@@ -4,6 +4,8 @@ A **hook** is code that runs around your handlers, such as a check that must pas
 
 ```csharp
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Merlin;
 using Merlin.Domain;
 using Merlin.Replies;
@@ -151,7 +153,8 @@ app.Router.Group("/keys")
 static Hook RequireKey(string key) =>
     next => req => req.HeaderOrNone<string>("X-Api-Key") switch
     {
-        Ok<Maybe<string>>(Some<string>(var sent)) when sent == key =>
+        Ok<Maybe<string>>(Some<string>(var sent))
+            when CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent), Encoding.UTF8.GetBytes(key)) =>
             next(req),
 
         _ =>
@@ -170,6 +173,7 @@ curl -H "X-Api-Key: let-me-in" localhost:5000/keys/secret
 - `next(req)` runs the rest of the request. If you don't call it, the handler never runs.
 - `Reply.Error` turns a failure into an error reply without logging it. Return the failure itself if you want it in the log.
 - `AsTask()` is needed because a hook always returns a `Task`.
+- `FixedTimeEquals` takes the same time wherever the keys differ. `==` can stop at the first difference, so someone could work out the key from how long replies take. Only the length of the key can still show.
 - Keep a real key out of your code: read it from [configuration](services.md#configuration).
 
 To change the reply, change the result of `next`:
@@ -275,7 +279,8 @@ app.Router.Group("/account")
 static Hook SignInWithKey(string key, string name) =>
     next => req => req.HeaderOrNone<string>("X-Api-Key") switch
     {
-        Ok<Maybe<string>>(Some<string>(var sent)) when sent == key =>
+        Ok<Maybe<string>>(Some<string>(var sent))
+            when CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent), Encoding.UTF8.GetBytes(key)) =>
             next(req with { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("name", name)], "ApiKey")) }),
 
         _ =>
