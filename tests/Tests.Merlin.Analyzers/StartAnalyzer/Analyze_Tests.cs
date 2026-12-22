@@ -117,9 +117,20 @@ public class Analyze_Tests
 			Assert.Equal(["MERLIN004 app.StartAsync()"], result);
 		}
 
+		[Fact]
+		public async Task Only_Whether_It_Started_In_Time_Is_Kept()
+		{
+			// Act
+			var result = await Analyze("public bool Start() => app.StartAsync().Wait(5000);");
+
+			// Assert
+			Assert.Equal(["MERLIN004 app.StartAsync()"], result);
+		}
+
 		[Theory]
 		[InlineData("public async Task<Uri> Start() => (await app.StartAsync()).Address;")]
 		[InlineData("public Uri Start() => app.StartAsync().Result.Address;")]
+		[InlineData("public async Task Start() { var address = (await app.StartAsync())?.Address; }")]
 		[InlineData("public Func<Task<Uri>> Start() => async () => (await app.StartAsync()).Address;")]
 		public async Task Only_The_Address_Is_Kept(string member)
 		{
@@ -139,6 +150,7 @@ public class Analyze_Tests
 		[InlineData("var running = await app.StartAsync(); await running.DisposeAsync();")]
 		[InlineData("var start = app.StartAsync(); await using var running = await start;")]
 		[InlineData("await (await app.StartAsync()).DisposeAsync();")]
+		[InlineData("_ = (await app.StartAsync())?.DisposeAsync();")]
 		[InlineData("var start = app.StartAsync(); await Task.WhenAny(start, Task.Delay(1)); await using var running = await start;")]
 		[InlineData("await using var running = app.StartAsync().GetAwaiter().GetResult();")]
 		public async Task Result_Is_Used(string statements)
@@ -178,6 +190,16 @@ public class Analyze_Tests
 
 			// Act
 			var result = await Analyze($"public Func<Task> Start() => {lambda};");
+
+			// Assert
+			Assert.Empty(result);
+		}
+
+		[Fact]
+		public async Task Lambda_That_Only_Waits()
+		{
+			// Act
+			var result = await Analyze("public Action Start() => () => app.StartAsync().Wait();");
 
 			// Assert
 			Assert.Empty(result);

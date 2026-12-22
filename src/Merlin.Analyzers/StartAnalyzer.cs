@@ -67,39 +67,55 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 	/// <param name="running"><c>Merlin.App.Running</c>.</param>
 	/// <param name="task"><c>System.Threading.Tasks.Task</c>.</param>
 	/// <returns>
-	/// True if the running app is lost - false if it is kept, or if the call is all there is in a lambda that returns no
-	/// result.
+	/// True if the running app is lost - false if it is kept, or if the call is all there is in a lambda that doesn't
+	/// return it.
 	/// </returns>
 	private static bool IsLost(IInvocationOperation call, INamedTypeSymbol running, INamedTypeSymbol task)
 	{
 		// go out through whatever waits for the app
-		var parent = call.Parent;
-		while (parent is IAwaitOperation or
-			IConditionalAccessOperation or
-			IInvocationOperation
+		IOperation result = call;
+		while (result.Parent is { } parent && (
+			parent is IAwaitOperation or
+				IInvocationOperation
 			{
-				TargetMethod.Name: "ConfigureAwait" or "WaitAsync" or "Wait" or "GetAwaiter" or "GetResult"
+				TargetMethod.Name: "ConfigureAwait" or "WaitAsync" or "GetAwaiter" or "GetResult"
 			} or
-			IPropertyReferenceOperation { Property.Name: "Result" } or
-			ISimpleAssignmentOperation { Target: IDiscardOperation })
+				IPropertyReferenceOperation { Property.Name: "Result" } or
+				ISimpleAssignmentOperation { Target: IDiscardOperation } ||
+			// app?.StartAsync(), but not a use of the result, such as (await app.StartAsync())?.DisposeAsync()
+			(parent is IConditionalAccessOperation x && x.WhenNotNull == result)))
 		{
-			parent = parent.Parent;
+			result = parent;
 		}
 
-		// a lambda such as () => app.StartAsync() is how a test checks that an app fails to start
-		return parent switch
+		return result.Parent switch
 		{
 			IExpressionStatementOperation x =>
-				x.Syntax.Parent is not LambdaExpressionSyntax,
+				!IsLambdaBody(x),
+
+			// Wait returns nothing, or whether the app started in time
+			IInvocationOperation { TargetMethod.Name: "Wait" } x =>
+				!IsLambdaBody(x.Parent),
 
 			IConversionOperation x when SymbolEqualityComparer.Default.Equals(x.Type, task) =>
-				x.Parent is not IReturnOperation { Syntax.Parent: LambdaExpressionSyntax },
+				!IsLambdaBody(x.Parent),
 
 			IPropertyReferenceOperation x =>
-				SymbolEqualityComparer.Default.Equals(x.Property.ContainingType, running),
+				IsAddress(x),
+
+			IConditionalAccessOperation { WhenNotNull: IPropertyReferenceOperation x } =>
+				IsAddress(x),
 
 			_ =>
 				false
 		};
+
+		bool IsAddress(IPropertyReferenceOperation x) =>
+			SymbolEqualityComparer.Default.Equals(x.Property.ContainingType, running);
 	}
+
+	// a lambda such as () => app.StartAsync() is how a test checks that an app fails to start
+	private static bool IsLambdaBody(IOperation? operation) =>
+		operation is IExpressionStatementOperation or IReturnOperation &&
+		operation.Syntax.Parent is LambdaExpressionSyntax;
 }
