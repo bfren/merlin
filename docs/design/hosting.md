@@ -11,7 +11,7 @@
 **The builder**
 
 - **`App` keeps `CreateSlimBuilder`** ([#203](https://github.com/bfren/merlin/issues/203)). `CreateEmptyBuilder` with everything the docs promise added back allocates the same per request and starts no faster, and saves only about 0.5 MB of a 9 MB AOT executable, for a list Merlin would have to maintain. With nothing added back it starts about 5 ms sooner, but has no settings or logging.
-- **ASP.NET Core's request log is off unless an app turns it on**: it was nearly everything a request allocated ([figures](../performance-report.md#aspnet-cores-request-log)). See the constructor in `App.cs`, and `RunAsync_Tests.Request_Log.cs`.
+- **ASP.NET Core's request log is off unless an app turns it on**: it was nearly everything a request allocated ([figures](../performance-report.md#aspnet-cores-request-log)). Trace IDs aren't passed between services without it, which was accepted because one setting brings that back. See the constructor in `App.cs`, and `RunAsync_Tests.Request_Log.cs`.
 
 ## Failures and logging
 
