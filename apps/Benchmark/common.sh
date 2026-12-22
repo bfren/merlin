@@ -8,8 +8,11 @@
 #   BUILDS        builds to test                        default: "jit aot"
 #   SERVER_CPUS   CPUs for the app (taskset, Linux)     default: 0,1
 #   CLIENT_CPUS   CPUs for wrk (taskset, Linux)         default: 2,3
-#   PORT          port the app listens on               default: 5000
+#   PORT          port the app listens on               default: 3000
 #   GC            server or workstation, for both apps  default: server
+#   HOSTING_LOG   level of ASP.NET Core's request log,  default: None
+#                 for both apps (Warning measures what
+#                 ASP.NET Core does by default)
 # Without taskset (e.g. macOS) nothing is pinned, so the app and wrk share every core.
 
 set -euo pipefail
@@ -18,8 +21,9 @@ out="$here/bin/out"
 BUILDS=${BUILDS:-jit aot}
 SERVER_CPUS=${SERVER_CPUS:-0,1}
 CLIENT_CPUS=${CLIENT_CPUS:-2,3}
-PORT=${PORT:-5000}
+PORT=${PORT:-3000}
 GC=${GC:-server}
+HOSTING_LOG=${HOSTING_LOG:-None}
 case $GC in
 	server) gc_server=true ;;
 	workstation) gc_server=false ;;
@@ -46,14 +50,13 @@ build() {
 		echo "building $project ($b, $GC GC)" >&2
 		# set directly, not with MerlinGcDefaults, so the ASP.NET app (Microsoft.NET.Sdk.Web) changes too
 		# -f because apps/Directory.Build.props sets TargetFrameworks, and publish needs one
-		dotnet publish "$here/$project" -f net11.0 -c Release -p:PublishAot=$aot -p:ServerGarbageCollection=$gc_server -o "$out/$project-$b" --nologo -v q >/dev/null
+		dotnet publish "$here/$project" -f net11.0 -c Release -p:BenchmarkAot=$aot -p:ServerGarbageCollection=$gc_server -o "$out/$project-$b" --nologo -v q >&2
 	done
 }
 
-# the command that runs a published app: command <project> <build>
-command_for() {
-	if [ "$2" = aot ]; then echo "$out/$1-$2/$1"; else echo "dotnet $out/$1-$2/$1.dll"; fi
-}
+# stop the app if the script fails or is interrupted, or it keeps the port
+pid=
+trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null' EXIT
 
 # start an app and wait until it answers: start <project> <build> (sets $pid)
 start() {
@@ -61,15 +64,14 @@ start() {
 		echo "something is already listening on $url" >&2; exit 1
 	fi
 
+	# an array, so a path with a space stays one argument
+	local cmd=(dotnet "$out/$1-$2/$1.dll")
+	[ "$2" != aot ] || cmd=("$out/$1-$2/$1")
+	# Merlin turns this log off and ASP.NET Core doesn't, so set it for both, or the scripts would compare settings (#205)
+	cmd+=("--Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics=$HOSTING_LOG")
+	if command -v taskset >/dev/null; then cmd=(taskset -c "$SERVER_CPUS" "${cmd[@]}"); fi
 	# a simple command, not a function, so $! is the app itself (taskset execs it) and stop can kill it
-	local cmd; cmd=$(command_for "$1" "$2")
-	if command -v taskset >/dev/null; then
-		# shellcheck disable=SC2086
-		taskset -c "$SERVER_CPUS" $cmd >/dev/null 2>&1 &
-	else
-		# shellcheck disable=SC2086
-		$cmd >/dev/null 2>&1 &
-	fi
+	"${cmd[@]}" >/dev/null 2>&1 &
 	pid=$!
 
 	until curl -s -o /dev/null "$url/__gc"; do
@@ -81,6 +83,7 @@ start() {
 stop() {
 	kill $pid
 	wait $pid 2>/dev/null || true
+	pid=
 }
 
 # run wrk against the app: load <seconds> <connections> <path> [wrk options]

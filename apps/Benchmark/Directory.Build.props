@@ -3,6 +3,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- common.sh sets BenchmarkAot: PublishAot on the command line would reach the netstandard2.0 projects too (#205) -->
+    <PublishAot>$(BenchmarkAot)</PublishAot>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Shared.cs" Link="Shared.cs" />
