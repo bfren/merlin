@@ -195,11 +195,16 @@ public class Analyze_Tests
 			Assert.Empty(result);
 		}
 
-		[Fact]
-		public async Task Lambda_That_Only_Waits()
+		[Theory]
+		[InlineData("public Action Start() => () => app.StartAsync().Wait();")]
+		[InlineData("public Action Start() => () => app?.StartAsync().Wait();")]
+		[InlineData("public Func<object?> Start() => () => app.StartAsync().Wait(5000);")]
+		public async Task Lambda_That_Only_Waits(string member)
 		{
+			// the last is what the compiler makes of Assert.Throws(() => app.StartAsync().Wait(5000))
+
 			// Act
-			var result = await Analyze("public Action Start() => () => app.StartAsync().Wait();");
+			var result = await Analyze(member);
 
 			// Assert
 			Assert.Empty(result);

@@ -116,6 +116,15 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 
 	// a lambda such as () => app.StartAsync() is how a test checks that an app fails to start
 	private static bool IsLambdaBody(IOperation? operation) =>
-		operation is IExpressionStatementOperation or IReturnOperation &&
-		operation.Syntax.Parent is LambdaExpressionSyntax;
+		operation switch
+		{
+			IConversionOperation or IConditionalAccessOperation =>
+				IsLambdaBody(operation.Parent),
+
+			IExpressionStatementOperation or IReturnOperation =>
+				operation.Syntax.Parent is LambdaExpressionSyntax,
+
+			_ =>
+				false
+		};
 }
