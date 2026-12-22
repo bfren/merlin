@@ -8,7 +8,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ### Added
 
-- The build warns (`MERLIN004`) when what `app.StartAsync()` returns is thrown away, as `await app.StartAsync();` does. In a `Program.cs` from a beta, where that was the name of `RunAsync`, the app would stop as soon as it starts: [Testing](docs/testing.md#testing-the-whole-app) says more (#199).
+- The build warns (`MERLIN004`) when what `app.StartAsync()` returns is not kept, as in `await app.StartAsync();`, because then nothing can stop the app: [Testing](docs/testing.md#testing-the-whole-app) says more (#199).
 
 ### Changed
 

@@ -218,7 +218,9 @@ public class SiteTests
 }
 ```
 
-Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app running until you stop it. If you throw away what `StartAsync` returns, as `await app.StartAsync();` does, the build warns you with `MERLIN004`: in `Program.cs` the app would stop as soon as it starts, and in a test nothing would stop it.
+Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app running until you stop it.
+
+The build warns you with `MERLIN004` if you don't keep what `StartAsync` returns: in `Program.cs` the app would stop as soon as it starts, and in a test nothing would stop it. It looks for a call that throws the result away, such as `await app.StartAsync();`, keeps only its `Address`, or hands it on as a `Task` with no result. It doesn't check a lambda that is only the call, such as `() => app.StartAsync()`, so that a test can check that an app fails to start.
 
 ### Testing a check on every route
 
