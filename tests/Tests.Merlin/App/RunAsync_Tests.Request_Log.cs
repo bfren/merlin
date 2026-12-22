@@ -57,7 +57,34 @@ public partial class RunAsync_Tests
 			Assert.Equal((true, true), result);
 		}
 
-		// the most specific category wins, so an ordinary logging section doesn't bring the cost back by accident
+		// the Activity carries the trace ID that HttpClient passes on to other services
+		[Fact]
+		public async Task Warning_Level_Makes_An_Activity_But_Logs_No_Requests()
+		{
+			// Arrange
+
+			// Act
+			var result = await SendOne($"--Logging:LogLevel:{Category}=Warning");
+
+			// Assert
+			Assert.Equal((true, false), result);
+		}
+
+		// a rule for a provider beats a general one, however broad its category, so Merlin's value can't win here: the docs
+		// say so
+		[Fact]
+		public async Task Broader_Category_Under_A_Provider_Turns_It_On()
+		{
+			// Arrange
+
+			// Act
+			var result = await SendOne("--Logging:Test:LogLevel:Default=Information");
+
+			// Assert
+			Assert.Equal((true, true), result);
+		}
+
+		// the most specific category wins, so a general logging section doesn't bring the cost back by accident
 		[Theory]
 		[InlineData("Default")]
 		[InlineData("Microsoft.AspNetCore")]

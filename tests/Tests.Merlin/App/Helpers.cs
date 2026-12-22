@@ -216,6 +216,8 @@ internal sealed class TestHost : IAsyncDisposable
 			};
 	}
 
+	// the name for its own section in settings, e.g. Logging:Test:LogLevel
+	[ProviderAlias("Test")]
 	private sealed class LogProvider(ConcurrentQueue<LogEntry> logs) : ILoggerProvider
 	{
 		public ILogger CreateLogger(string categoryName) =>
