@@ -3,18 +3,12 @@
 
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Merlin.Analyzers.RouteAnalyzer_Tests;
 
 public partial class Analyze_Tests
 {
-	private static readonly MetadataReference[] References =
-		[.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-			.Split(Path.PathSeparator)
-			.Select(x => MetadataReference.CreateFromFile(x))];
-
 	/// <summary>
 	/// Analyze some routes, each a chain that starts with <c>router</c>, and the members their handlers are in.
 	/// </summary>
@@ -39,56 +33,13 @@ public partial class Analyze_Tests
 			"""
 		);
 
-	/// <summary>
-	/// Analyze some C# files, and return each mistake as its ID and the code it is on, in order.
-	/// </summary>
-	private static async Task<string[]> AnalyzeFiles(params string[] files) =>
-		[.. (await GetDiagnostics(files)).Select(x => $"{x.Id} {GetCode(x.Location)}")];
+	/// <inheritdoc cref="AnalyzerRunner.Analyze"/>
+	private static Task<string[]> AnalyzeFiles(params string[] files) =>
+		AnalyzerRunner.Analyze(new RouteAnalyzer(), OutputKind.DynamicallyLinkedLibrary, files);
 
-	private static string GetCode(Location location) =>
-		location.SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(location.SourceSpan);
+	private static Task<ImmutableArray<Diagnostic>> GetDiagnostics(params string[] files) =>
+		AnalyzerRunner.GetDiagnostics(new RouteAnalyzer(), OutputKind.DynamicallyLinkedLibrary, files);
 
-	private static SyntaxTree Parse(string code, string path) =>
-		CSharpSyntaxTree.ParseText(code, path: path, cancellationToken: TestContext.Current.CancellationToken);
-
-	private static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(params string[] files)
-	{
-		// an exception in an analyzer is reported as a diagnostic (AD0001), so it fails the test too
-		var diagnostics = await Compile(files).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-		return
-		[.. diagnostics
-			.OrderBy(x => x.Location.SourceTree?.FilePath)
-			.ThenBy(x => x.Location.SourceSpan.Start)
-			.ThenBy(x => x.Id)
-			.ThenBy(x => x.GetMessage())];
-	}
-
-	private static CompilationWithAnalyzers Compile(params string[] files)
-	{
-		const string usings = """
-			global using System;
-			global using System.Threading.Tasks;
-			global using Merlin;
-			global using Merlin.Domain;
-			global using Merlin.Replies;
-			global using Merlin.Routes;
-			global using Merlin.Routes.Building;
-			global using Wrap;
-			global using Wrap.Extensions;
-			global using Wrap.Linq;
-			""";
-
-		var compilation = CSharpCompilation.Create(
-			"App",
-			[.. files.Append(usings).Select((x, i) => Parse(x, $"{i}.cs"))],
-			References,
-			new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-
-		// a test whose code doesn't build would pass for the wrong reason
-		Assert.DoesNotContain(
-			compilation.GetDiagnostics(TestContext.Current.CancellationToken),
-			x => x.Severity == DiagnosticSeverity.Error);
-
-		return compilation.WithAnalyzers([new RouteAnalyzer()]);
-	}
+	private static CompilationWithAnalyzers Compile(params string[] files) =>
+		AnalyzerRunner.Compile(new RouteAnalyzer(), OutputKind.DynamicallyLinkedLibrary, files);
 }
