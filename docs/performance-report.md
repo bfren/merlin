@@ -108,7 +108,7 @@ Total bytes per request under load on 22 December (Mac, .NET 11.0.1, one 2-secon
 
 Compare Merlin with the "category off" column: the saving is a setting, which an ASP.NET app can use too. On that basis Merlin allocates 72–88 B more on a matched route, and 288 B less on a 404. Throughput didn't change measurably.
 
-`allocations.sh` leaves the category on for ASP.NET, so its two apps are no longer like for like. To compare them, run each with `Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics` set to `None`.
+The benchmark scripts turn the category off for both apps, so that they compare the frameworks and not the setting. `HOSTING_LOG=Warning` turns it on for both, as it is by default in ASP.NET Core.
 
 ## How to reproduce
 
