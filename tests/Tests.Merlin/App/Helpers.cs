@@ -47,10 +47,11 @@ internal sealed class TestHost : IAsyncDisposable
 
 	/// <summary>
 	/// Create an app with <see cref="Replies.TestJson"/>, add any services, set it up, map its routes and start it.
+	/// Pass settings in <paramref name="args"/>, as on the command line.
 	/// </summary>
-	public static async Task<TestHost> StartAsync(Action<Router> map, Action<IServiceCollection>? services = null, Action<App>? setup = null)
+	public static async Task<TestHost> StartAsync(Action<Router> map, Action<IServiceCollection>? services = null, Action<App>? setup = null, params string[] args)
 	{
-		var app = new App([], Replies.TestJson.Default);
+		var app = new App(args, Replies.TestJson.Default);
 		app.Builder.WebHost.UseUrls("http://127.0.0.1:0");
 
 		var logs = new ConcurrentQueue<LogEntry>();
