@@ -13,6 +13,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 ### Changed
 
 - ASP.NET Core's log of each request is off by default, which saves about 1.6 KB of memory per request. Passing trace IDs between services goes with it, and so do the path and IDs in log scopes. An app can turn them back on in its settings: [Running](docs/running.md#logging-every-request) says how (#203).
+- Merlin now uses Wrap [3.0.0-rc.4](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.4) (#167).
 
 ## [1.0.0-rc.3] - 2026-12-20
 
