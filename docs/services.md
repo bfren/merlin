@@ -154,4 +154,6 @@ Failures and exceptions are logged for you. To write to the log yourself, use `r
 app.Builder.Logging.SetMinimumLevel(LogLevel.Warning);
 ```
 
+Requests aren't logged unless you ask for them: [Logging every request](running.md#logging-every-request) says how.
+
 Next: [HTML templates](templates.md).

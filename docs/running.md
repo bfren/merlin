@@ -36,6 +36,26 @@ A console project doesn't copy these files, or the `wwwroot` folder, when you pu
 
 The app looks for them in the folder you run it **from**, which isn't always the folder it is in. Change to its folder first.
 
+## Logging every request
+
+ASP.NET Core can write a line to the log when each request starts and finishes. Merlin turns this off, because it uses about 1.6 KB of memory for every request, which is far more than Merlin itself does. To turn it on, add this to `appsettings.json`:
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Microsoft.AspNetCore.Hosting.Diagnostics": "Information"
+    }
+  }
+}
+```
+
+- **Use the whole name.** The most specific name wins, so setting `Default` or `Microsoft.AspNetCore` leaves it off.
+- **To see it once**, use the command line instead: `dotnet run -- --Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics=Information`.
+- **It also turns on request and trace IDs**, which ASP.NET Core can add to everything logged during a request. If you want those without the extra lines, use `Warning` in place of `Information`.
+
+Failures are logged either way.
+
 ## Publishing
 
 ```bash
