@@ -36,6 +36,10 @@ A console project doesn't copy these files, or the `wwwroot` folder, when you pu
 
 The app looks for them in the folder you run it **from**, which isn't always the folder it is in. Change to its folder first.
 
+## Limits
+
+Merlin keeps the limits of Kestrel, ASP.NET Core's web server, such as 30 MB for a request body. Change them in code, before you start the app, with `app.Builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_000_000)`. A `Kestrel:Limits` section in your settings does nothing, and there is no warning. Microsoft's [Kestrel options page](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/options) lists all the limits.
+
 ## Logging every request
 
 ASP.NET Core can write a line to the log when each request starts and finishes. Merlin turns this off, because it uses about 1.6 KB of memory for every request, which is far more than Merlin itself does. To turn it on, add this to `appsettings.json`:
