@@ -183,7 +183,7 @@ No. Merlin needs .NET 11, because it uses features of C# 15.
 
 ### Does Merlin handle HTTPS?
 
-Kestrel can, but it is simpler to put a server such as Caddy in front, which gets the certificates for you. See [Behind Caddy](https://github.com/bfren/merlin/blob/main/docs/running.md#behind-caddy).
+Kestrel can, if you call `app.Builder.WebHost.UseKestrelHttpsConfiguration()` before starting the app, but it is simpler to put a server such as Caddy in front, which gets the certificates for you. See [Behind Caddy](https://github.com/bfren/merlin/blob/main/docs/running.md#behind-caddy).
 
 ## Licence
 
