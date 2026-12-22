@@ -6,13 +6,15 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-12-22
+
 ### Added
 
 - The build warns (`MERLIN004`) when what `app.StartAsync()` returns is not kept, as in `await app.StartAsync();`, because then nothing can stop the app: [Testing](docs/testing.md#testing-the-whole-app) says more (#199).
 
 ### Changed
 
-- ASP.NET Core's log of each request is off by default, which saves about 1.6 KB of memory per request. Passing trace IDs between services goes with it, and so do the path and IDs in log scopes. An app can turn them back on in its settings: [Running](docs/running.md#logging-every-request) says how (#203).
+- ASP.NET Core's log of each request is off by default, which saves about 1.6 KB of memory per request. This also turns off passing trace IDs between services, and the path and IDs in log scopes: [Running](docs/running.md#logging-every-request) says how to turn them back on (#203).
 - Merlin now uses Wrap [3.0.0-rc.4](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.4) (#167).
 - The project link on NuGet goes to [the documentation](docs/README.md) instead of the wiki, which has no pages (#211).
 
@@ -83,7 +85,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.3...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.4...HEAD
+[1.0.0-rc.4]: https://github.com/bfren/merlin/compare/v1.0.0-rc.3...v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/bfren/merlin/compare/v1.0.0-beta.26121901...v1.0.0-rc.1
