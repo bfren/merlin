@@ -46,7 +46,7 @@ build() {
 		echo "building $project ($b, $GC GC)" >&2
 		# set directly, not with MerlinGcDefaults, so the ASP.NET app (Microsoft.NET.Sdk.Web) changes too
 		# -f because apps/Directory.Build.props sets TargetFrameworks, and publish needs one
-		dotnet publish "$here/$project" -f net11.0 -c Release -p:PublishAot=$aot -p:ServerGarbageCollection=$gc_server -o "$out/$project-$b" --nologo -v q >/dev/null
+		dotnet publish "$here/$project" -f net11.0 -c Release -p:BenchmarkAot=$aot -p:ServerGarbageCollection=$gc_server -o "$out/$project-$b" --nologo -v q >&2
 	done
 }
 
