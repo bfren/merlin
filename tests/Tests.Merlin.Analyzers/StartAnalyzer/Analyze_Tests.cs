@@ -29,6 +29,9 @@ public class Analyze_Tests
 		[InlineData("_ = await app.StartAsync();")]
 		[InlineData("_ = app.StartAsync();")]
 		[InlineData("app.StartAsync();")]
+		[InlineData("app.StartAsync().Wait();")]
+		[InlineData("app.StartAsync().GetAwaiter().GetResult();")]
+		[InlineData("await app.StartAsync().WaitAsync(TimeSpan.FromSeconds(1));")]
 		public async Task Statement(string statement)
 		{
 			// Act
@@ -93,6 +96,7 @@ public class Analyze_Tests
 		[InlineData("var start = app.StartAsync(); await using var running = await start;")]
 		[InlineData("await (await app.StartAsync()).DisposeAsync();")]
 		[InlineData("Console.WriteLine((await app.StartAsync()).Address);")]
+		[InlineData("await using var running = app.StartAsync().GetAwaiter().GetResult();")]
 		public async Task Result_Is_Used(string statements)
 		{
 			// Act

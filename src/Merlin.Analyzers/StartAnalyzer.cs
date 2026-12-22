@@ -69,7 +69,10 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 		var parent = call.Parent;
 		while (parent is IAwaitOperation or
 			IConversionOperation or
-			IInvocationOperation { TargetMethod.Name: "ConfigureAwait" } or
+			IInvocationOperation
+			{
+				TargetMethod.Name: "ConfigureAwait" or "WaitAsync" or "Wait" or "GetAwaiter" or "GetResult"
+			} or
 			ISimpleAssignmentOperation { Target: IDiscardOperation })
 		{
 			parent = parent.Parent;
