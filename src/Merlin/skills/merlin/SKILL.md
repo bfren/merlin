@@ -276,6 +276,7 @@ Authentication middleware only sets `req.User`. Refuse people with `req.Claim<T>
 - A handler gets its service from an endpoint class, as `Posts` above, or from a method that takes the service and returns the handler: `.Get<PostStore>(GetTitle)`, where `GetTitle` is `static Handler GetTitle(PostStore store) => req => …`.
 - A scoped or transient service stops the app starting. For a database, register something that makes connections, such as `NpgsqlDataSource` or `IDbContextFactory<T>`, and make one in each handler.
 - Settings are in `app.Builder.Configuration`.
+- Requests aren't logged unless the setting `Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics` is `Information`. It needs that whole name: `Default` and `Microsoft.AspNetCore` don't turn it on there, but `Information` under a provider, such as `Logging:Console:LogLevel:Default`, does. For trace IDs, passed on by `HttpClient` too, without a line for each request, use `Warning`.
 
 ## HTML templates
 

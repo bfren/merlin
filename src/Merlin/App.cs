@@ -8,6 +8,7 @@ using System.Text.Json.Serialization.Metadata;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration.Memory;
 
 namespace Merlin;
 
@@ -28,6 +29,10 @@ public sealed partial class App
 	/// <item><description>Starting the app turns on <c>ValidateScopes</c> and <c>ValidateOnBuild</c>, which keep endpoint classes singletons.</description></item>
 	/// <item><description>Starting the app calls <c>Build()</c>, so don't call it yourself; add middleware with <see cref="Use(Action{IApplicationBuilder})"/>.</description></item>
 	/// </list>
+	/// <para>
+	/// ASP.NET Core's log of each request is turned off too, but an app can turn it on: set the level of
+	/// <c>Microsoft.AspNetCore.Hosting.Diagnostics</c> in its settings.
+	/// </para>
 	/// </remarks>
 	public WebApplicationBuilder Builder { get; }
 
@@ -68,6 +73,12 @@ public sealed partial class App
 	public App(string[] args, params IJsonTypeInfoResolver[] json)
 	{
 		Builder = WebApplication.CreateSlimBuilder(args);
+		// with this category on at any level, ASP.NET Core allocates about 1.6 KB per request for an Activity and a log
+		// scope; first in the list, so an app's own settings override it (#203)
+		Builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource
+		{
+			InitialData = [new("Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics", "None")]
+		});
 		// replies set Server: Merlin; this stops Kestrel's own rejections (e.g. 400 with no Host) sending Server: Kestrel
 		_ = Builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 

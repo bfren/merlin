@@ -6,6 +6,8 @@ Eight changes cut Merlin's own allocations on `/plaintext` from 1,656 B to 120 B
 
 Since then, [issue #48](https://github.com/bfren/merlin/issues/48) (18 December 2026) took `/plaintext` to 88 B and a 404 to 0 B: under load, Merlin allocates 16–56 B per request more than Minimal APIs on a matched route, and on a 404 nothing above ASP.NET Core hosting itself.
 
+[Issue #203](https://github.com/bfren/merlin/issues/203) (22 December 2026) then took away the hosting cost, by turning off [ASP.NET Core's request log](#aspnet-cores-request-log): `/plaintext` went from 1,703 B in total to 89 B.
+
 ## What was done
 
 Merlin's own bytes per request, measured with `Benchmark.Allocations` through the real `App.Adapter`. Steps 1–5 are from the 29 November prototype, measured on the Linux VM one change at a time on `/json` and a 404. Steps 6–8 were measured on 30 November on a Mac, after the earlier steps had been committed. On both machines, repeat runs agree to within about 10 B.
@@ -89,6 +91,24 @@ Throughput, median requests per second of three runs (30 November, Mac):
 | Memory under load | 75 MB | 68 MB | 31 MB | 31 MB |
 
 The two frameworks are level within noise. Merlin's AOT `/posts/42` median comes from runs of 161k, 142k and 123k. On macOS nothing is pinned, so the app and `wrk` share every core, and these figures can't tell Merlin from ASP.NET. Fewer allocations should mean fewer garbage collections under heavier load, which needs a machine where the app and `wrk` run on separate cores (Linux with `taskset`) to show.
+
+## ASP.NET Core's request log
+
+The 1,560 B (JIT) or 1,728 B (AOT) of hosting in the figures above isn't the cost of Kestrel. If the log category `Microsoft.AspNetCore.Hosting.Diagnostics` is on at any level, ASP.NET Core makes an `Activity` and a log scope for every request, even when it logs nothing. Merlin turns the category off by default (#203), and [an app can turn it on](running.md#logging-every-request).
+
+Total bytes per request under load on 22 December (Mac, .NET 11.0.1, one 2-second run per endpoint). With the category off, JIT and AOT are the same:
+
+| Endpoint | Merlin | ASP.NET, category off | ASP.NET by default (JIT) | ASP.NET by default (AOT) |
+| --- | --- | --- | --- | --- |
+| `/plaintext` | 89 | 1 | 1,609 | 1,777 |
+| `/json` | 249 | 161 | 1,753 | 1,921 |
+| `/hello/bob` | 241 | 161 | 1,769 | 1,937 |
+| `/posts/42` | 353 | 281 | 1,897 | 2,065 |
+| 404 | 1 | 289 | 1,801 | 1,969 |
+
+Compare Merlin with the "category off" column: the saving is a setting, which an ASP.NET app can use too. On that basis Merlin allocates 72–88 B more on a matched route, and 288 B less on a 404. Throughput didn't change measurably.
+
+`allocations.sh` leaves the category on for ASP.NET, so its two apps are no longer like for like. To compare them, run each with `Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics` set to `None`.
 
 ## How to reproduce
 
