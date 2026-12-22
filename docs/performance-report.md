@@ -112,7 +112,7 @@ The benchmark scripts turn the category off for both apps, so that they compare 
 
 ## How to reproduce
 
-The benchmark is in `apps/Benchmark`. It needs `wrk`, and on Linux pins the app and `wrk` to separate cores with `taskset`. Run the two scripts one after the other: both use port 5000.
+The benchmark is in `apps/Benchmark`. It needs `wrk`, and on Linux pins the app and `wrk` to separate cores with `taskset`. Run the two scripts one after the other: both use port 3000, unless `PORT` is set.
 
 - `apps/Benchmark/allocations.sh` (about 6 minutes): bytes per request under load for Merlin, ASP.NET and a single `app.Run` delegate, then the per-step breakdown from `Benchmark.Allocations`, which calls `App.Adapter` itself for its whole-request rows.
 - `apps/Benchmark/throughput.sh`: requests per second and p99, JIT and Native AOT, with a median table.
