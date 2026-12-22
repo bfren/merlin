@@ -10,17 +10,17 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Merlin.Analyzers;
 
 /// <summary>
-/// Checks that the running app <c>App.StartAsync</c> returns is not thrown away.
+/// Checks that the running app <c>App.StartAsync</c> returns is kept, so that it can be disposed.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StartAnalyzer : DiagnosticAnalyzer
 {
-	// until 1.0.0-rc.1 StartAsync was the name of RunAsync, so a Program.cs from a beta still builds, but stops as soon
-	// as it has started (#199)
-	private static readonly DiagnosticDescriptor ThrownAway =
+	// with nothing to dispose, an app in Program.cs stops as soon as it has started, and one in a test is never stopped
+	// (#199)
+	private static readonly DiagnosticDescriptor Lost =
 		new(
 			"MERLIN004",
-			"Running app is thrown away",
+			"Running app is lost",
 			"Keep what 'StartAsync' returns and dispose it, as in 'await using var running = await app.StartAsync();', " +
 				"or use 'RunAsync' in Program.cs to keep the app running",
 			"Merlin",
@@ -30,7 +30,7 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 
 	/// <inheritdoc/>
 	public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-		[ThrownAway];
+		[Lost];
 
 	/// <inheritdoc/>
 	public override void Initialize(AnalysisContext context)
@@ -39,7 +39,9 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 		context.EnableConcurrentExecution();
 		context.RegisterCompilationStartAction(static start =>
 		{
-			if (start.Compilation.GetTypeByMetadataName("Merlin.App") is not { } app)
+			if (start.Compilation.GetTypeByMetadataName("Merlin.App") is not { } app ||
+				start.Compilation.GetTypeByMetadataName("Merlin.App+Running") is not { } running ||
+				start.Compilation.GetTypeByMetadataName("System.Threading.Tasks.Task") is not { } task)
 			{
 				return;
 			}
@@ -49,36 +51,55 @@ public sealed class StartAnalyzer : DiagnosticAnalyzer
 				var call = (IInvocationOperation)ctx.Operation;
 				if (call.TargetMethod.Name == "StartAsync" &&
 					SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType, app) &&
-					IsThrownAway(call))
+					IsLost(call, running, task))
 				{
-					ctx.ReportDiagnostic(Diagnostic.Create(ThrownAway, call.Syntax.GetLocation()));
+					ctx.ReportDiagnostic(Diagnostic.Create(Lost, call.Syntax.GetLocation()));
 				}
 			}, OperationKind.Invocation);
 		});
 	}
 
 	/// <summary>
-	/// Whether nothing uses the result of a call: it is a statement, or is assigned to <c>_</c>.
+	/// Check whether a call leaves nothing to dispose: its result is thrown away, handed on as a <c>Task</c> with no
+	/// result, or read only for its address.
 	/// </summary>
 	/// <param name="call">Call to <c>StartAsync</c>.</param>
+	/// <param name="running"><c>Merlin.App.Running</c>.</param>
+	/// <param name="task"><c>System.Threading.Tasks.Task</c>.</param>
 	/// <returns>
-	/// True if the result is thrown away - false if it is used, or if the call is all there is in a lambda.
+	/// True if the running app is lost - false if it is kept, or if the call is all there is in a lambda that returns no
+	/// result.
 	/// </returns>
-	private static bool IsThrownAway(IInvocationOperation call)
+	private static bool IsLost(IInvocationOperation call, INamedTypeSymbol running, INamedTypeSymbol task)
 	{
+		// go out through whatever waits for the app
 		var parent = call.Parent;
 		while (parent is IAwaitOperation or
-			IConversionOperation or
+			IConditionalAccessOperation or
 			IInvocationOperation
 			{
 				TargetMethod.Name: "ConfigureAwait" or "WaitAsync" or "Wait" or "GetAwaiter" or "GetResult"
 			} or
+			IPropertyReferenceOperation { Property.Name: "Result" } or
 			ISimpleAssignmentOperation { Target: IDiscardOperation })
 		{
 			parent = parent.Parent;
 		}
 
 		// a lambda such as () => app.StartAsync() is how a test checks that an app fails to start
-		return parent is IExpressionStatementOperation { Syntax.Parent: not LambdaExpressionSyntax };
+		return parent switch
+		{
+			IExpressionStatementOperation x =>
+				x.Syntax.Parent is not LambdaExpressionSyntax,
+
+			IConversionOperation x when SymbolEqualityComparer.Default.Equals(x.Type, task) =>
+				x.Parent is not IReturnOperation { Syntax.Parent: LambdaExpressionSyntax },
+
+			IPropertyReferenceOperation x =>
+				SymbolEqualityComparer.Default.Equals(x.Property.ContainingType, running),
+
+			_ =>
+				false
+		};
 	}
 }
