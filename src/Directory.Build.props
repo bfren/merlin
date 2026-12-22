@@ -69,7 +69,7 @@
     <Description>$(MSBuildProjectName) library</Description>
     <PackageIcon>$(LogoFile)</PackageIcon>
     <PackageLicenseFile>$(LicenceFile)</PackageLicenseFile>
-    <PackageProjectUrl>https://github.com/bfren/merlin/wiki</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/bfren/merlin/blob/main/docs/README.md</PackageProjectUrl>
     <PackageReadmeFile>$(ReadmeFile)</PackageReadmeFile>
     <PackageTags>Web Server</PackageTags>
     <RepositoryUrl>https://github.com/bfren/merlin</RepositoryUrl>
