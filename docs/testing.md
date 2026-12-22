@@ -218,7 +218,7 @@ public class SiteTests
 }
 ```
 
-Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app running until you stop it.
+Use `StartAsync` only in tests. In `Program.cs`, `RunAsync` keeps the app running until you stop it. If you throw away what `StartAsync` returns, as `await app.StartAsync();` does, the build warns you with `MERLIN004`: in `Program.cs` the app would stop as soon as it starts, and in a test nothing would stop it.
 
 ### Testing a check on every route
 

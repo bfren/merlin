@@ -411,7 +411,7 @@ public class PostsTests
 
 Run it with `dotnet run` in `MyApp.Tests`. For a handler that reads a query, header or body, set it on the `DefaultHttpContext`'s `Request`. For `req.Json<T>()` and `req.Form<T>()`, the options are `new(JsonSerializerDefaults.Web) { TypeInfoResolver = AppJson.Default }`.
 
-To test the whole app over HTTP, create it with the args `--urls http://127.0.0.1:0`, start it with `await using var running = await app.StartAsync();`, and send requests to `running.Address`. `StartAsync` is only for tests: in `Program.cs` the app would stop straight away, so use `RunAsync` there.
+To test the whole app over HTTP, create it with the args `--urls http://127.0.0.1:0`, start it with `await using var running = await app.StartAsync();`, and send requests to `running.Address`. `StartAsync` is only for tests: in `Program.cs` the app would stop straight away, so use `RunAsync` there. The build warns with `MERLIN004` if the result of `StartAsync` is thrown away.
 
 ## When the build or the app fails
 
