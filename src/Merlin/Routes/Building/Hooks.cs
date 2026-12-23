@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Merlin.Domain;
 using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Routes.Building;
 
@@ -84,7 +85,7 @@ internal sealed class Hooks
 	/// </summary>
 	/// <returns><see langword="true"/> if there is at least one hook to wrap a handler with.</returns>
 	private bool Any() =>
-		hooks.Count > 0 || (Outer is Some<Hooks>(var o) && o.Any());
+		hooks.Count > 0 || Outer.IsSomeAnd(o => o.Any());
 
 	/// <summary>
 	/// Wrap a handler with this level's hooks, the last added innermost, then with the hooks of the outer levels.
