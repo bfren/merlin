@@ -197,6 +197,34 @@ public partial class Error_Tests
 			Assert.Equal($"Value {value.ToString(F.DisplayCulture)} is too big.", result.GetProperty("detail").GetString());
 		}
 
+		// not the list's type name, which says nothing to the client (#214)
+		[Fact]
+		public async Task Client_Error_Detail_Writes_List_As_Its_Items()
+		{
+			// Arrange
+			var (first, second) = (Rnd.Int, Rnd.Int);
+			var failure = R.Fail("Values {Numbers} are too big.", new List<int> { first, second }).WithKind(HttpKind.BadRequest);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal($"Values [{first}, {second}] are too big.", result.GetProperty("detail").GetString());
+		}
+
+		[Fact]
+		public async Task Client_Error_Detail_Uses_Format_In_Placeholder()
+		{
+			// Arrange
+			var failure = R.Fail("Price {Price:0.00} is too low.", 1.5).WithKind(HttpKind.BadRequest);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal("Price 1.50 is too low.", result.GetProperty("detail").GetString());
+		}
+
 		private sealed class ThrowingToString
 		{
 			public override string ToString() =>
@@ -204,17 +232,16 @@ public partial class Error_Tests
 		}
 
 		[Fact]
-		public async Task Client_Error_Detail_Keeps_Placeholder_When_Arg_ToString_Throws()
+		public async Task Client_Error_Detail_Keeps_Message_Unfilled_When_Arg_ToString_Throws()
 		{
 			// Arrange
-			var number = Rnd.Int;
-			var failure = R.Fail("Value {Thing} is not {Number}.", new ThrowingToString(), number).WithKind(HttpKind.BadRequest);
+			var failure = R.Fail("Value {Thing} is not {Number}.", new ThrowingToString(), Rnd.Int).WithKind(HttpKind.BadRequest);
 
 			// Act
 			var result = await ProblemAsync(failure);
 
 			// Assert
-			Assert.Equal($"Value {{Thing}} is not {number}.", result.GetProperty("detail").GetString());
+			Assert.Equal("Value {Thing} is not {Number}.", result.GetProperty("detail").GetString());
 		}
 
 		[Fact]
