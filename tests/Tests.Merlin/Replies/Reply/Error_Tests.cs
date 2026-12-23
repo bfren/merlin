@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text.Json;
 using Merlin.Domain;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 using Wrap;
 using Wrap.Testing;
 using static Merlin.Replies.Helpers;
@@ -210,6 +211,22 @@ public partial class Error_Tests
 
 			// Assert
 			Assert.Equal($"Values [{first}, {second}] are too big.", result.GetProperty("detail").GetString());
+		}
+
+		// Wrap writes anything it can loop over as a list, and a raw form value holds a list: a handler that wants plain
+		// text passes a string, as the binders give (#214)
+		[Fact]
+		public async Task Client_Error_Detail_Writes_Raw_Form_Value_As_List()
+		{
+			// Arrange
+			var (tag, id) = (Rnd.Str, Rnd.Int);
+			var failure = R.Fail("Tag {Tag} on {Id} is not allowed.", new StringValues(tag), id).WithKind(HttpKind.BadRequest);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal($"Tag [{tag}] on {id} is not allowed.", result.GetProperty("detail").GetString());
 		}
 
 		[Fact]

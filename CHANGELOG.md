@@ -9,7 +9,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 ### Changed
 
 - Merlin now uses Wrap [3.0.0-rc.5](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.5) (#214).
-- The `detail` of an error reply is the text of the failure's own `ToString()`, so a format such as `{Price:0.00}` is used, and a `null` value leaves its placeholder in the text (#214).
+- The `detail` of an error reply is the text of the failure's own `ToString()`, so a format such as `{Price:0.00}` is used, and a `null` value leaves its placeholder in the text. Anything that can be looped over is written in brackets, including a raw form value such as `form["tag"]` passed beside another value: pass a `string` to write it as plain text (#214).
 
 ### Fixed
 
