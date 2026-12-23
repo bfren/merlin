@@ -56,7 +56,7 @@ public partial class Use_Tests
 
 			// Act
 			await using var host = await TestHost.StartAsync(
-				r => r.Map("/").Get<First>(f => { resolved = f; return _ => Task.FromResult(Reply.Text(Rnd.Str)); }),
+				r => r.Map("/").Get<First>(f => { resolved = f; return _ => Reply.Text(Rnd.Str).AsTask(); }),
 				setup: app => app.Use(s => s.AddSingleton<First>(), _ => { })
 			);
 

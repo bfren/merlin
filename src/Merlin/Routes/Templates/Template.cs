@@ -4,6 +4,8 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using Wrap;
+using Wrap.Extensions;
 
 namespace Merlin.Routes.Templates;
 
@@ -39,7 +41,7 @@ internal sealed record class Template(string Source, ImmutableArray<Segment> Seg
 
 		// ensure each part has a unique name
 		var names = segments
-			.Select(s => s switch
+			.FilterMap<Segment, string>(s => s switch
 			{
 				Param p =>
 					p.Name,
@@ -50,10 +52,9 @@ internal sealed record class Template(string Source, ImmutableArray<Segment> Seg
 				CatchAll p =>
 					p.Name,
 
-				_ =>
-					null
+				Literal =>
+					M.None
 			})
-			.OfType<string>()
 			.ToList();
 
 		if (names.Count != names.Distinct(StringComparer.OrdinalIgnoreCase).Count())

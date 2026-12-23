@@ -23,10 +23,10 @@ public partial class RunAsync_Tests
 		public sealed class GreetingEndpoints(Greeting greeting)
 		{
 			public Task<Result<Reply>> Get(Req _) =>
-				Task.FromResult(Reply.Text(greeting.Text));
+				Reply.Text(greeting.Text).AsTask();
 
 			public Task<Result<Reply>> Post(Req _) =>
-				Task.FromResult(Reply.Text(greeting.Text.ToUpperInvariant()));
+				Reply.Text(greeting.Text.ToUpperInvariant()).AsTask();
 
 			public Result<Reply> Put(Req _) =>
 				Reply.Text(greeting.Text.ToLowerInvariant());
@@ -130,7 +130,7 @@ public partial class RunAsync_Tests
 
 		// a handler whose dependency is visible in its signature, as the design intends
 		private static HandlerAsync Greet(Greeting greeting) =>
-			_ => Task.FromResult(Reply.Text(greeting.Text));
+			_ => Reply.Text(greeting.Text).AsTask();
 
 		[Fact]
 		public async Task Service_Registered_In_Builder_Reaches_Handler()

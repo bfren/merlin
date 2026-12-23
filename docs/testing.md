@@ -37,9 +37,9 @@ internal sealed class Posts(IPostStore store)
 internal sealed class PostStore : IPostStore
 {
     public Task<Result<Post>> FindAsync(int id, CancellationToken cancellation) =>
-        Task.FromResult<Result<Post>>(id == 1
-            ? new Post(1, "First post")
-            : R.Fail("Post {Id} was not found.", id).WithKind(HttpKind.NotFound));
+        id == 1
+            ? R.Wrap(new Post(1, "First post")).AsTask()
+            : R.Fail("Post {Id} was not found.", id).WithKind(HttpKind.NotFound).AsTask<Post>();
 }
 
 [JsonSerializable(typeof(Post))]
@@ -157,7 +157,7 @@ public class PostsTests
     private sealed class FakeStore(Result<Post> result) : IPostStore
     {
         public Task<Result<Post>> FindAsync(int id, CancellationToken cancellation) =>
-            Task.FromResult(result);
+            result.AsTask();
     }
 }
 ```
