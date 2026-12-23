@@ -12,7 +12,7 @@ namespace Merlin.Routes.Building.RouteBuilder_Tests;
 public sealed class TestEndpoints
 {
 	public Task<Result<Reply>> Handle(Req _) =>
-		Task.FromResult(Reply.Text(Rnd.Str));
+		Reply.Text(Rnd.Str).AsTask();
 
 	public Result<Reply> HandleSync(Req _) =>
 		Reply.Text(Rnd.Str);

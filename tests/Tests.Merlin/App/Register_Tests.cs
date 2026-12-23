@@ -26,7 +26,7 @@ public class Register_Tests
 	}
 
 	private static HandlerAsync Handler() =>
-		_ => Task.FromResult(Reply.Text(Rnd.Str));
+		_ => Reply.Text(Rnd.Str).AsTask();
 
 	private static ServiceDescriptor Single(App app, Type type) =>
 		Assert.Single(app.Builder.Services, d => d.ServiceType == type);

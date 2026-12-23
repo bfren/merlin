@@ -54,7 +54,7 @@ public class Header_Tests
 		var reply = Reply.Text(Rnd.Str);
 
 		// Act
-		var result = await Hook.Header(name, value)(Hook.Header(Name, Rnd.Str)(_ => Task.FromResult(reply)))(null!);
+		var result = await Hook.Header(name, value)(Hook.Header(Name, Rnd.Str)(_ => reply.AsTask()))(null!);
 
 		// Assert
 		var header = Assert.Single(result.Unwrap().Headers, x => string.Equals(x.Key, Name, StringComparison.OrdinalIgnoreCase));

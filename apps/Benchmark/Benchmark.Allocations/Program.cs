@@ -64,7 +64,7 @@ Row("  of which: Reply headers (ImmutableDictionary, 3 x Add)", () => ImmutableD
 Row("Reply.Json(new Greeting(..))", () => Reply.Json(new Greeting("Hello, World!")));
 Row("Reply.NotFound()", () => Reply.NotFound());
 Row("Encoding.UTF8.GetBytes(\"Hello, World!\")", () => Encoding.UTF8.GetBytes("Hello, World!"));
-Row("Task.FromResult(Reply.Text(..)) (sync handler)", () => Task.FromResult(Reply.Text("x")));
+Row("Reply.Text(..).AsTask() (sync handler)", () => Reply.Text("x").AsTask());
 
 Reply text = new TextReply("Hello, World!");
 Reply greeting = new JsonReply<Greeting>(new Greeting("Hello, World!"));
