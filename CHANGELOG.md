@@ -6,6 +6,15 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+### Changed
+
+- Merlin now uses Wrap [3.0.0-rc.5](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.5) (#214).
+- The `detail` of an error reply is the text of the failure's own `ToString()`, so a format such as `{Price:0.00}` is used, and a `null` value leaves its placeholder in the text (#214).
+
+### Fixed
+
+- A list in a failure's message is written as its items, such as `[1, 2]`, in the `detail` of an error reply, where it was the name of the list's type (#214).
+
 ## [1.0.0-rc.4] - 2026-12-22
 
 ### Added
