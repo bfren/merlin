@@ -6,10 +6,15 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.5] - 2026-12-23
+
 ### Changed
 
 - Merlin now uses Wrap [3.0.0-rc.5](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.5) (#214).
-- The `detail` of an error reply is the text of the failure's own `ToString()`, so a format such as `{Price:0.00}` is used, and a `null` value leaves its placeholder in the text. Anything that can be looped over is written in brackets, including a raw form value such as `form["tag"]` passed beside another value: pass a `string` to write it as plain text. Wrap doesn't support an alignment, such as `{Total,8}`, or a name such as `{first-name}`: neither is filled, and the next placeholder takes the value (#214).
+- The `detail` of an error reply is the text of the failure's own `ToString()`, so a format such as `{Price:0.00}` is used, and a `null` value leaves its placeholder in the text (#214).
+- Anything that can be looped over is written in brackets in the `detail`, including a raw form value such as `form["tag"]` passed beside another value: pass a `string` to write it as plain text (#214).
+- A placeholder with an alignment, such as `{Total,8}`, or a name such as `{first-name}`, is not filled in the `detail`, because Wrap doesn't support them. The next placeholder takes the value (#214).
+- If a value throws when it is formatted, the `detail` is the failure's message with no placeholders filled, where only that value's placeholder used to be left (#214).
 
 ### Fixed
 
@@ -94,7 +99,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.4...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.5...HEAD
+[1.0.0-rc.5]: https://github.com/bfren/merlin/compare/v1.0.0-rc.4...v1.0.0-rc.5
 [1.0.0-rc.4]: https://github.com/bfren/merlin/compare/v1.0.0-rc.3...v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/bfren/merlin/compare/v1.0.0-rc.1...v1.0.0-rc.2
