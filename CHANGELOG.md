@@ -6,6 +6,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0-rc.6] - 2026-12-24
+
 ### Changed
 
 - Merlin now uses Wrap [3.0.0-rc.6](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.6) (#221).
@@ -108,7 +110,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.5...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.6...HEAD
+[1.0.0-rc.6]: https://github.com/bfren/merlin/compare/v1.0.0-rc.5...v1.0.0-rc.6
 [1.0.0-rc.5]: https://github.com/bfren/merlin/compare/v1.0.0-rc.4...v1.0.0-rc.5
 [1.0.0-rc.4]: https://github.com/bfren/merlin/compare/v1.0.0-rc.3...v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/bfren/merlin/compare/v1.0.0-rc.2...v1.0.0-rc.3
