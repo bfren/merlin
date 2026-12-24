@@ -18,6 +18,8 @@ updates:
       # pinned by hand to the Roslyn version in the lowest SDK we support (Directory.Packages.props): the SDK's
       # compiler won't load the analyzers or the template generator when they are built against a newer one (#226)
       - dependency-name: Microsoft.CodeAnalysis.CSharp
+      # Dependabot raises Microsoft.CodeAnalysis.CSharp together with this one, whatever the entry above says (#229)
+      - dependency-name: Microsoft.CodeAnalysis.Analyzers
 
   - package-ecosystem: github-actions
     directory: "/"
