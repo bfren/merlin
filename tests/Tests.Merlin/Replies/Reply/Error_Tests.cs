@@ -242,6 +242,36 @@ public partial class Error_Tests
 			Assert.Equal("Price 1.50 is too low.", result.GetProperty("detail").GetString());
 		}
 
+		// Wrap rc.5 left the placeholder in the text and gave its value to the next one (#221)
+		[Fact]
+		public async Task Client_Error_Detail_Pads_Placeholder_With_Alignment()
+		{
+			// Arrange
+			var id = Rnd.Int;
+			var failure = R.Fail("Total {Total,8} for {Id} is too low.", 1.5, id).WithKind(HttpKind.BadRequest);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal($"Total      1.5 for {id} is too low.", result.GetProperty("detail").GetString());
+		}
+
+		// a message is numbered or named, never both, so a pattern such as [0-9]{4} needs no escaping (#221)
+		[Fact]
+		public async Task Client_Error_Detail_Keeps_Number_In_Braces_In_Named_Message()
+		{
+			// Arrange
+			var code = Rnd.Str;
+			var failure = R.Fail("Code {Code} must match [0-9]{4}.", code).WithKind(HttpKind.BadRequest);
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal($"Code {code} must match [0-9]{{4}}.", result.GetProperty("detail").GetString());
+		}
+
 		private sealed class ThrowingToString
 		{
 			public override string ToString() =>
