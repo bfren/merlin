@@ -6,6 +6,15 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+### Changed
+
+- Merlin now uses Wrap [3.0.0-rc.6](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.6) (#221).
+- A failure's message is either numbered or named. In a named one, a number in braces is kept as text in the `detail` of an error reply, so `{Code} must match [0-9]{4}` needs no escaping (#221).
+
+### Fixed
+
+- A placeholder with an alignment, such as `{Total,8}`, is filled and padded in the `detail` of an error reply, where it was left in the text and the next placeholder took its value (#221).
+
 ## [1.0.0-rc.5] - 2026-12-23
 
 ### Changed
