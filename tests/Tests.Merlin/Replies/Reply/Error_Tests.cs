@@ -257,19 +257,20 @@ public partial class Error_Tests
 			Assert.Equal($"Total      1.5 for {id} is too low.", result.GetProperty("detail").GetString());
 		}
 
-		// a message is numbered or named, never both, so a pattern such as [0-9]{4} needs no escaping (#221)
+		// a message is numbered or named, never both, so a pattern such as [0-9]{4} needs no escaping: Wrap rc.5 gave
+		// the number the next value (#221)
 		[Fact]
 		public async Task Client_Error_Detail_Keeps_Number_In_Braces_In_Named_Message()
 		{
 			// Arrange
-			var code = Rnd.Str;
-			var failure = R.Fail("Code {Code} must match [0-9]{4}.", code).WithKind(HttpKind.BadRequest);
+			var (code, id) = (Rnd.Str, Rnd.Int);
+			var failure = R.Fail("Code {Code} must match [0-9]{4} for {Id}.", code, id).WithKind(HttpKind.BadRequest);
 
 			// Act
 			var result = await ProblemAsync(failure);
 
 			// Assert
-			Assert.Equal($"Code {code} must match [0-9]{{4}}.", result.GetProperty("detail").GetString());
+			Assert.Equal($"Code {code} must match [0-9]{{4}} for {id}.", result.GetProperty("detail").GetString());
 		}
 
 		private sealed class ThrowingToString
