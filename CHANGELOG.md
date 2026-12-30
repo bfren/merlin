@@ -9,6 +9,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 ### Changed
 
 - The package has a new icon, a falcon's head, and the README has a banner to match.
+- Merlin now uses Wrap [3.0.0-rc.8](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.8) (#243).
 
 ## [1.0.0-rc.7] - 2026-12-30
 
