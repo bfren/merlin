@@ -273,6 +273,23 @@ public partial class Error_Tests
 			Assert.Equal($"Code {code} must match [0-9]{{4}} for {id}.", result.GetProperty("detail").GetString());
 		}
 
+		// Wrap gives a failed parse the kind Invalid, as the text is usually from the request. It had no kind before rc.8,
+		// so it was a 500 (#245)
+		[Fact]
+		public async Task Failed_Parse_Is_400_With_Message_As_Detail()
+		{
+			// Arrange
+			var text = Rnd.Str;
+			var failure = R.Parse<int>(text, CultureInfo.InvariantCulture).AssertFailure();
+
+			// Act
+			var result = await ProblemAsync(failure);
+
+			// Assert
+			Assert.Equal(StatusCodes.Status400BadRequest, result.GetProperty("status").GetInt32());
+			Assert.Equal($"'{text}' is not a valid Int32.", result.GetProperty("detail").GetString());
+		}
+
 		private sealed class ThrowingToString
 		{
 			public override string ToString() =>
