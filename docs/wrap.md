@@ -109,6 +109,48 @@ app.Router
 
 If there is no `notes.txt`, the client gets a 500 with no details, and the exception is in the log. If you forget `R.Try`, Merlin catches the exception itself, with the same outcome.
 
+## Parsing text
+
+`req.Route<int>` and the other methods that read a request parse the value for you. To parse text yourself, use `R.Parse`:
+
+```csharp
+app.Router
+    .Map("/width/{size}")
+        .Get(req => from size in req.Route<string>("size")
+                    from width in R.Parse<int>(size.Split('x')[0])
+                    from reply in Reply.Text($"The width is {width}.")
+                    select reply);
+```
+
+If it fails, the client gets a 400, and the message shows them the text that was wrong:
+
+```bash
+curl localhost:5000/width/10x20
+# The width is 10.
+
+curl localhost:5000/width/big
+# {"title":"Bad Request","status":400,"detail":"\u0027big\u0027 is not a valid Int32."}
+```
+
+`\u0027` is how the JSON writes `'`: a client that reads the JSON gets `'big' is not a valid Int32.`
+
+**If the text didn't come from the request**, such as a line in a file, a 400 is wrong: the client did nothing wrong, and the text may be private. Change the failure's kind with `MapFailure`, so that they get a 500 with no details:
+
+```csharp
+app.Router
+    .Map("/limit")
+        .Get(req => from text in R.TryAsync(() => File.ReadAllTextAsync("limit.txt", req.Cancellation))
+                    from limit in ParseLimit(text)
+                    from reply in Reply.Text($"The limit is {limit}.")
+                    select reply);
+
+static Result<int> ParseLimit(string text) =>
+    R.Parse<int>(text, CultureInfo.InvariantCulture)
+        .MapFailure(f => f.WithKind(HttpKind.InternalServerError));
+```
+
+This needs `using System.Globalization;`. `R.Parse` reads numbers and dates the way your app shows them to people, so pass `CultureInfo.InvariantCulture` for text that a program wrote.
+
 ## Values that can be missing
 
 Methods ending in `OrNone` give a `Maybe<T>`, for something that doesn't have to be there. `UnwrapOr` gives its value, or the one you pass if there is none:
