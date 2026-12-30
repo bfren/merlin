@@ -1,5 +1,7 @@
 # Merlin
 
+![Merlin: a small web framework for .NET](https://raw.githubusercontent.com/bfren/merlin/main/artwork/banner.png)
+
 ![GitHub release (latest by date including pre-releases)](https://img.shields.io/github/v/release/bfren/merlin?include_prereleases&label=Release) [![Nuget](https://img.shields.io/nuget/dt/Merlin?label=Downloads)](https://www.nuget.org/packages/Merlin/) [![GitHub](https://img.shields.io/github/license/bfren/merlin?label=Licence)](https://mit.bfren.dev/2022)<br/>[![Test](https://github.com/bfren/merlin/actions/workflows/test.yml/badge.svg)](https://github.com/bfren/merlin/actions/workflows/test.yml) [![AOT Smoke](https://github.com/bfren/merlin/actions/workflows/aot-smoke.yml/badge.svg)](https://github.com/bfren/merlin/actions/workflows/aot-smoke.yml)
 
 [NuGet](https://www.nuget.org/packages/Merlin/) - [Documentation](https://github.com/bfren/merlin/blob/main/docs/README.md) - [Changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md)

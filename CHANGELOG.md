@@ -6,6 +6,10 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+### Changed
+
+- The package has a new icon, a falcon's head, and the README has a banner to match.
+
 ## [1.0.0-rc.7] - 2026-12-30
 
 ### Changed
