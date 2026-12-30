@@ -6,6 +6,10 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+### Changed
+
+- Merlin now uses Wrap [3.0.0-rc.7](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.7) (#233).
+
 ## [1.0.0-rc.6] - 2026-12-24
 
 ### Changed
