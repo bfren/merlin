@@ -69,6 +69,8 @@ internal static partial class Views
 
 `PostsPage` is an ordinary method. It puts the list inside the layout, so a handler has one method to call.
 
+In an app with several pages, you might prefer to keep these methods in a class of their own, such as `Pages`, so that `Views` only lists templates. The templates that `Pages` calls must then be `internal`, so the compiler no longer stops a handler from sending a page without its layout.
+
 `Program.cs`:
 
 ```csharp

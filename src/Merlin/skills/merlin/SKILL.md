@@ -337,7 +337,7 @@ curl localhost:5000/page/Posts
 | `{~@ if subtitle is Some text ~}` | Test a `Maybe<T>` and name its value. Writing a `Maybe<T>` directly is a build error |
 | `{~# note ~}` | A comment |
 
-- For a layout, declare a template with an `Html body` parameter, and pass it another template's result.
+- For a layout, declare a template with an `Html body` parameter, and pass it another template's result. Do that in one method per page, such as `PostsPage`, not in the handler.
 - For an attribute that is only there sometimes, write `<option{~ H.Attr("selected", isChosen) ~}>`, with no space before the tag.
 - For a small piece of HTML in C#, use ``H.Of($"<b>{text}</b>")``, which encodes its values. `H.Raw` doesn't.
 - Encoding doesn't make a link safe: check a `href` that comes from a user. Don't write values inside `<script>` or `<style>`.
