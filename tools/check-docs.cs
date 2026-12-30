@@ -34,11 +34,16 @@ const string project =
 	"MyApp/MyApp.csproj";
 
 var root = Directory.GetCurrentDirectory();
+var bash = GetBash();
 var work = Directory.CreateTempSubdirectory("merlin-docs-").FullName;
 Console.WriteLine($"Working in {work}");
 
-// the examples use the package, as a reader would, so this checks what is packed as well
-Require(Bash(root, $"dotnet pack src/Merlin/Merlin.csproj -c Release -o '{work}/feed' --nologo -v q"));
+// the examples use the package, as a reader would, so this checks what is packed as well; an empty LocalPackPath stops
+// the pack pushing to the feed in Local.pack.props (#241)
+Require(Bash(
+	root,
+	$"dotnet pack src/Merlin/Merlin.csproj -c Release -o '{work}/feed' -p:LocalPackPath= --nologo -v q"
+));
 File.Copy("global.json", $"{work}/global.json");
 File.WriteAllText($"{work}/nuget.config", """
 	<configuration>
@@ -360,16 +365,39 @@ static int GetFreePort()
 	return ((IPEndPoint)listener.LocalEndpoint).Port;
 }
 
+// On Windows, "bash" can start WSL's, which can't use Windows paths, so this finds the one that comes with Git (#241).
+static string GetBash()
+{
+	if (!OperatingSystem.IsWindows())
+	{
+		return "bash";
+	}
+
+	var info = new ProcessStartInfo("git", ["--exec-path"]) { RedirectStandardOutput = true };
+	using var process = new Process { StartInfo = info };
+	_ = process.Start();
+	var folder = process.StandardOutput.ReadToEnd().Trim();
+	process.WaitForExit();
+
+	// from <Git>/ucrt64/libexec/git-core; not usr/bin/bash.exe, which doesn't put Git's tools on the path
+	var path = Path.GetFullPath($"{folder}/../../../bin/bash.exe");
+	return File.Exists(path)
+		? path
+		: throw new InvalidOperationException($"This needs the bash from Git for Windows, but {path} isn't there.");
+}
+
 Result Bash(string folder, string script)
 {
 	// to a file, not a pipe: build servers outlive the script and would hold a pipe open
 	var log = $"{work}/bash.log";
-	var info = new ProcessStartInfo("bash", ["-c", $"exec > '{log}' 2>&1\nset -euo pipefail\n{script}"])
+	var info = new ProcessStartInfo(bash, ["-c", $"exec > '{log}' 2>&1\nset -euo pipefail\n{script}"])
 	{
 		WorkingDirectory = folder,
 		Environment =
 		{
 			["DOTNET_NOLOGO"] = "true",
+			// on Windows, an MSBuild process kept for reuse would stop the work folder being deleted (#241)
+			["MSBUILDDISABLENODEREUSE"] = "1",
 			// where dotnet user-secrets and user-jwts look first, so they leave nothing in the home folder
 			["APPDATA"] = $"{work}/appdata"
 		}
