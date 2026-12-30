@@ -85,8 +85,7 @@ public class Header_Tests
 			var result = req.Header<DateTime>("If-Modified-Since");
 
 			// Assert
-			var value = result.AssertOk();
-			Assert.Equal(new DateTime(2026, 10, 21, 7, 28, 0, DateTimeKind.Utc), value);
+			var value = result.AssertOk(new DateTime(2026, 10, 21, 7, 28, 0, DateTimeKind.Utc));
 			Assert.Equal(DateTimeKind.Utc, value.Kind);
 		}
 

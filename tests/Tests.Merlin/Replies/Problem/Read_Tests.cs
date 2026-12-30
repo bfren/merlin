@@ -19,9 +19,8 @@ public class Read_Tests
 		var result = Problem.Read(json);
 
 		// Assert
-		var problem = result.AssertOk();
+		var problem = result.AssertOk(new Problem { Title = "Bad Request", Status = 400, Detail = "x" });
 		Assert.IsType<Problem>(problem, exactMatch: true);
-		Assert.Equal(new Problem { Title = "Bad Request", Status = 400, Detail = "x" }, problem);
 	}
 
 	[Fact]
