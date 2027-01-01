@@ -42,7 +42,8 @@ public sealed partial class App
 	public Router Router { get; }
 
 	/// <summary>
-	/// Gets the JSON options passed to every request, combining the application's source-generated resolvers with Merlin's own.
+	/// Gets the read-only JSON options passed to every request, combining the application's source-generated
+	/// resolvers with Merlin's own.
 	/// </summary>
 	internal JsonSerializerOptions Json { get; }
 
@@ -92,6 +93,8 @@ public sealed partial class App
 			PropertyNameCaseInsensitive = true,
 			TypeInfoResolver = JsonTypeInfoResolver.Combine([.. json, Merlin.Json.Default])
 		};
+		// .NET locks options when they are first used, so until then a handler could change them for every request (#261)
+		Json.MakeReadOnly();
 
 		Router = new();
 	}

@@ -30,6 +30,10 @@ public sealed partial record class Req
 	/// <summary>
 	/// Gets the JSON options used by the JSON and form binders.
 	/// </summary>
+	/// <remarks>
+	/// Every request to an <see cref="App"/> shares the same options, which are read-only: changing one throws an
+	/// <see cref="System.InvalidOperationException"/>. To use different options, change a copy.
+	/// </remarks>
 	public JsonSerializerOptions JsonOptions =>
 		shared.Json;
 
