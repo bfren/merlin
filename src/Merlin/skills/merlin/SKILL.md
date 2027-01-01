@@ -230,7 +230,7 @@ To do something different for each case, use a `switch`, which the compiler chec
 
 ## Hooks and middleware
 
-A hook runs around handlers. Add one with `Use` to the router, a group, or a route (after `Map`, before `Get`). The standard ones are `Hook.Timer()`, `Hook.Header(name, value)`, `Hook.NoStore()`, `Hook.CacheControl(value)`, `Hook.ErrorPages(problem => …)` and `Hook.Csrf()`. Add `Hook.Csrf()` if browsers sign users in with a cookie.
+A hook runs around handlers. Add one with `Use` to the router, a group, or a route (after `Map`, before `Get`). The standard ones are `Hook.Timer()`, `Hook.Header(name, value)`, `Hook.NoStore()`, `Hook.NoSniff()`, `Hook.CacheControl(value)`, `Hook.ErrorPages(problem => …)` and `Hook.Csrf()`. Add `Hook.Csrf()` if browsers sign users in with a cookie.
 
 To write one, take the next handler and return a handler:
 
