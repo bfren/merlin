@@ -9,7 +9,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 ### Changed
 
 - The package has a new icon, a falcon's head, and the README has a banner to match.
-- Merlin now uses Wrap [3.0.0-rc.8](https://github.com/bfren/wrap/releases/tag/v3.0.0-rc.8) (#243).
+- Merlin now uses Wrap [3.0.0](https://github.com/bfren/wrap/releases/tag/v3.0.0) (#243, #251).
 - When a handler returns the failure from `R.Parse` or `R.ParseEnum`, the reply is a 400 with the message as its `detail`, where it was a 500: [Results and failures](docs/wrap.md#parsing-text) says when to change that (#245).
 
 ## [1.0.0-rc.7] - 2026-12-30
