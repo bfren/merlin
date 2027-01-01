@@ -21,8 +21,8 @@ public static partial class ReqExtensions
 	/// <param name="values">Values for the route's parameters (names are matched ignoring case), and for the query string.</param>
 	/// <returns>
 	/// The URL, starting with <c>/</c>; or a failure if <paramref name="name"/> is <see langword="null"/>, empty or not mapped,
-	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all) or
-	/// does not parse as its parameter's type.
+	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all),
+	/// is <c>.</c> or <c>..</c> (or a catch-all has one as a segment) or does not parse as its parameter's type.
 	/// </returns>
 	public static Result<string> Url(this Req @this, string name, params ReadOnlySpan<(string key, object? val)> values) =>
 		@this.Router.Url(name, values);
@@ -38,8 +38,8 @@ public static partial class ReqExtensions
 	/// <param name="values">Values for the route's parameters, and for the query string.</param>
 	/// <returns>
 	/// The URL, starting with <c>/</c>; or a failure if <paramref name="name"/> is <see langword="null"/>, empty or not mapped,
-	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all) or
-	/// does not parse as its parameter's type.
+	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all),
+	/// is <c>.</c> or <c>..</c> (or a catch-all has one as a segment) or does not parse as its parameter's type.
 	/// </returns>
 	public static Result<string> Url(this Req @this, string name, RouteValuesDictionary values) =>
 		@this.Router.Url(name, values);
