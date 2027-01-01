@@ -248,7 +248,7 @@ curl localhost:5000/private/report.pdf
 ```
 
 - **Extra slashes don't get past the check.** Merlin turns `//private` into `/private` before your middleware runs.
-- **On Windows, refuse a path with a backslash too.** Static files treat `\` as a slash there, but `StartsWithSegments` doesn't.
+- **On Windows, don't rely on this to protect files.** Windows reads `\` as a slash and ignores a dot at the end of a folder's name, so a file has paths that this check doesn't match. Keep private files outside `wwwroot`, and send them with [`Reply.File`](replies.md) from a route with a hook.
 - **Send HTML or text.** `new()` is an empty set of JSON options, as middleware can't get the app's. `Reply.Json`, `Reply.Error` and `Reply.Problem` need those, so from here they send their status with an empty body.
 - **Check what `WriteAsync` returns.** If the reply can't be written, it returns a failure and doesn't throw, and Merlin doesn't log it.
 
