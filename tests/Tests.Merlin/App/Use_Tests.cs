@@ -5,6 +5,7 @@ using Merlin.Domain;
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
 using Wrap;
 
 namespace Merlin.App_Tests;
@@ -20,6 +21,23 @@ public partial class Use_Tests
 			counter.Increment();
 			return Reply.Text(text);
 		});
+
+	/// <summary>
+	/// Refuse <c>/private</c> in middleware, then serve static files from <paramref name="root"/>.
+	/// </summary>
+	private static void RefusePrivate(App app, string root) =>
+		app
+			.Use(b => b.Use(async (ctx, next) =>
+			{
+				if (ctx.Request.Path.StartsWithSegments("/private"))
+				{
+					ctx.Response.StatusCode = 401;
+					return;
+				}
+
+				await next(ctx);
+			}))
+			.Use(b => b.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(root) }));
 
 	private sealed class Counter
 	{
