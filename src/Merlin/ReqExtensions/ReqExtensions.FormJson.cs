@@ -29,8 +29,7 @@ public static partial class ReqExtensions
 	/// every value of a repeated field, and an empty value is left out. A type with no JSON properties to map fields
 	/// onto is refused, such as a dictionary, a list or a type with its own converter. Dotted names do not fill a
 	/// property that is a dictionary. Use <see cref="Form(Req)"/> to read fields whose names are not known in advance.
-	/// A form can be 64 levels deep: the form is one level, and so is each nested object and a list. An app can't change
-	/// this, but a test that makes its own <see cref="Req"/> can, with <see cref="JsonSerializerOptions.MaxDepth"/>.
+	/// A form can be 64 levels deep: the form is one level, and so is each nested object and a list.
 	/// </remarks>
 	/// <typeparam name="T">Value type, which must be a JSON object with properties of its own.</typeparam>
 	/// <param name="this">Request.</param>
