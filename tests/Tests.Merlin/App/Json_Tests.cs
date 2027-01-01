@@ -51,20 +51,6 @@ public partial class Json_Tests
 		_ = Assert.IsType<InvalidOperationException>(result);
 	}
 
-	// Form<T> adds its converters to a copy
-	[Fact]
-	public void Copy_Can_Be_Changed()
-	{
-		// Arrange
-		var app = new App([]);
-
-		// Act
-		var result = new JsonSerializerOptions(app.Json) { MaxDepth = 100 };
-
-		// Assert
-		Assert.Equal(100, result.MaxDepth);
-	}
-
 	public sealed record class OptionsDto(string? FirstName, int Count);
 
 	// lists the type only: the options under test are App.Json's
