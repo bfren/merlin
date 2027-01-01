@@ -11,6 +11,14 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 - The package has a new icon, a falcon's head, and the README has a banner to match.
 - Merlin now uses Wrap [3.0.0](https://github.com/bfren/wrap/releases/tag/v3.0.0) (#243, #251).
 - When a handler returns the failure from `R.Parse` or `R.ParseEnum`, the reply is a 400 with the message as its `detail`, where it was a 500: [Results and failures](docs/wrap.md#parsing-text) says when to change that (#245).
+- Repeated slashes in a request's path become one before middleware runs, so middleware and `req.Path` see `/posts` for `//posts` (#253).
+- `Url` returns a failure for a value of `.` or `..`, or a catch-all value with one as a segment, because a browser would open another page (#253).
+
+### Fixed
+
+- Middleware that refuses a path, such as `/private`, can't be passed by adding a slash, as in `//private`: routes and static files under it were served (#253).
+- A form with fields nested too deep for the JSON options is a 400, where it was a 500 (#253).
+- A form with many nested fields, for a type that holds itself, no longer takes seconds to read (#253).
 
 ## [1.0.0-rc.7] - 2026-12-30
 

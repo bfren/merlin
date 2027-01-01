@@ -247,6 +247,7 @@ curl localhost:5000/private/report.pdf
 # <h1>Please sign in</h1>
 ```
 
+- **Extra slashes don't get past the check.** Merlin turns `//private` into `/private` before your middleware runs.
 - **Send HTML or text.** `new()` is an empty set of JSON options, as middleware can't get the app's. `Reply.Json`, `Reply.Error` and `Reply.Problem` need those, so from here they send their status with an empty body.
 - **Check what `WriteAsync` returns.** If the reply can't be written, it returns a failure and doesn't throw, and Merlin doesn't log it.
 

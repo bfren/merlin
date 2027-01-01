@@ -24,6 +24,8 @@ Expected outcomes are replies; a `Failure` means something went wrong. Every Fai
 - **A 5xx's message stays out of the reply**, and there is no option to show it. An app whose only users are the people who run it can show it with a hook of its own, which [Hooks](../hooks.md#showing-what-went-wrong-on-the-server) shows ([#195](https://github.com/bfren/merlin/issues/195)).
 - **Logging a Failure** uses Wrap's `logger.Log` and `logger.TryLog`, which moved there from Merlin ([#42](https://github.com/bfren/merlin/issues/42)).
 
+- **Repeated slashes in a path become one before middleware runs** ([#253](https://github.com/bfren/merlin/issues/253)), so that middleware, static files and the router see the same path. See `App.Run.cs`.
+
 ## Static files
 
 Static files come from Kestrel's middleware or from Caddy, not from Merlin. A hand-written file server has to get path traversal, MIME types, `ETag` / `304`, `Range` / `206` and `HEAD` right, and none of that is the learning goal.
