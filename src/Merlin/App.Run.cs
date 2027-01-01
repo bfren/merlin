@@ -158,6 +158,10 @@ public sealed partial class App
 		/// <summary>
 		/// Gets the first address the app is listening on, with the port it was given if it asked for port <c>0</c>.
 		/// </summary>
+		/// <remarks>
+		/// An app that listens on every address, such as <c>http://*:0</c>, has <c>[::]</c> or <c>0.0.0.0</c> here, which
+		/// <see cref="System.Net.Http.HttpClient"/> can't connect to: for a test, listen on <c>http://127.0.0.1:0</c>.
+		/// </remarks>
 		public Uri Address { get; }
 
 		/// <summary>

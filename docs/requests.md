@@ -155,7 +155,7 @@ curl localhost:5000/signup -d "name=Ben"
 
 A browser sends nothing for a box that isn't ticked, so leave `required` off a `bool`: it is then `false`.
 
-For a property that is an object, put a dot in the field's name, such as `address.street`.
+For a property that is an object, put a dot in the field's name, such as `address.street`. A form nested more than 64 levels deep is a 400.
 
 To read one field, use `req.Form<T>(name)`, which doesn't need the type to be listed.
 
