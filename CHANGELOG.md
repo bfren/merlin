@@ -6,6 +6,10 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+### Added
+
+- `Hook.NoSniff()` sets `X-Content-Type-Options: nosniff`, so browsers don't guess a reply's type from its content. [Hooks and middleware](docs/hooks.md#adding-a-header-to-every-response) shows how to set it on static files too (#255).
+
 ### Changed
 
 - The package has a new icon, a falcon's head, and the README has a banner to match.

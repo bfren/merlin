@@ -45,6 +45,7 @@ The app's hooks also run for a 404 or 405, when no route matches. The others don
 | `Hook.Timer()` | Adds a `Server-Timing` header, which browsers show in their developer tools |
 | `Hook.Header(name, value)` | Sets a header |
 | `Hook.NoStore()` | Tells browsers not to keep a copy, with `Cache-Control: no-store` |
+| `Hook.NoSniff()` | Stops browsers guessing a reply's type from its content, with `X-Content-Type-Options: nosniff`. To cover static files too, [use middleware](#adding-a-header-to-every-response) |
 | `Hook.CacheControl(value)` | Sets `Cache-Control` to a value of your own. Error replies are left alone, so that they aren't cached |
 | `Hook.ErrorPages(page)` | Shows browsers a page when something goes wrong: see below |
 | `Hook.Csrf()` | Refuses changes that another site makes as one of your users: see below |
@@ -68,7 +69,7 @@ curl localhost:5000/nowhere
 ```
 
 - **Add it to the app**, as here, so it covers 404s and 405s as well.
-- **Add `Timer` and `Header` before it**, if you want their headers on error pages too.
+- **Add `Timer`, `Header` and `NoSniff` before it**, if you want their headers on error pages too.
 - **Only clients that ask for `text/html` get the page.** Browsers do when someone opens a page. `curl` and JavaScript's `fetch` don't, unless you tell them to.
 - **Only problems are replaced.** Any other reply is sent as the handler made it.
 
@@ -210,6 +211,22 @@ app.Use(
 The first function adds the services the middleware needs, and the second adds the middleware. If it needs no services, leave the first one out.
 
 Middleware runs on every request, before Merlin and its hooks. If middleware sends the reply itself, as it does for a static file, no hooks run.
+
+### Adding a header to every response
+
+Hooks don't run for static files, and a failure that no hook turns into a reply doesn't get their headers. To set a header on those as well, use middleware, and add it before `UseStaticFiles`:
+
+```csharp
+app.Use(b => b.Use((ctx, next) =>
+{
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(ctx);
+}));
+```
+
+`nosniff` tells browsers to keep to the `Content-Type` you send. Without it, they can run a file as a script even if you send it as plain text, which matters most if you serve files that people upload. With it, a script or stylesheet sent with the wrong type stops working.
+
+It doesn't make an uploaded `.html` or `.svg` file safe to open, because those can contain scripts. Send them as downloads, with a `downloadName` in [`Reply.File`](replies.md).
 
 ### Refusing a request in middleware
 
