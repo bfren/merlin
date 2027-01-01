@@ -193,4 +193,4 @@ Kestrel can, if you call `app.Builder.WebHost.UseKestrelHttpsConfiguration()` be
 
 ## Copyright
 
-> Copyright (c) 2022-2026 [bfren](https://bfren.dev) (unless otherwise stated)
+> Copyright (c) 2022-2027 [bfren](https://bfren.dev) (unless otherwise stated)
