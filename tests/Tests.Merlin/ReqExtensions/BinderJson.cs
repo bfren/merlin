@@ -50,6 +50,11 @@ public sealed record class AddressDto(
 public sealed record class OrderDto(string? Name, AddressDto? Address);
 
 /// <summary>
+/// Holds itself, so the form decides how deep it goes.
+/// </summary>
+public sealed record class TreeDto(int V, TreeDto? A, TreeDto? B, string[]? Tags);
+
+/// <summary>
 /// Optional fields as <see cref="Wrap.Maybe{T}"/>.
 /// </summary>
 public sealed record class SearchDto(Wrap.Maybe<int> Page, Wrap.Maybe<string> Q, int[]? Ids);
@@ -157,6 +162,7 @@ public sealed record class Unregistered(string Value);
 [JsonSerializable(typeof(PostDto))]
 [JsonSerializable(typeof(PostInitDto))]
 [JsonSerializable(typeof(OrderDto))]
+[JsonSerializable(typeof(TreeDto))]
 [JsonSerializable(typeof(SearchDto))]
 [JsonSerializable(typeof(RequiredDto))]
 [JsonSerializable(typeof(RequiredOrderDto))]

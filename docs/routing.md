@@ -225,6 +225,8 @@ app.Router
 
 Route names are case sensitive, so `req.Url("Article")` doesn't find `article`. The names of the values ignore case, as [parameter names](#upper-and-lower-case) do.
 
+**A value of `.` or `..` is a failure**, and so is a catch-all value with one between its slashes, such as `../admin`. A browser would take it as a step up to another page.
+
 Outside a handler, use `app.Router.Url` in the same way.
 
 ## Listing your routes

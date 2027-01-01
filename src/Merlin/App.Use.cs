@@ -18,6 +18,10 @@ public sealed partial class App
 	/// </summary>
 	/// <remarks>
 	/// <para>
+	/// Repeated slashes in the request's path are already one slash when middleware runs, so <c>//private</c> is
+	/// <c>/private</c> to middleware, static files and routes alike.
+	/// </para>
+	/// <para>
 	/// Middleware runs in the order it is added, before Merlin matches the route, so it runs for every request,
 	/// including those Merlin answers with 404 or 405. The router's hooks (<see cref="Routes.Router.Use(Domain.Hook)"/>) run for those too,
 	/// but after matching; a group's or a route's run only for matched routes.

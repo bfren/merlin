@@ -32,8 +32,8 @@ public sealed partial class Router
 	/// <param name="values">Values for the route's parameters (names are matched ignoring case), and for the query string.</param>
 	/// <returns>
 	/// The URL, starting with <c>/</c>; or a failure if <paramref name="name"/> is <see langword="null"/>, empty or not mapped,
-	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all) or
-	/// does not parse as its parameter's type.
+	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all),
+	/// is <c>.</c> or <c>..</c> (or a catch-all has one as a segment) or does not parse as its parameter's type.
 	/// </returns>
 	public Result<string> Url(string name, params ReadOnlySpan<(string key, object? val)> values)
 	{
@@ -83,8 +83,8 @@ public sealed partial class Router
 	/// <param name="values">Values for the route's parameters, and for the query string.</param>
 	/// <returns>
 	/// The URL, starting with <c>/</c>; or a failure if <paramref name="name"/> is <see langword="null"/>, empty or not mapped,
-	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all) or
-	/// does not parse as its parameter's type.
+	/// a required parameter or catch-all has no value, or a value is empty, contains <c>/</c> (except for a catch-all),
+	/// is <c>.</c> or <c>..</c> (or a catch-all has one as a segment) or does not parse as its parameter's type.
 	/// </returns>
 	public Result<string> Url(string name, RouteValuesDictionary values) =>
 		Url(name, [.. values.Select(kvp => (kvp.Key, kvp.Value))]);
@@ -129,6 +129,11 @@ public sealed partial class Router
 					return RouteValueIsMissing(c.Name, source);
 				}
 
+				if (parts.Any(IsDotSegment))
+				{
+					return RouteValueIsNotValid(c.Name, typeof(string), source);
+				}
+
 				foreach (var part in parts)
 				{
 					_ = used.Add(c.Name);
@@ -162,7 +167,7 @@ public sealed partial class Router
 			case null:
 				return RouteValueIsMissing(name, source);
 
-			case { } v when type.FormatValue(v) is { Length: > 0 } s && !s.Contains(Sep) && type.TryParse(s, out _):
+			case { } v when type.FormatValue(v) is { Length: > 0 } s && !s.Contains(Sep) && !IsDotSegment(s) && type.TryParse(s, out _):
 				_ = used.Add(name);
 				_ = url.Append(Sep).Append(Uri.EscapeDataString(s));
 				return M.None;
@@ -214,6 +219,16 @@ public sealed partial class Router
 			first = false;
 		}
 	}
+
+	/// <summary>
+	/// Whether a segment is <c>.</c> or <c>..</c>, which a browser resolves before it sends the request, so the URL would
+	/// go to another page.
+	/// </summary>
+	/// <param name="segment">Path segment, before it is escaped.</param>
+	/// <returns><see langword="true"/> if the segment can't be used in a URL.</returns>
+	// escaping can't help: a browser reads %2e%2e as .. too (#253)
+	private static bool IsDotSegment(string segment) =>
+		segment is "." or "..";
 
 	[Failure("Route name cannot be null or empty.", Kind = HttpKind.InternalServerErrorName)]
 	private static partial Failure RouteNameCannotBeNullOrEmpty();
