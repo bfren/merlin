@@ -36,6 +36,35 @@ public partial class Json_Tests
 		Assert.Equal(/*lang=json,strict*/ """{"title":"Not Found","status":404}""", result);
 	}
 
+	// handlers share these options: .NET locks them only when they are first used, so until then one handler could change
+	// how every request is read and written (#261)
+	[Fact]
+	public void Cannot_Be_Changed()
+	{
+		// Arrange
+		var app = new App([]);
+
+		// Act
+		var result = Record.Exception(() => app.Json.MaxDepth = 100);
+
+		// Assert
+		_ = Assert.IsType<InvalidOperationException>(result);
+	}
+
+	// Form<T> adds its converters to a copy
+	[Fact]
+	public void Copy_Can_Be_Changed()
+	{
+		// Arrange
+		var app = new App([]);
+
+		// Act
+		var result = new JsonSerializerOptions(app.Json) { MaxDepth = 100 };
+
+		// Assert
+		Assert.Equal(100, result.MaxDepth);
+	}
+
 	public sealed record class OptionsDto(string? FirstName, int Count);
 
 	// lists the type only: the options under test are App.Json's
