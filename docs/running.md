@@ -156,4 +156,4 @@ To choose for yourself, set `ServerGarbageCollection` to `true` or `false` in th
 
 ## Which version is running
 
-`App.Version` is the version of Merlin the app uses, such as `1.0.0-beta.26121901`. Think before showing it on a public page, as it also tells people which known bugs the site may have.
+`App.Version` is the version of Merlin the app uses, such as `1.0.0`. Think before showing it on a public page, as it also tells people which known bugs the site may have.

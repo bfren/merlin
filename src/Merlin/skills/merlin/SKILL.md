@@ -27,7 +27,7 @@ Merlin needs the .NET 11 SDK. Start from a console project, not a web one:
 ```bash
 dotnet new console -o MyApp
 cd MyApp
-dotnet add package Merlin --prerelease
+dotnet add package Merlin
 ```
 
 `Program.cs`:
@@ -359,7 +359,7 @@ dotnet new console -o MyApp.Tests
 cd MyApp.Tests
 rm Program.cs
 dotnet add package xunit.v3
-dotnet add package Wrap.Testing --prerelease
+dotnet add package Wrap.Testing
 dotnet add reference ../MyApp
 ```
 
