@@ -17,6 +17,7 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 - When a handler returns the failure from `R.Parse` or `R.ParseEnum`, the reply is a 400 with the message as its `detail`, where it was a 500: [Results and failures](docs/wrap.md#parsing-text) says when to change that (#245).
 - Repeated slashes in a request's path become one before middleware runs, so middleware and `req.Path` see `/posts` for `//posts` (#253).
 - `Url` returns a failure for a value of `.` or `..`, or a catch-all value with one as a segment, because a browser would open another page (#253).
+- The options in `req.JsonOptions` are read-only from the start, so a handler can't change them for the whole app: changing one always throws, where it worked until the options were first used (#261).
 
 ### Fixed
 
