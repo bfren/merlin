@@ -226,7 +226,9 @@ app.Use(b => b.Use((ctx, next) =>
 
 `nosniff` tells browsers to keep to the `Content-Type` you send. Without it, they can run a file as a script even if you send it as plain text, which matters most if you serve files that people upload. With it, a script or stylesheet sent with the wrong type stops working.
 
-It doesn't make an uploaded `.html` or `.svg` file safe to open, because those can contain scripts. Send them as downloads, with a `downloadName` in [`Reply.File`](replies.md).
+It doesn't make an uploaded `.html` or `.svg` file safe to open, because those can contain scripts. Keep uploads outside `wwwroot`, and send them as downloads, with a `downloadName` in [`Reply.File`](replies.md). If the name is empty, the browser may open the file instead.
+
+If [Caddy serves your static files](running.md#behind-caddy), they never reach the app. Set the header there too, by adding `header X-Content-Type-Options nosniff` inside `handle @static`.
 
 ### Refusing a request in middleware
 
