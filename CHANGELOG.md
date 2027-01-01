@@ -6,13 +6,17 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
+The first stable release of Merlin, a small web framework for .NET in the style of [Hono](https://hono.dev). This entry lists the changes since 1.0.0-rc.7, and the ones below it cover the betas and release candidates.
+
 ### Added
 
 - `Hook.NoSniff()` sets `X-Content-Type-Options: nosniff`, so browsers don't guess a reply's type from its content. [Hooks and middleware](docs/hooks.md#adding-a-header-to-every-response) shows how to set it on static files too (#255).
 
 ### Changed
 
-- The package has a new icon, a falcon's head, and the README has a banner to match.
+- The package has a new icon, a falcon's head, and the README has a banner to match (#237).
 - Merlin now uses Wrap [3.0.0](https://github.com/bfren/wrap/releases/tag/v3.0.0) (#243, #251).
 - When a handler returns the failure from `R.Parse` or `R.ParseEnum`, the reply is a 400 with the message as its `detail`, where it was a 500: [Results and failures](docs/wrap.md#parsing-text) says when to change that (#245).
 - Repeated slashes in a request's path become one before middleware runs, so middleware and `req.Path` see `/posts` for `//posts` (#253).
@@ -135,7 +139,8 @@ Changes up to 1.0.0-beta.26121601 are in the [GitHub releases](https://github.co
 
 - **Breaking:** HTML templates are now part of the `Merlin` package, and there is no separate `Merlin.Plume` package. Remove any reference to `Merlin.Plume`, which was only published to GitHub Packages, or the app will have the same types twice. The `Merlin.Plume` and `Merlin.Plume.Extensions` namespaces are the same, so no code changes. The source generator and the build targets that find an app's `.plume` files now come with `Merlin` (#136).
 
-[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0-rc.7...HEAD
+[Unreleased]: https://github.com/bfren/merlin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/bfren/merlin/compare/v1.0.0-rc.7...v1.0.0
 [1.0.0-rc.7]: https://github.com/bfren/merlin/compare/v1.0.0-rc.6...v1.0.0-rc.7
 [1.0.0-rc.6]: https://github.com/bfren/merlin/compare/v1.0.0-rc.5...v1.0.0-rc.6
 [1.0.0-rc.5]: https://github.com/bfren/merlin/compare/v1.0.0-rc.4...v1.0.0-rc.5

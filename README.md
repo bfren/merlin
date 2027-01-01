@@ -27,7 +27,7 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download). Create a cons
 ```bash
 dotnet new console -o MyApp
 cd MyApp
-dotnet add package Merlin --prerelease
+dotnet add package Merlin
 ```
 
 Replace everything in `Program.cs` with:
@@ -153,7 +153,7 @@ You can read the full skill in [`SKILL.md`](https://github.com/bfren/merlin/blob
 
 ## Versions
 
-This is a release candidate for Merlin 1.0, so a new version can still change how the API works. Before you update, read the [changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md), where each breaking change is marked **Breaking**.
+Merlin uses [semantic versioning](https://semver.org), so a breaking change means a new major version. Before you update, read the [changelog](https://github.com/bfren/merlin/blob/main/CHANGELOG.md), where each breaking change is marked **Breaking**.
 
 ## Troubleshooting
 
