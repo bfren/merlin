@@ -2,8 +2,6 @@
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
 using Merlin.Domain;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.FileProviders;
 
 namespace Merlin.App_Tests;
 
@@ -36,18 +34,7 @@ public partial class Use_Tests
 
 			await using var host = await TestHost.StartAsync(
 				_ => { },
-				setup: app => app
-					.Use(b => b.Use(async (ctx, next) =>
-					{
-						if (ctx.Request.Path.StartsWithSegments("/private"))
-						{
-							ctx.Response.StatusCode = 401;
-							return;
-						}
-
-						await next(ctx);
-					}))
-					.Use(b => b.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(root) }))
+				setup: app => RefusePrivate(app, root)
 			);
 
 			var (response, body, _) = await host.SendAsync(Method.Get, path);

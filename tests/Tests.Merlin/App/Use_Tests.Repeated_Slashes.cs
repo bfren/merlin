@@ -3,7 +3,6 @@
 
 using Merlin.Replies;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.FileProviders;
 
 namespace Merlin.App_Tests;
 
@@ -31,18 +30,7 @@ public partial class Use_Tests
 
 			return await TestHost.StartAsync(
 				r => r.Map("/private/route").Get(_ => Reply.Text(Rnd.Str)),
-				setup: app => app
-					.Use(b => b.Use(async (ctx, next) =>
-					{
-						if (ctx.Request.Path.StartsWithSegments("/private"))
-						{
-							ctx.Response.StatusCode = 401;
-							return;
-						}
-
-						await next(ctx);
-					}))
-					.Use(b => b.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(root) }))
+				setup: app => RefusePrivate(app, root)
 			);
 		}
 
