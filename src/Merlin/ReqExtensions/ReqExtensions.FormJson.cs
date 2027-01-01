@@ -29,13 +29,15 @@ public static partial class ReqExtensions
 	/// every value of a repeated field, and an empty value is left out. A type with no JSON properties to map fields
 	/// onto is refused, such as a dictionary, a list or a type with its own converter. Dotted names do not fill a
 	/// property that is a dictionary. Use <see cref="Form(Req)"/> to read fields whose names are not known in advance.
+	/// Objects can be nested one level less than the JSON options' <see cref="JsonSerializerOptions.MaxDepth"/>, which is
+	/// 64 unless it is set.
 	/// </remarks>
 	/// <typeparam name="T">Value type, which must be a JSON object with properties of its own.</typeparam>
 	/// <param name="this">Request.</param>
 	/// <returns>
 	/// The bound value, or a failure if the type is not registered or has no JSON properties, the body is not a form or
 	/// cannot be read (e.g. it breaks one of the server's form or body size limits), a required field is missing or
-	/// empty, or a field cannot be converted.
+	/// empty, or a field cannot be converted or is nested too deep.
 	/// </returns>
 	public static Task<Result<T>> Form<T>(this Req @this) =>
 		FormOptions.GetValue(@this.JsonOptions, CreateFormOptions).TryGetTypeInfo<T>(out var info)
@@ -112,7 +114,7 @@ public static partial class ReqExtensions
 	{
 		try
 		{
-			var json = ToJson(form, info, string.Empty, options);
+			var json = ToJson(form, form.Keys, info, string.Empty, 1, options);
 
 			// the serialiser would report a missing required property at "$", so name the fields here, all at once
 			// (an invalid value still fails alone, because the serialiser stops at the first)
@@ -152,11 +154,21 @@ public static partial class ReqExtensions
 	/// with one property for each of <paramref name="info"/>'s properties that the form has a value for.
 	/// </summary>
 	/// <param name="form">Form fields.</param>
+	/// <param name="keys">Names of the form fields that start with <paramref name="prefix"/>.</param>
 	/// <param name="info">Type information for the object.</param>
 	/// <param name="prefix">Dotted name of the object (<c>address.</c>), empty at the top level.</param>
+	/// <param name="depth">How deep the object is, from 1 at the top level.</param>
 	/// <param name="options">JSON options, for name comparison and nested type information.</param>
 	/// <returns>The JSON object (empty if the form has no fields for it).</returns>
-	private static JsonObject ToJson(IFormCollection form, JsonTypeInfo info, string prefix, JsonSerializerOptions options)
+	/// <exception cref="JsonException">A field is nested deeper than the serialiser can read.</exception>
+	private static JsonObject ToJson(
+		IFormCollection form,
+		ICollection<string> keys,
+		JsonTypeInfo info,
+		string prefix,
+		int depth,
+		JsonSerializerOptions options
+	)
 	{
 		var comparisonType = options.PropertyNameCaseInsensitive
 			? StringComparison.OrdinalIgnoreCase
@@ -169,16 +181,30 @@ public static partial class ReqExtensions
 			var type = options.GetTypeInfo(property.PropertyType);
 
 			// shortcut: if two keys differ only by case, the first one wins
-			var key = form.Keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
+			var key = keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
 			if (key is Some<string>(var k) && !StringValues.IsNullOrEmpty(form[k]))
 			{
 				// a value for this property (title=x)
 				json[property.Name] = ToJson(form[k], type);
 			}
-			else if (type.Kind == JsonTypeInfoKind.Object && form.Keys.Any(k => k.StartsWith(name + ".", comparisonType)))
+			else if (type.Kind == JsonTypeInfoKind.Object)
 			{
-				// fields for a nested object (address.street=x)
-				json[property.Name] = ToJson(form, type, name + ".", options);
+				// fields for a nested object (address.street=x): it gets only their names, because a type that holds itself
+				// lets the client choose the depth, and searching every name at every level took seconds (#253)
+				var nested = keys.Where(k => k.StartsWith(name + ".", comparisonType)).ToList();
+				if (nested.Count == 0)
+				{
+					continue;
+				}
+
+				// the serialiser throws past its limit (0 means 64), with no path to name the field;
+				// a list in the object is a level too, so leave room for one (#253)
+				if (depth + 1 >= (options.MaxDepth == 0 ? 64 : options.MaxDepth))
+				{
+					throw new JsonException(null, name, null, null);
+				}
+
+				json[property.Name] = ToJson(form, nested, type, name + ".", depth + 1, options);
 			}
 		}
 
