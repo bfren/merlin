@@ -29,8 +29,8 @@ public static partial class ReqExtensions
 	/// every value of a repeated field, and an empty value is left out. A type with no JSON properties to map fields
 	/// onto is refused, such as a dictionary, a list or a type with its own converter. Dotted names do not fill a
 	/// property that is a dictionary. Use <see cref="Form(Req)"/> to read fields whose names are not known in advance.
-	/// Objects can be nested one level less than the JSON options' <see cref="JsonSerializerOptions.MaxDepth"/>, which is
-	/// 64 unless it is set.
+	/// A form can be as deep as the JSON options' <see cref="JsonSerializerOptions.MaxDepth"/>, which is 64 unless it is
+	/// set: the form is one level, and so is each nested object and a list.
 	/// </remarks>
 	/// <typeparam name="T">Value type, which must be a JSON object with properties of its own.</typeparam>
 	/// <param name="this">Request.</param>
@@ -174,6 +174,10 @@ public static partial class ReqExtensions
 			? StringComparison.OrdinalIgnoreCase
 			: StringComparison.Ordinal;
 
+		// the serialiser throws past its limit (0 means 64), with no path to name the field, so refuse another level
+		// here (#253)
+		var isDeepest = depth == (options.MaxDepth == 0 ? 64 : options.MaxDepth);
+
 		var json = new JsonObject();
 		foreach (var property in info.Properties)
 		{
@@ -184,8 +188,10 @@ public static partial class ReqExtensions
 			var key = keys.FirstOrNone(k => string.Equals(k, name, comparisonType));
 			if (key is Some<string>(var k) && !StringValues.IsNullOrEmpty(form[k]))
 			{
-				// a value for this property (title=x)
-				json[property.Name] = ToJson(form[k], type);
+				// a value for this property (title=x): a list is a level of its own
+				json[property.Name] = isDeepest && type.Kind == JsonTypeInfoKind.Enumerable
+					? throw new JsonException(null, name, null, null)
+					: ToJson(form[k], type);
 			}
 			else if (type.Kind == JsonTypeInfoKind.Object)
 			{
@@ -197,9 +203,7 @@ public static partial class ReqExtensions
 					continue;
 				}
 
-				// the serialiser throws past its limit (0 means 64), with no path to name the field;
-				// a list in the object is a level too, so leave room for one (#253)
-				if (depth + 1 >= (options.MaxDepth == 0 ? 64 : options.MaxDepth))
+				if (isDeepest)
 				{
 					throw new JsonException(null, name, null, null);
 				}
