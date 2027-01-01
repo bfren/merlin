@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -94,6 +95,14 @@ public sealed partial class App
 				LogRoute(log, method.Value, template);
 			}
 
+			// the router and static files ignore repeated slashes but StartsWithSegments doesn't, so //private would get
+			// past middleware that refuses /private: tidy the path before any middleware sees it (#253)
+			_ = web.Use(static (HttpContext ctx, RequestDelegate next) =>
+			{
+				ctx.Request.Path = JoinSlashes(ctx.Request.Path);
+				return next(ctx);
+			});
+
 			// add ASP.NET Core middleware from Use(), in the order it was added
 			foreach (var b in middlewareBuilders)
 			{
@@ -111,6 +120,21 @@ public sealed partial class App
 			((IDisposable)web).Dispose();
 			throw;
 		}
+	}
+
+	/// <summary>
+	/// Replace each run of slashes in a path with one.
+	/// </summary>
+	/// <param name="path">Request path.</param>
+	/// <returns>The path, which is <paramref name="path"/> itself if it has no repeated slashes.</returns>
+	private static PathString JoinSlashes(PathString path)
+	{
+		while (path.Value is { } value && value.Contains("//", StringComparison.Ordinal))
+		{
+			path = new(value.Replace("//", "/", StringComparison.Ordinal));
+		}
+
+		return path;
 	}
 
 	/// <summary>

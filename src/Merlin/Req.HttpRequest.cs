@@ -38,7 +38,7 @@ public sealed partial record class Req
 		Method.Wrap(http.Request.Method);
 
 	/// <summary>
-	/// Gets the request path ("/" if empty).
+	/// Gets the request path ("/" if empty), with one slash in place of any repeated ones.
 	/// </summary>
 	public string Path =>
 		http.Request.Path.Value ?? "/";
