@@ -1,6 +1,7 @@
 // Merlin: Unit Tests
 // Copyright (c) bfren - licensed under https://mit.bfren.dev/2022
 
+using System.Text.Json;
 using Merlin.Domain;
 using Merlin.Routes;
 using Microsoft.AspNetCore.Http;
@@ -20,28 +21,11 @@ public partial class Form_Tests
 		private static string Nested(int levels, string field) =>
 			string.Concat(Enumerable.Repeat("a.", levels)) + field;
 
-		// 64 levels is the JSON serialiser's limit: the form itself is one, and one is kept for a list in the
-		// deepest object, so that the limit is the same with or without a list
-		[Theory]
-		[InlineData("v=1")]
-		[InlineData("tags=x")]
-		public async Task Binds_Up_To_The_Limit(string field)
-		{
-			// Arrange
-
-			// Act
-			var result = await Bind<TreeDto>(Nested(62, field));
-
-			// Assert
-			_ = result.AssertOk();
-		}
-
-		// the serialiser throws past its limit, which was a 500 that any client could cause: JSON this deep is a 400 too
+		// 64 levels is the JSON serialiser's limit: the form itself is one, and so is a list
 		[Theory]
 		[InlineData(63, "v=1")]
-		[InlineData(63, "tags=x")]
-		[InlineData(1_000, "v=1")]
-		public async Task Too_Deep_Is_Invalid(int levels, string field)
+		[InlineData(62, "tags=x")]
+		public async Task Binds_Up_To_The_Limit(int levels, string field)
 		{
 			// Arrange
 
@@ -49,7 +33,39 @@ public partial class Form_Tests
 			var result = await Bind<TreeDto>(Nested(levels, field));
 
 			// Assert
-			AssertFailure(result, HttpKind.BadRequest, InvalidField, Nested(63, string.Empty).TrimEnd('.'));
+			_ = result.AssertOk();
+		}
+
+		// the serialiser throws past its limit, which was a 500 that any client could cause: JSON this deep is a 400 too
+		[Theory]
+		[InlineData(64, "v=1", "a")]
+		[InlineData(63, "tags=x", "tags")]
+		[InlineData(1_000, "v=1", "a")]
+		public async Task Too_Deep_Is_Invalid(int levels, string field, string named)
+		{
+			// Arrange
+
+			// Act
+			var result = await Bind<TreeDto>(Nested(levels, field));
+
+			// Assert
+			AssertFailure(result, HttpKind.BadRequest, InvalidField, Nested(63, named));
+		}
+
+		[Fact]
+		public async Task Limit_Comes_From_The_Json_Options()
+		{
+			// Arrange
+			var options = new JsonSerializerOptions(AppJson) { MaxDepth = 2 };
+			var street = Rnd.Str;
+
+			// Act
+			var fits = await NewReq(Form, $"address.street={street}", options).Form<OrderDto>();
+			var tooDeep = await NewReq(Form, "address.lines=x", options).Form<OrderDto>();
+
+			// Assert
+			Assert.Equal(street, fits.AssertOk().Address?.Street);
+			AssertFailure(tooDeep, HttpKind.BadRequest, InvalidField, "address.lines");
 		}
 
 		// searching every name again for each nested object took seconds for a 120 KB form, so each object searches only
