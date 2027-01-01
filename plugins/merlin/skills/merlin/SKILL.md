@@ -12,7 +12,7 @@ How to write a Merlin app is in a skill inside the NuGet package, so that it mat
    ```bash
    dotnet new console -o MyApp
    cd MyApp
-   dotnet add package Merlin --prerelease
+   dotnet add package Merlin
    ```
 
 2. **Find the version of Merlin, and the packages folder.** In the project's folder, run each of these. The version is the one under "Resolved":

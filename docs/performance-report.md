@@ -8,6 +8,8 @@ Since then, [issue #48](https://github.com/bfren/merlin/issues/48) (18 December 
 
 [Issue #203](https://github.com/bfren/merlin/issues/203) (22 December 2026) then took away the hosting cost, by turning off [ASP.NET Core's request log](#aspnet-cores-request-log): `/plaintext` went from 1,703 B in total to 89 B.
 
+On 1 January 2027, both scripts were run again for Merlin 1.0.0, with Wrap 3.0.0: Merlin allocates the same as it did in December, and its throughput is still level with Minimal APIs.
+
 ## What was done
 
 Merlin's own bytes per request, measured with `Benchmark.Allocations` through the real `App.Adapter`. Steps 1–5 are from the 29 November prototype, measured on the Linux VM one change at a time on `/json` and a 404. Steps 6–8 were measured on 30 November on a Mac, after the earlier steps had been committed. On both machines, repeat runs agree to within about 10 B.
@@ -49,7 +51,7 @@ The rest of the routes, now:
 
 ### API changes
 
-Changes 1–6 are internal. Changes 7 and 8 each changed a public API (Merlin is pre-release):
+Changes 1–6 are internal. Changes 7 and 8 each changed a public API (Merlin was pre-release):
 
 - `TryParseValue` takes a `ReadOnlySpan<char>`, and has moved to `Merlin.Domain`. `ParamType.Create<T>` and `ParamTypes.Add<T>` need `ISpanParsable<T>`. Every built-in type, and `string`, implements it.
 - `Reply.WriteBodyAsync` takes the `HttpResponse` instead of a `Stream`, and a reply writes through `response.BodyWriter`. `Reply.WriteTextAsync` is a protected helper that encodes UTF-8 text into the pipe and flushes it.
@@ -79,18 +81,18 @@ Total bytes per request under load, including the bytes that ASP.NET Core hostin
 
 Merlin is 88 B above hosting on `/plaintext`, where ASP.NET Minimal APIs are 48 B above it. Every AOT build, the hosting floor included, allocates 168 B more per request than its JIT build.
 
-Throughput, median requests per second of three runs (30 November, Mac):
+Throughput, median requests per second of three runs (1 January 2027, Mac, with ASP.NET Core's request log off for both):
 
 | Endpoint | Merlin JIT | ASP.NET JIT | Merlin AOT | ASP.NET AOT |
 | --- | --- | --- | --- | --- |
-| `/plaintext` | 154k | 157k | 156k | 159k |
-| `/json` | 158k | 158k | 153k | 158k |
-| `/hello/bob` | 160k | 158k | 159k | 157k |
-| `/posts/42` | 158k | 157k | 142k | 159k |
-| 404 | 158k | 156k | 155k | 159k |
-| Memory under load | 75 MB | 68 MB | 31 MB | 31 MB |
+| `/plaintext` | 156k | 154k | 155k | 156k |
+| `/json` | 155k | 155k | 154k | 154k |
+| `/hello/bob` | 154k | 153k | 154k | 154k |
+| `/posts/42` | 154k | 153k | 154k | 153k |
+| 404 | 155k | 154k | 155k | 155k |
+| Memory under load | 100 MB | 103 MB | 29 MB | 31 MB |
 
-The two frameworks are level within noise. Merlin's AOT `/posts/42` median comes from runs of 161k, 142k and 123k. On macOS nothing is pinned, so the app and `wrk` share every core, and these figures can't tell Merlin from ASP.NET. Fewer allocations should mean fewer garbage collections under heavier load, which needs a machine where the app and `wrk` run on separate cores (Linux with `taskset`) to show.
+The two frameworks are level: no two medians for the same endpoint are more than 2% apart. On macOS nothing is pinned, so the app and `wrk` share every core, and these figures can't tell Merlin from ASP.NET. Fewer allocations should mean fewer garbage collections under heavier load, which needs a machine where the app and `wrk` run on separate cores (Linux with `taskset`) to show.
 
 ## ASP.NET Core's request log
 
@@ -105,6 +107,8 @@ Total bytes per request under load on 22 December (Mac, .NET 11.0.1, one 2-secon
 | `/hello/bob` | 241 | 161 | 1,769 | 1,937 |
 | `/posts/42` | 353 | 281 | 1,897 | 2,065 |
 | 404 | 1 | 289 | 1,801 | 1,969 |
+
+On 1 January 2027, with Wrap 3.0.0 and three 5-second runs per endpoint, every figure with the category off was 1 B lower, for JIT and AOT.
 
 Compare Merlin with the "category off" column: the saving is a setting, which an ASP.NET app can use too. On that basis Merlin allocates 72–88 B more on a matched route, and 288 B less on a 404. Throughput didn't change measurably.
 
@@ -121,3 +125,4 @@ The benchmark is in `apps/Benchmark`. It needs `wrk`, and on Linux pins the app 
 Machines:
 - 29 November: a shared 4-core Linux VM (Ubuntu 24.04, .NET 11.0.100), with the server and `wrk` on 2 cores each.
 - 30 November: an Apple M4 Pro with 12 cores (macOS, .NET 11.0.100). Cores can't be pinned there, so throughput differences under about 30% are noise. Allocation figures don't depend on core pinning and agree across both machines.
+- 1 January 2027: the same Mac model (.NET 11.0.1).

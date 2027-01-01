@@ -9,10 +9,10 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download). Create a cons
 ```bash
 dotnet new console -o MyApp
 cd MyApp
-dotnet add package Merlin --prerelease
+dotnet add package Merlin
 ```
 
-`--prerelease` is needed until Merlin 1.0 is released. The package brings [Wrap](https://github.com/bfren/wrap) and ASP.NET Core with it.
+The package brings [Wrap](https://github.com/bfren/wrap) and ASP.NET Core with it.
 
 ## 2. Say hello
 

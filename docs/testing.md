@@ -96,7 +96,7 @@ dotnet new console -o MyApp.Tests
 cd MyApp.Tests
 rm Program.cs
 dotnet add package xunit.v3
-dotnet add package Wrap.Testing --prerelease
+dotnet add package Wrap.Testing
 dotnet add reference ../MyApp
 ```
 
