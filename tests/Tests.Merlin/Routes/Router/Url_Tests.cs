@@ -205,6 +205,39 @@ public partial class Url_Tests
 			result.AssertFailure(NotValid, "slug", typeof(string), "/posts/{slug}");
 		}
 
+		// a browser reads /posts/.. as /, so a value from a user could make a link go to another page (#253)
+		[Theory]
+		[InlineData(".")]
+		[InlineData("..")]
+		public void Dot_Segment_Returns_Failure(string value)
+		{
+			// Arrange
+			var router = MapOne("/posts/{slug}", "post");
+
+			// Act
+			var result = router.Url("post", ("slug", value));
+
+			// Assert
+			result.AssertFailure(NotValid, "slug", typeof(string), "/posts/{slug}");
+		}
+
+		// only a whole segment of dots is special, and %2e%2e is escaped again, so a browser sees it as text
+		[Theory]
+		[InlineData("...", "/posts/...")]
+		[InlineData("..a", "/posts/..a")]
+		[InlineData("%2e%2e", "/posts/%252e%252e")]
+		public void Other_Dots_Are_Kept(string value, string expected)
+		{
+			// Arrange
+			var router = MapOne("/posts/{slug}", "post");
+
+			// Act
+			var result = router.Url("post", ("slug", value));
+
+			// Assert
+			result.AssertOk(expected);
+		}
+
 		[Fact]
 		public void Null_Value_Is_Missing()
 		{
@@ -315,6 +348,23 @@ public partial class Url_Tests
 			// Assert
 			// request paths are not trimmed, so Match gives back " notes /a.txt " from this URL
 			result.AssertOk("/files/%20notes%20/a.txt%20");
+		}
+
+		// /files/../admin is /admin to a browser, so a value from a user could make a link go to another page (#253)
+		[Theory]
+		[InlineData("../admin")]
+		[InlineData("a/../../admin")]
+		[InlineData("a/.")]
+		public void Dot_Segment_Returns_Failure(string value)
+		{
+			// Arrange
+			var router = MapOne("/files/{path:*}", "file");
+
+			// Act
+			var result = router.Url("file", ("path", value));
+
+			// Assert
+			result.AssertFailure(NotValid, "path", typeof(string), "/files/{path:*}");
 		}
 
 		[Fact]
